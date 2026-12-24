@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reheat engine, Dr Yang Liu</title>
-<meta name="description" content="A gas turbine with two burners to play with. Follow the gas, run the engine for a day, or find the worn part from its gauges.">
+<meta name="description" content="A gas turbine with two burners to play with. Follow the gas, run the engine for a day, or find the fault before an algorithm does.">
+<meta property="og:title" content="An engine that burns fuel twice">
+<meta property="og:description" content="Run it for a day in your browser, or find the fault before an algorithm does.">
+<meta property="og:image" content="https://sgyliu8.github.io/sgyliu8/share.png">
+<meta property="og:url" content="https://sgyliu8.github.io/sgyliu8/">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 7 6h3l5-4v12l-5-4H7l-6 3z' fill='%23d1552b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="page.css">
 </head>
 <body>
 <header>
-  <a href="https://github.com/sgyliu8" data-t="back">Dr Yang Liu on GitHub</a>
+  <a id="back" href="https://github.com/sgyliu8" data-t="back">Dr Yang Liu on GitHub</a>
   <button type="button" id="lang" lang="zh">中文</button>
 </header>
 <main>
@@ -95,7 +100,7 @@
       <div id="faults" role="group"></div>
       <div class="go" id="after" hidden><button type="button" id="share"></button><button type="button" id="confirm" class="primary"></button></div>
     </div>
-    <p class="note"><span data-t="note"></span></p>
+    <p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1115/GT2020-15740" data-t="paper"></a></p>
   </div>
 </main>
 <script src="engine.js"></script>

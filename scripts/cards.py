@@ -1,110 +1,170 @@
-"""Draw the project rows. Writes assets/card-{project}-{en,zh}-{wide,narrow}-{light,dark}.svg.
+"""Draw the three engine buttons, the fold labels and the two tools, HyperLab and the SO101 lab.
 
-One row, one link: picture, name, one sentence, what works, and the action.
-Blue is used only for what can be clicked, amber only to draw the eye in a picture.
-Needs: pip install fonttools brotli
+Writes assets/{do,fold,hyperlab,so101}-*.svg. Blue is used only for what can be clicked.
+The HyperLab figure is computed, not drawn: it rebuilds the synthetic scene of
+github.com/sgyliu8/Hyper/blob/main/examples/generate_coating_demo.py with the same seed.
+Needs: pip install fonttools brotli numpy pillow
 """
+import base64
+import io
 
-from engine import ROOT, THEMES, Type
+import numpy as np
+from PIL import Image
 
-CARDS = {
-    "light": {
-        "en": ("Second Light", "Some flaws only show under the right light. Find them.",
-               [("", "Real photographs of metal parts under ten lights")], "Play the game"),
-        "zh": ("Second Light", "有些缺陷只在合适的光线下才会出现。移动光线，把它们找出来。",
-               [("", "真实金属零件照片，每个零件十种光线")], "开始游戏"),
-    },
-    "hyperlab": {
-        "en": ("HyperLab", "Compare regions in images and spectral data, and export figures that link to their source.",
-               [("done", "analysis on synthetic data"), ("open", "camera calibration, material interpretation")], "View the code"),
-        "zh": ("HyperLab", "比较图像和光谱数据中的不同区域，导出能追溯到原始数据的图。",
-               [("done", "合成数据上的分析流程"), ("open", "相机标定、材料判读")], "查看代码"),
-    },
-    "so101": {
-        "en": ("SO101 learning lab", "Teach a small robot arm by showing it what to do. Built on LeLab and LeRobot.",
-               [("done", "two-camera recording, resuming training"), ("open", "picking and sorting on its own")], "View the code"),
-        "zh": ("SO101 学习实验室", "通过示范教一台小型机械臂，基于 LeLab 和 LeRobot。",
-               [("done", "双相机录制、恢复训练"), ("open", "自主抓取和分拣")], "查看代码"),
-    },
+from draw import Type, button, fact, line, page, save, text
+
+LEAD = 12                           # room above the two tools, which follow the last project closely
+GAP = 12                            # between two pictures that stand side by side; it is part of the drawings
+ACTIONS = {
+    "en": [("how", "How it works", "Follow the gas through the engine"),
+           ("run", "Run it", "Three levers, one day in 90 seconds"),
+           ("find", "Find the fault", "Seven gauges, you vs an algorithm")],
+    "zh": [("how", "看原理", "跟着燃气走一遍"), ("run", "开机", "三个拉杆，90 秒跑完一天"), ("find", "找故障", "七块仪表，你和算法比一比")],
 }
-STATE = {"en": {"done": "Tested: ", "open": "Not yet: ", "": ""}, "zh": {"done": "已验证：", "open": "未验证：", "": ""}}
+FOLDS = {"en": [("rotor", "Turn the rotor in 3D"), ("scratch", "Where is the scratch?")],
+         "zh": [("rotor", "转一转 3D 转子"), ("scratch", "划痕在哪？")]}
+HYPERLAB = {
+    "en": dict(name="HyperLab", text="Compare regions in images and spectral data. Export figures that link to their source.",
+               at="Almost alike at 760 nm", mark="Synthetic example",
+               done="analysis on synthetic data", open="camera calibration, material interpretation", action="See the workbench"),
+    "zh": dict(name="HyperLab", text="比较图像和光谱里的不同区域，导出可追溯来源的图。",
+               at="760 nm 处几乎一样", mark="合成示例",
+               done="合成数据上的分析", open="相机标定、材料解释", action="看看工作台"),
+}
+SO101 = {
+    "en": dict(name="SO101 learning lab", text="Show a small robot arm a task, record it, and train on the recordings. Built on LeLab and LeRobot.",
+               steps=[("Seven recordings, two cameras", "Tested: read back in full"), ("Training resumed after a stop", "Tested: step 1000 to 1002"),
+                      ("One recording replayed", "Tested: on a simulated arm"), ("Picking and sorting on its own", "Not yet")],
+               action="See what was verified"),
+    "zh": dict(name="SO101 学习实验台", text="给一台小型机械臂做示范，录下来，再用录像训练。基于 LeLab 和 LeRobot。",
+               steps=[("七段录像，双相机", "已验证：完整读回"), ("训练断点恢复", "已验证：第 1000 步到第 1002 步"),
+                      ("回放一段录像", "已验证：在模拟机械臂上"), ("自主抓取和分拣", "尚未做到")],
+               action="看看验证了什么"),
+}
 
 
-def picture(project, c):
-    """Line drawing on a 200 by 136 field."""
-    ink, soft, amber = c["ink"], c["soft"], c["amber"]
-    o = [f'<rect width="200" height="136" rx="8" fill="{c["drum"]}"/>',
-         f'<g fill="none" stroke="{ink}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">']
-    if project == "light":
-        o.append(f'<path d="M34 24 176 66 128 128 70 128Z" fill="{amber}" stroke="none" opacity=".2"/>'
-                 f'<path d="M50 116 98 38Q106 28 114 38L160 116Z"/><path d="M50 116 34 104 84 26Q92 16 104 28"/>'
-                 f'<path d="M160 116 174 98 164 88"/><path d="M96 66 76 98" stroke="{soft}"/>'
-                 f'<path d="M66 60Q74 70 70 90" stroke="{amber}" stroke-width="3.5"/>'
-                 f'<circle cx="30" cy="22" r="8" fill="{amber}" stroke="none"/>')
-    elif project == "hyperlab":
-        for i, colour in enumerate((amber, soft, ink)):
-            x = 20 + i * 28
-            o.append(f'<rect x="{x}" y="24" width="20" height="88" rx="2" stroke="{soft}" stroke-width="1.5"/>'
-                     f'<rect x="{x + 4}" y="{40 + i * 12}" width="12" height="26" stroke="{colour}"/>')
-        o.append(f'<path d="M116 24V112H184" stroke="{soft}" stroke-width="1.5"/>'
-                 f'<path d="M122 98C136 92 138 40 150 40S166 86 182 90" stroke="{amber}"/>'
-                 f'<path d="M122 104C140 100 146 58 158 58S172 92 182 98" stroke="{soft}"/>'
-                 f'<path d="M122 92C132 88 134 70 144 70S162 100 182 104"/>')
-    else:
-        for flip, colour in ((False, soft), (True, ink)):
-            t = ' transform="translate(200 0) scale(-1 1)"' if flip else ""
-            o.append(f'<g stroke="{colour}"{t}><path d="M22 114H58"/><path d="M40 114V84L62 48 88 62" stroke-width="5"/>'
-                     f'<path d="M88 62 92 74M88 62 100 68"/>'
-                     + "".join(f'<circle cx="{x}" cy="{y}" r="5" fill="{c["drum"]}"/>' for x, y in ((40, 84), (62, 48), (88, 62))) + "</g>")
-        o.append(f'<rect x="112" y="100" width="14" height="14" stroke="{amber}"/><path d="M76 114H150" stroke="{soft}" stroke-width="1.5"/>')
-    return "".join(o) + "</g>"
+def action(name, words, wide, solid, last, pen):
+    """One of three equal buttons. The gap is inside the drawing: beside it on a wide screen, below it on a phone."""
+    w, h = (274, 62) if wide else (308, 62)
+    face, ink, soft = ("var(--button)", "#ffffff", "#ffffff") if solid else ("var(--paper)", "link", "soft")
+    edge = "" if solid else ' stroke="var(--link)" stroke-width="1.5"'
+    body = (f'<rect x="1" y="1" width="{w - 2}" height="{h - 2}" rx="6" fill="{face}"{edge}/>'
+            + pen.draw(name, 15, 26, 16, ink, 600) + pen.draw(words, 15, 47, 14, soft, 400))
+    return page(w if last or not wide else w + GAP, h if last or wide else h + 8, name, body)
 
 
-def svg(project, lang, shape, theme, type_):
-    c, wide = THEMES[theme], shape == "wide"
-    name, text, facts, action = CARDS[project][lang]
-    W = 680 if wide else 340
-    scale = 1 if wide else .5
-    left = 224 if wide else 0
-    # The first row sits under a heading that already has a rule.
-    o = [] if project == "light" else [f'<path d="M0 .5H{W}" stroke="{c["line"]}"/>']
-    o += [f'<g transform="translate(0 16) scale({scale})">{picture(project, c)}</g>']
-    if wide:
-        o.append(type_.draw(name, left, 38, 21, c["ink"], 650))
-        y, size = 74, 15.5
-        room = W - left
-    else:
-        o.append(type_.draw(name, 116, 56, 19, c["ink"], 650))
-        y, size = 112, 15.5
-        room = W
-    for row in type_.wrap(text, size, room):
-        o.append(type_.draw(row, left, y, size, c["ink"], 400))
-        y += 22
-    y += 4
-    button = type_.width(action, 14.5, 600) + 28
-    for kind, fact in facts:
-        x = left
-        if kind:
-            fill = c["ink"] if kind == "done" else "none"
-            o.append(f'<circle cx="{left + 5}" cy="{y - 4.5}" r="4" fill="{fill}" stroke="{c["ink"] if kind == "done" else c["soft"]}" stroke-width="1.5"/>')
-            x += 17
-        for row in type_.wrap(STATE[lang][kind] + fact, 14, W - x):
-            o.append(type_.draw(row, x, y, 14, c["soft"], 450))
-            y += 20
-    top = 14 if wide else y - 4
-    bx = W - button - 1 if wide else 1
-    o.append(f'<rect x="{bx:.1f}" y="{top}" width="{button:.1f}" height="36" rx="6" fill="{c["paper"]}" stroke="{c["link"]}" stroke-width="1.5"/>')
-    o.append(type_.draw(action, bx + 14, top + 23, 14.5, c["link"], 600))
-    H = 168 if wide else top + 52
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{1200 if wide else 700}" height="{H * (1200 if wide else 700) / W:.0f}" role="img" aria-labelledby="t">'
-            f'<title id="t">{name}</title><rect width="{W}" height="{H}" fill="{c["paper"]}"/>{"".join(o)}</svg>\n')
+def fold(words, pen):
+    """The label of a closed section; its middle lines up with GitHub's triangle."""
+    return page(round(pen.width(words, 15, 600)) + 8, 28, words, pen.draw(words, 4, 16.5, 15, "link", 600))
+
+
+# HyperLab ----------------------------------------------------------------------------------------
+
+def panels():
+    """The three panels of the synthetic scene: mean spectra, and what a camera sees at 760 nm."""
+    rng, wave = np.random.default_rng(42), np.linspace(450, 900, 61)
+    h, w = 192, 288
+    y = np.mgrid[:h, :w][0]
+    base = 380 + 850 * np.exp(-((wave - 670) / 115) ** 2)
+    spectra = [base, .82 * base + 320 * np.exp(-((wave - 790) / 48) ** 2), 1.08 * base - 230 * np.exp(-((wave - 610) / 45) ** 2)]
+    at760 = int(np.abs(wave - 760).argmin())
+    textures = [1 + .035 * np.sin(y / 8) + rng.normal(0, .018, (h, w)) + .10 * (y / h - .5) for _ in spectra]
+    noise = rng.normal(0, 4, (h, w, len(wave)))[:, :, at760] + 80
+    seen = [np.round(texture * s[at760] + noise)[22:172, 18 + 90 * i:90 + 90 * i] for i, (texture, s) in enumerate(zip(textures, spectra))]
+    return wave, [s + 80 for s in spectra], seen
+
+
+def grey(values, scale):
+    """Embed an array as a small picture, one shared grey scale for all."""
+    image = Image.fromarray(np.clip(values * 255 / scale, 0, 255).astype(np.uint8)).quantize(48)
+    data = io.BytesIO()
+    image.save(data, "PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(data.getvalue()).decode()
+
+
+def spectra_figure(words, W, y, pen):
+    """The panels as seen at one wavelength, and their full curves. A line joins the two at 760 nm."""
+    wave, spectra, seen = panels()
+    each, tall, px = (44, 126, 3) if W > 350 else (30, 112, 2)
+    left, y0 = 3 * each + 34, y + 18 + tall
+    X = lambda nm: left + (nm - 450) / 450 * (W - left)
+    Y = lambda v: y0 - (v - 300) / 1290 * tall
+    o = [pen.draw(words["at"], 0, y + 9, 13, "ink", 600)]
+    for i, values in enumerate(seen):
+        x = i * (each + 4)
+        crop = values[:-(-tall // px), 36:36 + -(-each // px)]      # clear of the stripe drawn on panel B
+        o.append(f'<svg x="{x}" y="{y + 18}" width="{each}" height="{tall}"><image width="{crop.shape[1] * px}" height="{crop.shape[0] * px}" '
+                 f'style="image-rendering:pixelated" href="{grey(crop, 1500)}"/></svg>')
+        o.append(pen.draw("ABC"[i], x + each / 2, y + 36, 14, "#0d1117", 700, "middle"))
+    at = X(760)
+    o.append(f'<path d="M{pen.width(words["at"], 13, 600) + 8:.1f} {y + 4.5}H{at:.1f}V{y0}" fill="none" stroke="var(--soft)" stroke-width="1.2"/>'
+             f'<path d="M{left} {y0}H{W}" stroke="var(--ink)" stroke-width="1.5"/>')
+    curves = [("A", 595, -8, -8, 'stroke="var(--soft)" stroke-width="2.2"'),
+              ("C", 690, -4, -7, 'stroke="var(--soft)" stroke-width="2.2" stroke-dasharray="6 3.5"'),
+              ("B", 812, 11, -5, 'stroke="var(--ink)" stroke-width="3.6"')]       # B is the one that differs
+    for name, nm, dx, dy, style in curves:
+        spectrum = spectra["ABC".index(name)]
+        o.append(f'<path d="{line([(X(w), Y(v)) for w, v in zip(wave, spectrum)])}" fill="none" {style} stroke-linejoin="round"/>')
+        o.append(pen.draw(name, X(nm) + dx, Y(np.interp(nm, wave, spectrum)) + dy, 14, "ink", 700, "middle"))
+    o += [f'<circle cx="{at:.1f}" cy="{Y(np.interp(760, wave, s)):.1f}" r="3.2" fill="var(--ink)" stroke="var(--paper)" stroke-width="1.2"/>' for s in spectra]
+    for nm, anchor in ((450, "start"), (760, "middle"), (900, "end")):
+        o.append(pen.draw(f"{nm} nm" if nm == 450 else str(nm), X(nm), y0 + 17, 12.5, "soft", 450, anchor))
+    o.append(pen.draw(words["mark"], 0, y0 + 17, 12.5, "soft", 450))
+    return "".join(o), y0 + 40
+
+
+# SO101 -------------------------------------------------------------------------------------------
+
+def arm(x, y, size, planned=False):
+    """The small robot arm, standing at x, y. Dashed when it stands for something it cannot do yet."""
+    links, claw = "M0-14 14-50 48-44 60-26", "M53-22 57-30 66-26 65-17"
+    joints = "".join(f'<circle cx="{a}" cy="{b}" r="{2.5 if planned else 4}" fill="var(--paper)" stroke-dasharray="none"/>' for a, b in ((0, -14), (14, -50), (48, -44)))
+    foot = "M-13 0-9-11H9L13 0Z"
+    body = f'<path d="{links}{foot}{claw}"/>' if planned else (
+        f'<path d="{links}" stroke-width="10"/><path d="{links}" stroke="var(--drum)" stroke-width="6.5"/><path d="{foot}" fill="var(--drum)"/><path d="{claw}" stroke-width="2.4"/>')
+    cubes = "".join(f"M{a} -11h11v11h-11Z" for a in ((30, 46, 62) if planned else (52,)))
+    return (f'<g transform="translate({x} {y}) scale({size})" fill="none" stroke="var(--{"soft" if planned else "ink"})" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"'
+            f'{" stroke-dasharray=" + chr(34) + "4 3" + chr(34) if planned else ""}>{body}{joints}<path d="{cubes}"/></g>')
+
+
+def steps_figure(words, W, y, pen):
+    """What has been shown to work, in order; the line turns to dashes where that ends."""
+    left, step, size, letters = (112, 44, 1, 14.5) if W > 350 else (80, 44, .84, 13.5)
+    ys = [y + 8 + step * i for i in range(4)]
+    o = [f'<path d="M{left} {ys[0]}V{ys[2]}" stroke="var(--ink)" stroke-width="2.4"/><path d="M{left} {ys[2] + 9}V{ys[3] - 6}" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="4 4"/>']
+    for i, (at, (name, state)) in enumerate(zip(ys, words["steps"])):
+        done = i < 3
+        o.append(f'<circle cx="{left}" cy="{at}" r="4.6" fill="var(--{"ink" if done else "paper"})" stroke="var(--ink)" stroke-width="1.8"/>')
+        o.append(pen.draw(name, left + 15, at + 5, letters, "ink", 600) + pen.draw(state, left + 15, at + 23, 13, "soft", 450))
+    o.append(arm(14 * size, ys[0] + 62, size) + arm(14 * size, ys[3] + 18, size, True))
+    return "".join(o), ys[3] + 47
+
+
+def tool(words, wide, right, pen):
+    """One of the two tools. Side by side on a wide screen, where the two buttons share a line."""
+    W = 405 if wide else 308
+    drawn, y = text(pen, words["text"], 0, 44, W, 15)
+    o = [pen.draw(words["name"], 0, 18, 18, "ink", 600), drawn]
+    figure, y = (steps_figure if "steps" in words else spectra_figure)(words, W, max(y, 86) + 6, pen)
+    o.append(figure)
+    if "done" in words:
+        for done in (True, False):
+            drawn, y = fact(pen, words["lang"], done, words["done" if done else "open"], 0, y, W)
+            o.append(drawn)
+        y += 2
+    y = 316 if wide else y - 4
+    o.append(button(pen, words["action"], 0, y))
+    return page(423 if wide else W, y + LEAD + (38 if wide else 46), words["name"], f'<g transform="translate({18 if wide and right else 0} {LEAD})">{"".join(o)}</g>', words["text"])
 
 
 if __name__ == "__main__":
     pen = Type()
-    for project in CARDS:
-        for lang in ("en", "zh"):
-            for shape in ("wide", "narrow"):
-                for theme in THEMES:
-                    (ROOT / "assets" / f"card-{project}-{lang}-{shape}-{theme}.svg").write_text(
-                        svg(project, lang, shape, theme, pen), encoding="utf-8")
+    for lang in ACTIONS:
+        for wide in (True, False):
+            shape = "wide" if wide else "narrow"
+            for key, name, words in ACTIONS[lang]:
+                save(f"do-{key}-{lang}-{shape}.svg", action(name, words, wide, key == "run", key == "find", pen))
+            save(f"hyperlab-{lang}-{shape}.svg", tool(HYPERLAB[lang] | {"lang": lang}, wide, False, pen))
+            save(f"so101-{lang}-{shape}.svg", tool(SO101[lang], wide, True, pen))
+        for key, words in FOLDS[lang]:
+            save(f"fold-{key}-{lang}.svg", fold(words, pen))

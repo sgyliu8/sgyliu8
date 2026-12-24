@@ -38,6 +38,7 @@ function translate() {
   for (const name in MODES) $('mode-' + name).textContent = MODES[name].WORDS[lang].name
   $('modes').setAttribute('aria-label', TEXT[lang].modes)
   $('lead').textContent = MODES[mode].WORDS[lang].lead
+  $('back').href = 'https://github.com/sgyliu8' + (lang === 'zh' ? '/sgyliu8/blob/main/README.zh.md' : '')
   $('lang').textContent = lang === 'zh' ? 'English' : '中文'; $('lang').lang = lang === 'zh' ? 'en' : 'zh'
 }
 function build() {

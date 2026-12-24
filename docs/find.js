@@ -10,7 +10,7 @@ MODES.find = (() => {
       legend: 'The line is the reading of this engine. A band is where a fault puts it: most often in the dark part, sometimes in the light part.',
       fault: { compressor: ['C', 'Compressor fouling'], hp: ['H', 'HP turbine erosion'], lp: ['L', 'LP turbine loss'], none: ['N', 'Nothing wrong'] },
       sensor: { cdp: 'Compressor exit pressure', cdt: 'Compressor exit temperature', tat: 'Exhaust temperature', fuel: 'Second burner fuel', sevT: 'Second burner inlet temperature', sevP: 'Second burner inlet pressure', flow: 'Air flow' },
-      shared: 'These five were sent to you.', begin: 'Open any gauge, or choose a fault to see its bands.',
+      sent: 'These five were sent to you.', today: 'Today’s five engines, the same for everyone.', begin: 'Open any gauge, or choose a fault to see its bands.',
       left: (n, now, then) => n === 1 ? `Only one is left. Worth ${now}.` : now === then ? `${n} are still possible. A right answer is worth ${now}.` : `${n} are still possible. Answer now for ${now}, or open another gauge and play for ${then}.`,
       right: (is, p) => `Right, ${is}. +${p}.`, wrong: is => `No, ${is}.`,
       is: { compressor: 'it is compressor fouling', hp: 'it is HP turbine erosion', lp: 'it is LP turbine loss', none: 'nothing is wrong' },
@@ -27,7 +27,8 @@ MODES.find = (() => {
       tip: 'A good start is gauge 2: it splits fouling from erosion. Gauge 4 then finds the LP turbine.',
       table: ['Engine', 'Fault', 'You', 'Algorithm'], cell: (p, n) => `${p}, ${n} ${n > 1 ? 'gauges' : 'gauge'}`, said: f => `0, said ${f}`, sum: 'Total',
       share: 'Copy a link to these five', copied: 'Link copied', bar: 'The link is in the address bar',
-      note: 'Fault sizes and gauge errors come from my own research model, built on pyCycle with generic component maps. Synthetic faults, not data from a real engine. The algorithm weighs every fault against the readings and opens another gauge only while that pays.'
+      note: 'Fault sizes and gauge errors come from my own research model, built on pyCycle with generic component maps. Synthetic faults, not data from a real engine. The algorithm weighs every fault against the readings and opens another gauge only while that pays.',
+      paper: 'A paper I co-wrote on diagnosis (2020), which uses a different method'
     },
     zh: {
       name: '找故障',
@@ -37,7 +38,7 @@ MODES.find = (() => {
       legend: '竖线是这台机器的读数。带子是某个故障会让读数落在哪里：深色处最常见，浅色处少见但可能。',
       fault: { compressor: ['压', '压气机积垢'], hp: ['高', '高压涡轮磨损'], lp: ['低', '低压涡轮老化'], none: ['好', '没坏'] },
       sensor: { cdp: '压气机出口压力', cdt: '压气机出口温度', tat: '排气温度', fuel: '第二燃烧室燃料', sevT: '第二燃烧室进口温度', sevP: '第二燃烧室进口压力', flow: '进气流量' },
-      shared: '这五台是别人发给你的。', begin: '点开一块表，或先选一个故障，看它的带子。',
+      sent: '这五台是别人发给你的。', today: '今天的五台，人人都一样。', begin: '点开一块表，或先选一个故障，看它的带子。',
       left: (n, now, then) => n === 1 ? `只剩一种可能。答对得 ${now} 分。` : now === then ? `还剩 ${n} 种可能。答对得 ${now} 分。` : `还剩 ${n} 种可能。现在答对 ${now} 分，再看一块 ${then} 分。`,
       right: (is, p) => `对，${is}。+${p} 分。`, wrong: is => `不对，${is}。`,
       is: { compressor: '是压气机积垢', hp: '是高压涡轮磨损', lp: '是低压涡轮老化', none: '它没坏' },
@@ -54,7 +55,8 @@ MODES.find = (() => {
       tip: '先看 2 号表是个好开头：它能分开积垢和磨损。再看 4 号表，就能查出低压涡轮。',
       table: ['', '实际', '你', '算法'], cell: (p, n) => `${p} 分，${n} 块表`, said: f => `0 分，答了“${f}”`, sum: '合计',
       share: '复制这五台的链接', copied: '链接已复制', bar: '链接就在地址栏里',
-      note: '故障大小和仪表误差来自我自己的研究模型，基于 pyCycle，用通用部件特性。这些是模拟的故障，不是真实机组的数据。算法会按读数给每种故障算可能性，再看一块表划算时才继续看。'
+      note: '故障大小和仪表误差来自我自己的研究模型，基于 pyCycle，用通用部件特性。这些是模拟的故障，不是真实机组的数据。算法会按读数给每种故障算可能性，再看一块表划算时才继续看。',
+      paper: '我参与的故障诊断论文（2020），方法与这里不同'
     }
   }
   const UNITS = { cdp: ['bar', 2], cdt: ['°C', 1], tat: ['°C', 1], fuel: ['kg/s', 2], sevT: ['°C', 1], sevP: ['bar', 2], flow: ['kg/s', 1] }
@@ -63,18 +65,23 @@ MODES.find = (() => {
   const SPREAD = [-8.2, 11.8], ROUNDS = 5, { SENSORS, CASES, FAULTS } = Plant
   const say = () => WORDS[lang], left = z => Math.min(Math.max((z - SPREAD[0]) / (SPREAD[1] - SPREAD[0]) * 100, 0), 100)
   // stage: play, answered or summary. opened: gauges in the order they were opened.
+  // linked: false, 'sent' when a link names the engines, 'today' for the daily five.
   let seed, linked = false, dice, stage, card, trouble, opened, choice, over = null, chosenAt = 0, shared, note, gas, pins = {}
 
-  function game(number) {
-    seed = number || 1 + Math.floor(Math.random() * 999999); linked = !!number
+  function game(number, from = false) {
+    seed = number || 1 + Math.floor(Math.random() * 999999); linked = from
     dice = Plant.dice(seed); card = []; trouble = null; shared = 'share'; note = ''; next()
   }
   function next() {
     trouble = Plant.trouble(dice, trouble?.fault); opened = []; choice = over = null; stage = 'play'
     gas = Plant.at('standard', Plant.autopilot('standard', Plant.DATA.faults.cases[trouble.load].load * Plant.full('standard')))
   }
-  function read(query) { const n = Number(query.get('game')); if (Number.isInteger(n) && n > 0 && n < 1e6) game(n) }
-  const address = query => { if (linked) query.set('game', seed) }
+  function read(query) {
+    const asked = query.get('game'), n = Number(asked)
+    if (asked === 'today') game(Plant.today(new Date()), 'today')
+    else if (Number.isInteger(n) && n > 0 && n < 1e6) game(n, 'sent')
+  }
+  const address = query => { if (linked) query.set('game', linked === 'today' ? linked : seed) }
   const node = (tag, look, ...inside) => { const n = Object.assign(document.createElement(tag), look); n.append(...inside); return n }
   const total = who => card.reduce((sum, c) => sum + c[who].points, 0)
 
@@ -119,7 +126,7 @@ MODES.find = (() => {
     } catch { return '' }
   }
   async function share() {
-    linked = true; remember()
+    linked = 'sent'; remember()
     try { await navigator.clipboard.writeText(location.href); shared = 'copied' } catch { shared = 'bar' }
     settle()
   }
@@ -189,7 +196,7 @@ MODES.find = (() => {
       b.setAttribute('aria-pressed', choice === f); b.className = sure ? 'primary' : out ? 'out' : ''
     }
     $('gauges-list').hidden = end; $('tally').hidden = !end; $('faults').hidden = !play; $('after').hidden = play; $('share').hidden = !end
-    if (play) { put('verdict', n ? words.left(possible.length, Plant.points(true, n), Plant.points(true, n + 1)) : ''); put('why', n ? '' : (linked && !card.length ? words.shared + (lang === 'en' ? ' ' : '') : '') + words.begin) }
+    if (play) { put('verdict', n ? words.left(possible.length, Plant.points(true, n), Plant.points(true, n + 1)) : ''); put('why', n ? '' : (linked && !card.length ? words[linked] + (lang === 'en' ? ' ' : '') : '') + words.begin) }
     else if (!end) { put('verdict', last.you.answer === last.fault ? words.right(words.is[last.fault], last.you.points) : words.wrong(words.is[last.fault])); put('why', words.why[last.fault] + (lang === 'en' ? ' ' : '') + lesson()) }
     else {
       const [a, b] = [total('you'), total('it')]

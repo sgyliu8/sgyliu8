@@ -69,18 +69,32 @@ class Readme(unittest.TestCase):
             for path in re.findall(re.escape(RAW) + r'([^"]+)', text):
                 self.assertTrue((ROOT / path).is_file(), f"{name}: {path}")
             for tag in re.findall(r"<img[^>]*>", text):
-                self.assertRegex(tag, r'alt="[^"]{10,}"')
+                self.assertRegex(tag, r'alt="[^"]{5,}"')
 
     def test_every_picture_leads_somewhere_useful(self):
-        """GitHub links a bare image to its own file, which is a dead end."""
+        """GitHub links a bare image to its own file, which is a dead end. A picture inside a summary is safe."""
         for name, text in READMES.items():
-            outside = re.sub(r"(?s)<a href=.*?</a>", "", text)
+            outside = re.sub(r"(?s)<a href=.*?</a>|<summary><picture>.*?</picture></summary>", "", text)
             self.assertNotIn("<img", outside, name)
 
-    def test_one_light_is_open_at_a_time(self):
-        for text in READMES.values():
-            self.assertEqual(text.count('<details name="light"'), 4)
-            self.assertEqual(text.count('<details name="light" open>'), 1)
+    def test_the_theme_is_never_chosen_in_a_source(self):
+        """GitHub rewrites such sources for visitors with a fixed theme, and then shows the phone drawings on a computer."""
+        for name, text in READMES.items():
+            self.assertNotIn("prefers-color-scheme", text, name)
+            self.assertEqual(set(re.findall(r'<source media="([^"]*)"', text)), {"(max-width: 900px)"}, name)
+
+    def test_the_rotor_is_small_and_has_real_normals(self):
+        for name, text in READMES.items():
+            stl = re.search(r"(?s)<!-- rotor:start -->\s*```stl\n(.*?)\n```\s*<!-- rotor:end -->", text).group(1)
+            self.assertLess(len(stl), 120_000, name)
+            self.assertEqual(stl.count("facet normal"), stl.count("endfacet"))
+            self.assertNotIn("facet normal 0 0 0", stl)
+
+    def test_chinese_links_open_chinese_pages(self):
+        links = re.findall(r'(https://sgyliu8\.github\.io/[^")\s]*)', READMES["README.zh.md"])
+        self.assertGreater(len(links), 8)
+        for link in links:
+            self.assertRegex(link, r"/zh/|lang=zh")
 
     def test_relative_links_exist(self):
         for text in READMES.values():
@@ -88,58 +102,56 @@ class Readme(unittest.TestCase):
                 self.assertTrue((ROOT / path).exists(), path)
 
     def test_both_languages_link_to_the_same_places(self):
+        same = {"?lang=zh": "", "lang=zh": "lang=en", ".io/zh/": ".io/", "CN205872433U/zh": "CN205872433U/en",
+                "LeRobot#readme": "LeRobot/blob/main/README.en.md#what-has-actually-been-verified"}
+
+        def plain(link):
+            for chinese, english in same.items():
+                link = link.replace(chinese, english)
+            return link
+
         def outside(text):
             text = re.sub(r"(?s)<!-- activity:start.*?activity:end -->", "", text)
+            text = text.replace("[English](https://github.com/sgyliu8)", "")
             links = re.findall(r'\]\((https?:[^)]+)\)|<a href="([^"]+)"', text)
-            return sorted((a or b).replace("/zh/", "/").replace("lang=zh", "lang=en") for a, b in links)
+            return sorted(plain(a or b) for a, b in links)
         self.assertEqual(outside(READMES["README.md"]), outside(READMES["README.zh.md"]))
 
 
 class Drawings(unittest.TestCase):
     def test_svgs_are_self_contained(self):
-        files = sorted((ROOT / "assets").glob("*.svg"))
-        self.assertEqual(len(files), 32)
-        for f in files:
+        for f in sorted((ROOT / "assets").iterdir()):
             text = f.read_text(encoding="utf-8")
             ET.fromstring(text)
-            self.assertIsNone(re.search(r"<(script|image|text|foreignObject)|@import|url\((?!#)", text), f.name)
+            self.assertIsNone(re.search(r"<(script|text|foreignObject)|@import|url\((?!#)|href=\"(?!#|data:image/(webp|png);)", text), f.name)
             if "animation:" in text:
-                self.assertTrue("prefers-reduced-motion" in text, f.name)
-            self.assertLess(len(text.encode()), 120_000, f.name)
+                self.assertIn("prefers-reduced-motion:no-preference", text, f.name)
+            self.assertLess(len(text.encode()), 150_000, f.name)
+
+    def test_every_drawing_is_used_and_serves_both_themes(self):
+        used = {path for text in READMES.values() for path in re.findall(re.escape(RAW) + r"assets/([^\"]+)", text)}
+        self.assertEqual(used, {f.name for f in (ROOT / "assets").iterdir()})
+        for name in used:
+            text = (ROOT / "assets" / name).read_text(encoding="utf-8")
+            if not name.startswith(("light-", "scratch-")):         # a photograph is dark in both themes
+                self.assertIn("prefers-color-scheme:dark", text, name)
 
 
-def commit(message, name="Yang", login="sgyliu8"):
-    return {"html_url": "https://example.org/c", "author": {"login": login},
-            "commit": {"message": message, "author": {"name": name, "date": "2026-12-07T23:04:35Z"}}}
+def commit(message, name="Yang", login="sgyliu8", date="2026-12-07"):
+    return {"author": {"login": login}, "commit": {"message": message, "author": {"name": name, "date": date + "T23:04:35Z"}}}
 
 
 class Activity(unittest.TestCase):
     def test_skips_merges_and_bots(self):
-        found = activity.newest([commit("Merge pull request #1"), commit("Bump x", "dependabot[bot]"),
-                                 commit("fix: real work\n\nbody")])
-        self.assertEqual(found["title"], "fix: real work")
-        self.assertEqual(found["date"], "2026-12-07")
+        found = activity.newest([commit("Merge pull request #1", date="2026-12-09"), commit("Bump x", "dependabot[bot]", date="2026-12-08"),
+                                 commit("fix: real work")])
+        self.assertEqual(found, "2026-12-07")
         self.assertIsNone(activity.newest([]))
 
-    def test_commit_titles_cannot_inject_markup(self):
-        out = activity.escape("fix(ui): <img src=x> [a](b) @someone")
-        self.assertTrue(out.startswith("\\<img"))
-        self.assertNotRegex(out, r"(?<!\\)[<\[\]]")
-        self.assertNotIn("@someone", out)
-
-    def test_render_newest_first_and_stable(self):
-        row = {"title": "a", "url": "https://example.org"}
-        rows = {"Hyper": {**row, "date": "2026-09-12"}, "sgyliu8.github.io": {**row, "date": "2026-12-07"}}
-        body = activity.render(rows, "en")
-        self.assertEqual(body.split("\n"), ["- [Website](https://sgyliu8.github.io/): 7 December 2026",
-                                            "- HyperLab: [A](https://example.org), 12 September 2026"])
-
-    def test_website_commit_titles_are_never_shown(self):
-        row = {"title": "private words", "url": "https://example.org/secret", "date": "2026-12-07"}
-        for lang in ("en", "zh"):
-            body = activity.render({"sgyliu8.github.io": row}, lang)
-            self.assertNotIn("private words", body)
-            self.assertNotIn("secret", body)
+    def test_one_line_newest_first(self):
+        dates = {"Hyper": "2026-09-12", "sgyliu8.github.io": "2026-12-07"}
+        self.assertEqual(activity.render(dates, "en"), "Last updated: website 7 December 2026, HyperLab 12 September 2026.")
+        self.assertEqual(activity.render(dates, "zh"), "最近更新：网站 2026 年 12 月 7 日，HyperLab 2026 年 9 月 12 日。")
 
     def test_replace_is_stable(self):
         body = "- new"

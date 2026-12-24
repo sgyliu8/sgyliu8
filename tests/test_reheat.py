@@ -155,6 +155,10 @@ class Faults(unittest.TestCase):
         self.assertEqual(once, again)
         self.assertNotEqual(once, other)
 
+    def test_the_daily_number_changes_at_midnight_utc(self):
+        self.assertEqual(node("['2026-12-24T23:59:59Z', '2026-12-25T00:00:00Z', '2027-01-02T12:00:00Z'].map(t => P.today(new Date(t)))"),
+                         [261224, 261225, 270102])
+
     def test_points_reward_few_gauges(self):
         self.assertEqual(node("[1, 2, 3, 4, 5, 7].map(n => P.points(true, n)).concat(P.points(false, 1))"), [5, 4, 3, 2, 1, 1, 0])
 

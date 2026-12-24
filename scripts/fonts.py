@@ -8,10 +8,9 @@ from pathlib import Path
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-from cards import CARDS, STATE
-from engine import ROOT, TEXT
+from draw import ROOT
 
-need = {ch for ch in repr([CARDS, STATE, TEXT]) if ord(ch) > 0x2E7F}
+need = {ch for path in Path(__file__).parent.glob("*.py") for ch in path.read_text(encoding="utf-8") if ord(ch) > 0x2E7F}
 for old in (ROOT / "fonts").glob("noto-*.woff2"):
     old.unlink()
 for source in sorted((Path(sys.argv[1]) / "public/assets/fonts/noto-sans-sc/files").glob("*.woff2")):
