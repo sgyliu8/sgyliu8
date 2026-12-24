@@ -39,23 +39,33 @@ This is a textbook comparison at the design point, not a real engine or a part-l
 
 ## Find the scratch
 
-This metal holder is damaged. Under this light you can barely tell.
+This metal holder is damaged. Change the light until you see it.
 
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-hidden.webp" width="100%" alt="A bent metal holder in dim light. Its left face is dark and looks undamaged.">
-
-<details>
-<summary><b>Change the light</b></summary>
+<details name="light" open>
+<summary><b>Light 5</b></summary>
 <br>
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-revealed.webp" width="100%" alt="The same holder under different light. A fine curved scratch is visible on its left face.">
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-5.webp" width="100%" alt="A bent metal holder in dim light. Its left face is dark and looks undamaged.">
 </details>
 
-<details>
-<summary><b>Show me where</b></summary>
+<details name="light">
+<summary><b>Light 8</b></summary>
 <br>
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-outlined.webp" width="100%" alt="The same photograph with the scratch outlined, on the left face near the top of the slot.">
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-8.webp" width="100%" alt="The same holder with bright edges. The left face is still dark, with a faint line near the slot.">
 </details>
 
-I turned this inspection problem into a game: [play Second Light](https://sgyliu8.github.io/lab/second-light/).
+<details name="light">
+<summary><b>Light 3</b></summary>
+<br>
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-3.webp" width="100%" alt="The same holder in brighter light. A fine curved scratch is visible on its left face.">
+</details>
+
+<details name="light">
+<summary><b>Show me the scratch</b></summary>
+<br>
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-outlined.webp" width="100%" alt="The photograph under light 3 with the scratch outlined, on the left face near the top of the slot.">
+</details>
+
+Found it too fast? [Play Second Light](https://sgyliu8.github.io/lab/second-light/), the full game.
 
 <sub>Photographs from <a href="https://arxiv.org/abs/2505.10996">M²AD</a>, Apache 2.0, cropped and outlined.</sub>
 
