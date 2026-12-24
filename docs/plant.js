@@ -104,25 +104,69 @@
     return score(d)
   }
 
-  // ---- fault cases ----
-  const FAULTS = Object.keys(DATA.faults.cases[0].shifts), SENSORS = DATA.faults.sensors
+  // ---- fault cases: one worn part, or nothing wrong at all ----
+  const FAULTS = Object.keys(DATA.faults.cases[0].shifts), CASES = [...FAULTS, 'none'], SENSORS = DATA.faults.sensors
+  const SIZES = Array.from({ length: 13 }, (_, i) => .7 + i * .05), ERROR = 2 // a gauge is never further off than twice its scatter
   // Mean shift of every sensor, in units of its normal scatter.
   function shift(load, fault, size) {
+    if (fault === 'none') return SENSORS.map(() => 0)
     const s = DATA.faults.cases[load].shifts[fault], i = size <= 1 ? 0 : 1, f = (size - DATA.faults.sizes[i]) / (DATA.faults.sizes[i + 1] - DATA.faults.sizes[i])
     return s[i].map((v, k) => v + (s[i + 1][k] - v) * f)
   }
-  const normal = random => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
-  function trouble(random = Math.random, last) {
-    const others = FAULTS.filter(f => f !== last || random() < .2)
-    const fault = others[Math.floor(random() * others.length)] || FAULTS[0]
-    const load = Math.floor(random() * DATA.faults.cases.length), size = .7 + .6 * random()
-    return { load, fault, size, readings: shift(load, fault, size).map(v => v + clamp(normal(random), -2, 2)) }
+  // A small random generator, so that a number in the address gives everyone the same engines.
+  function dice(seed) {
+    let a = seed >>> 0
+    return () => {
+      a = (a + 0x6D2B79F5) | 0
+      let t = Math.imul(a ^ (a >>> 15), 1 | a)
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
   }
-  // Five points for the right answer from one gauge, one point less for every further gauge.
+  function error(random) {
+    for (;;) { const v = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()); if (Math.abs(v) <= ERROR) return v }
+  }
+  function trouble(random = Math.random, last) {
+    const others = CASES.filter(f => f !== last || random() < .2)
+    const fault = others[Math.floor(random() * others.length)] || CASES[0]
+    const load = Math.floor(random() * DATA.faults.cases.length), size = .7 + .6 * random()
+    return { load, fault, size, readings: shift(load, fault, size).map(v => v + error(random)) }
+  }
+  // Where a reading can land if this is the fault (from, to), and where it mostly does (low, high).
+  function band(load, fault, sensor) {
+    const all = SIZES.map(size => shift(load, fault, size)[sensor]), low = Math.min(...all), high = Math.max(...all)
+    return { from: low - ERROR, to: high + ERROR, low: low - 1, high: high + 1 }
+  }
+  const possible = (t, opened) => CASES.filter(f => opened.every(i => { const b = band(t.load, f, i); return t.readings[i] >= b.from - 1e-9 && t.readings[i] <= b.to + 1e-9 }))
+  // Six points less one per gauge for the right answer, at least one.
   const points = (right, opened) => right ? Math.max(1, 6 - opened) : 0
 
+  /* The rival. It weighs every fault and size against the readings it has seen, and
+     opens another gauge only while that is worth the point it costs. */
+  const bell = v => Math.abs(v) <= ERROR + .3 ? Math.exp(-v * v / 2) : 0 // a little wider, because it tries sizes in steps
+  function rival(t) {
+    let table = CASES.flatMap(fault => SIZES.map(size => ({ fault, at: shift(t.load, fault, size), p: 1 })))
+    const opened = [], best = weigh => Math.max(...CASES.map(f => table.reduce((sum, r) => r.fault === f ? sum + weigh(r) : sum, 0)))
+    for (;;) {
+      const all = table.reduce((sum, r) => sum + r.p, 0), now = opened.length ? best(r => r.p) / all * points(true, opened.length) : 0
+      let next = -1, most = now
+      SENSORS.forEach((_, i) => {
+        if (opened.includes(i)) return
+        let hit = 0, norm = 0
+        for (let v = -8; v <= 13; v += .4) { hit += best(r => r.p * bell(v - r.at[i])); norm += table.reduce((sum, r) => sum + r.p * bell(v - r.at[i]), 0) }
+        const worth = hit / norm * points(true, opened.length + 1)
+        if (worth > most + 1e-9) { most = worth; next = i }
+      })
+      if (next < 0) break
+      opened.push(next)
+      table = table.map(r => ({ ...r, p: r.p * bell(t.readings[next] - r.at[next]) }))
+    }
+    const sum = f => table.reduce((n, r) => r.fault === f ? n + r.p : n, 0), answer = CASES.reduce((a, b) => sum(a) >= sum(b) ? a : b)
+    return { opened, answer, points: points(answer === t.fault, opened.length) }
+  }
+
   const api = { DATA, LIMIT, RANGE, SECONDS, BAND, TRIP, at, full, schedule, autopilot, demand, day, move, step, score, ask, hint, automatic,
-    FAULTS, SENSORS, shift, trouble, points }
+    FAULTS, CASES, SENSORS, shift, dice, trouble, band, possible, points, rival }
   if (inNode) module.exports = api
   else root.Plant = api
 })(this)

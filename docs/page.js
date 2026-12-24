@@ -41,7 +41,7 @@ function translate() {
   $('lang').textContent = lang === 'zh' ? 'English' : '中文'; $('lang').lang = lang === 'zh' ? 'en' : 'zh'
 }
 function build() {
-  drawEngine(MODES[mode].spots(), TEXT[lang])
+  drawEngine(MODES[mode].spots(), TEXT[lang], MODES[mode].slim)
   MODES[mode].build(); MODES[mode].settle(); wake()
 }
 function show() {

@@ -126,17 +126,34 @@ class Faults(unittest.TestCase):
             self.assertLess(c[0], -2); self.assertLess(h[0], -2); self.assertAlmostEqual(l[0], 0, delta=.1)
             self.assertGreater(c[1], 2); self.assertLess(h[1], -2)
 
-    def test_cases_are_fair(self):
-        """Pick the fault whose letters lie nearest to the dots, as a player would."""
-        right = node("""(() => { let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-            const sets = { all: [0,1,2,3,4,5,6], best: [1], exhaust: [2] }, hits = {}
-            for (const s in sets) { hits[s] = 0; for (let i = 0; i < 3000; i++) { const t = P.trouble(random)
-              const far = f => sets[s].reduce((sum, k) => sum + (t.readings[k] - P.shift(t.load, f, 1)[k]) ** 2, 0)
-              hits[s] += P.FAULTS.reduce((a, b) => far(a) <= far(b) ? a : b) === t.fault } hits[s] /= 3000 }
-            return hits })()""")
-        self.assertGreater(right["all"], .97)
-        self.assertGreater(right["best"], .75)
-        self.assertLess(right["exhaust"], right["best"])
+    def test_the_real_fault_is_never_ruled_out(self):
+        wrong, drawn = node("""(() => { const dice = P.dice(3), drawn = {}; let wrong = 0, last
+            for (let i = 0; i < 4000; i++) { const t = P.trouble(dice, last); last = t.fault; drawn[last] = (drawn[last] || 0) + 1
+              if (!P.possible(t, P.SENSORS.map((_, k) => k)).includes(t.fault)) wrong++ } return [wrong, drawn] })()""")
+        self.assertEqual(wrong, 0)
+        self.assertEqual(set(drawn), {"compressor", "hp", "lp", "none"})
+        self.assertGreater(min(drawn.values()), 800)
+
+    def test_no_single_gauge_is_enough(self):
+        """A habit must not win. Choosing the second gauge well must, and random gauges must cost."""
+        habit, sharp, random, rival = node("""(() => {
+            const dice = P.dice(11), cases = []; for (let i = 0, last; i < 1500; i++) { const t = P.trouble(dice, last); last = t.fault; cases.push(t) }
+            const likely = (t, o) => { const far = f => o.reduce((s, k) => { const b = P.band(t.load, f, k); return s + Math.abs(t.readings[k] - (b.low + b.high) / 2) / (b.high - b.low) }, 0)
+              return P.possible(t, o).reduce((a, b) => far(a) <= far(b) ? a : b) }
+            const mean = play => cases.reduce((sum, t) => { const o = play(t); return sum + P.points(likely(t, o) === t.fault, o.length) }, 0) / cases.length
+            const until = (order, left) => t => { const o = []; for (const i of order) { o.push(i); if (P.possible(t, o).length <= left) break } return o }
+            return [Math.max(...P.SENSORS.map((_, i) => mean(() => [i]))), mean(until([1, 3, 2, 0, 5, 4, 6], 2)), mean(until([6, 4, 0, 1, 2, 3, 5], 1)),
+              cases.slice(0, 500).reduce((sum, t) => sum + P.rival(t).points, 0) / 500] })()""")
+        self.assertLess(habit, 3.7)
+        self.assertGreater(sharp, habit + .3)
+        self.assertLess(random, 2.6)
+        self.assertGreater(rival, sharp - .1)
+        self.assertLess(rival, 4.6)
+
+    def test_a_number_gives_everyone_the_same_engines(self):
+        once, again, other = node("[42, 42, 43].map(n => { const dice = P.dice(n); return [1, 2, 3].map(() => P.trouble(dice)) })")
+        self.assertEqual(once, again)
+        self.assertNotEqual(once, other)
 
     def test_points_reward_few_gauges(self):
         self.assertEqual(node("[1, 2, 3, 4, 5, 7].map(n => P.points(true, n)).concat(P.points(false, 1))"), [5, 4, 3, 2, 1, 1, 0])
