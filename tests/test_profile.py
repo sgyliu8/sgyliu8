@@ -81,7 +81,8 @@ class Readme(unittest.TestCase):
         """GitHub rewrites such sources for visitors with a fixed theme, and then shows the phone drawings on a computer."""
         for name, text in READMES.items():
             self.assertNotIn("prefers-color-scheme", text, name)
-            self.assertEqual(set(re.findall(r'<source media="([^"]*)"', text)), {"(max-width: 900px)"}, name)
+            self.assertEqual(set(re.findall(r'<source media="([^"]*)"', text)), 
+                             {f"(max-width: {px}px)" for px in (500, 900, 1100)}, name)
 
     def test_the_rotor_is_small_and_has_real_normals(self):
         for name, text in READMES.items():
@@ -89,6 +90,10 @@ class Readme(unittest.TestCase):
             self.assertLess(len(stl), 120_000, name)
             self.assertEqual(stl.count("facet normal"), stl.count("endfacet"))
             self.assertNotIn("facet normal 0 0 0", stl)
+            points = [[float(x) for x in p.split()] for p in re.findall(r"vertex (.*)", stl)]
+            volume = sum(a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])
+                         for a, b, c in zip(points[::3], points[1::3], points[2::3])) / 6
+            self.assertGreater(volume, 0, "the drum is inside out")
 
     def test_chinese_links_open_chinese_pages(self):
         links = re.findall(r'(https://sgyliu8\.github\.io/[^")\s]*)', READMES["README.zh.md"])
@@ -103,7 +108,7 @@ class Readme(unittest.TestCase):
 
     def test_both_languages_link_to_the_same_places(self):
         same = {"?lang=zh": "", "lang=zh": "lang=en", ".io/zh/": ".io/", "CN205872433U/zh": "CN205872433U/en",
-                "LeRobot#readme": "LeRobot/blob/main/README.en.md#what-has-actually-been-verified"}
+                "LeRobot#%E7%8E%B0%E5%9C%A8%E8%B5%B0%E5%88%B0%E4%BA%86%E5%93%AA%E4%B8%80%E6%AD%A5": "LeRobot/blob/main/README.en.md#what-has-actually-been-verified"}
 
         def plain(link):
             for chinese, english in same.items():

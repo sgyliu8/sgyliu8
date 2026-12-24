@@ -19,15 +19,15 @@ ACTIONS = {
     "en": [("how", "How it works", "Follow the gas through the engine"),
            ("run", "Run it", "Three levers, one day in 90 seconds"),
            ("find", "Find the fault", "Seven gauges, you vs an algorithm")],
-    "zh": [("how", "看原理", "跟着燃气走一遍"), ("run", "开机", "三个拉杆，90 秒跑完一天"), ("find", "找故障", "七块仪表，你和算法比一比")],
+    "zh": [("how", "看原理", "跟着气流走一遍"), ("run", "开机", "三根拉杆，90 秒过完一天"), ("find", "找故障", "七块仪表，你和算法比一比")],
 }
 FOLDS = {"en": [("rotor", "Turn the rotor in 3D"), ("scratch", "Where is the scratch?")],
          "zh": [("rotor", "转一转 3D 转子"), ("scratch", "划痕在哪？")]}
 HYPERLAB = {
-    "en": dict(name="HyperLab", text="Compare regions in images and spectral data. Export figures that link to their source.",
+    "en": dict(name="HyperLab", text="A Windows workbench for images and spectra: compare regions, export figures that link to their source.",
                at="Almost alike at 760 nm", mark="Synthetic example",
                done="analysis on synthetic data", open="camera calibration, material interpretation", action="See the workbench"),
-    "zh": dict(name="HyperLab", text="比较图像和光谱里的不同区域，导出可追溯来源的图。",
+    "zh": dict(name="HyperLab", text="Windows 工作台：比较图像和光谱数据中的不同区域，|导出可追溯来源的图。",
                at="760 nm 处几乎一样", mark="合成示例",
                done="合成数据上的分析", open="相机标定、材料解释", action="看看工作台"),
 }
@@ -36,9 +36,9 @@ SO101 = {
                steps=[("Seven recordings, two cameras", "Tested: read back in full"), ("Training resumed after a stop", "Tested: step 1000 to 1002"),
                       ("One recording replayed", "Tested: on a simulated arm"), ("Picking and sorting on its own", "Not yet")],
                action="See what was verified"),
-    "zh": dict(name="SO101 学习实验台", text="给一台小型机械臂做示范，录下来，再用录像训练。基于 LeLab 和 LeRobot。",
-               steps=[("七段录像，双相机", "已验证：完整读回"), ("训练断点恢复", "已验证：第 1000 步到第 1002 步"),
-                      ("回放一段录像", "已验证：在模拟机械臂上"), ("自主抓取和分拣", "尚未做到")],
+    "zh": dict(name="SO101 学习实验台", text="给小型机械臂做示范，用录下的数据训练它。|基于 LeLab 和 LeRobot。",
+               steps=[("七段录制数据，双相机", "已验证：完整读回"), ("训练断点恢复", "已验证：第 1000 步到第 1002 步"),
+                      ("回放一段录制的动作", "已验证：在模拟机械臂上"), ("自主抓取和分拣", "尚未做到")],
                action="看看验证了什么"),
 }
 
@@ -110,19 +110,19 @@ def spectra_figure(words, W, y, pen):
     for nm, anchor in ((450, "start"), (760, "middle"), (900, "end")):
         o.append(pen.draw(f"{nm} nm" if nm == 450 else str(nm), X(nm), y0 + 17, 12.5, "soft", 450, anchor))
     o.append(pen.draw(words["mark"], 0, y0 + 17, 12.5, "soft", 450))
-    return "".join(o), y0 + 40
+    return "".join(o), y0 + 46
 
 
 # SO101 -------------------------------------------------------------------------------------------
 
 def arm(x, y, size, planned=False):
     """The small robot arm, standing at x, y. Dashed when it stands for something it cannot do yet."""
-    links, claw = "M0-14 14-50 48-44 60-26", "M53-22 57-30 66-26 65-17"
+    links, claw = "M0-14 14-50 48-44 54.5-34", "M56.5-17.5 51.8-24.8 64.2-33.2 69-26"
     joints = "".join(f'<circle cx="{a}" cy="{b}" r="{2.5 if planned else 4}" fill="var(--paper)" stroke-dasharray="none"/>' for a, b in ((0, -14), (14, -50), (48, -44)))
     foot = "M-13 0-9-11H9L13 0Z"
     body = f'<path d="{links}{foot}{claw}"/>' if planned else (
         f'<path d="{links}" stroke-width="10"/><path d="{links}" stroke="var(--drum)" stroke-width="6.5"/><path d="{foot}" fill="var(--drum)"/><path d="{claw}" stroke-width="2.4"/>')
-    cubes = "".join(f"M{a} -11h11v11h-11Z" for a in ((30, 46, 62) if planned else (52,)))
+    cubes = "".join(f"M{a} -11h11v11h-11Z" for a in ((30, 46, 62) if planned else (58,)))
     return (f'<g transform="translate({x} {y}) scale({size})" fill="none" stroke="var(--{"soft" if planned else "ink"})" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"'
             f'{" stroke-dasharray=" + chr(34) + "4 3" + chr(34) if planned else ""}>{body}{joints}<path d="{cubes}"/></g>')
 
@@ -143,7 +143,7 @@ def steps_figure(words, W, y, pen):
 def tool(words, wide, right, pen):
     """One of the two tools. Side by side on a wide screen, where the two buttons share a line."""
     W = 405 if wide else 308
-    drawn, y = text(pen, words["text"], 0, 44, W, 15)
+    drawn, y = text(pen, words["text"] if wide else words["text"].replace("|", ""), 0, 44, W, 15)
     o = [pen.draw(words["name"], 0, 18, 18, "ink", 600), drawn]
     figure, y = (steps_figure if "steps" in words else spectra_figure)(words, W, max(y, 86) + 6, pen)
     o.append(figure)

@@ -1,14 +1,14 @@
 """Write the engine's rotor as an STL block into both READMEs, where GitHub shows it as a 3D part to turn.
 
 The drum and the blade rows come from the drawing in engine.py; blade angles and counts are illustrative.
-Every facet carries its real normal, because GitHub draws facets without one in black.
+Every facet carries its real normal, pointing outwards: GitHub hides facets seen from behind and draws those without a normal in black.
 """
 from math import cos, pi, radians, sin, sqrt
 
 from draw import ROOT
 from engine import ROTORS, casing, hub
 
-LENGTH, RADIUS, SIDES = 84, 28, 14
+LENGTH, RADIUS, SIDES = 96, 30, 16
 DRUM = [0, .05, .22, .41, .53, .91, .96, 1]
 START, END = "<!-- rotor:start -->", "<!-- rotor:end -->"
 
@@ -22,16 +22,17 @@ def facets():
     for a, b in zip(turn, turn[1:]):
         for s, t in zip(DRUM, DRUM[1:]):
             p, q, u, v = spot(s, hub(s), a), spot(s, hub(s), b), spot(t, hub(t), b), spot(t, hub(t), a)
-            yield p, u, q
-            yield p, v, u
-        yield spot(0, 0, 0), spot(0, hub(0), a), spot(0, hub(0), b)
-        yield spot(1, 0, 0), spot(1, hub(1), b), spot(1, hub(1), a)
-    for row, (s, _) in enumerate(ROTORS):
-        count, lean = (12, 1) if row < 10 else (16, -1) if row == 10 else (15, -1)      # turbines lean the other way
+            yield p, q, u
+            yield p, u, v
+        yield spot(0, 0, 0), spot(0, hub(0), b), spot(0, hub(0), a)
+        yield spot(1, 0, 0), spot(1, hub(1), a), spot(1, hub(1), b)
+    # Every second compressor row, so that the blades can be wide enough to look like blades.
+    for row, (s, _) in enumerate(ROTORS[:10:2] + ROTORS[10:]):
+        compressor = row < 5
+        count, lean, half = (15, 1, .027 * LENGTH) if compressor else (18, -1, .02 * LENGTH)    # turbines lean the other way
         for k in range(count):
             angle, edge = 2 * pi * (k + row * .37) / count, []
-            for r, stagger in ((hub(s), 25), (casing(s) * .965, 52)):
-                half = (.014 if row < 10 else .02) * LENGTH
+            for r, stagger in ((hub(s) * .98, 20), (casing(s) * .965, 52)):
                 ds, da = half * cos(radians(stagger)) / LENGTH, lean * half * sin(radians(stagger)) / (r * RADIUS)
                 edge.append((spot(s - ds, r, angle - da), spot(s + ds, r, angle + da)))
             (p, q), (v, u) = edge

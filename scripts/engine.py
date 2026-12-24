@@ -14,14 +14,14 @@ HEAT = (15, 575, 1030, 1250)        # °C, the anchors of the colour scale
 TEXT = {
     "en": dict(names=["Compressor", "First|burner", "HP|turbine", "Second|burner", "LP turbine"], gap=" ",
                fuel=["Fuel", "Fuel|again"], ends=["Air", "Exhaust"], to="to ", curve="Gas temperature", way="Gas temperature: hotter to the right",
-               note="Ideal textbook cycle, pressure ratio 30.|Not a real engine.",
+               note="Textbook cycle, pressure ratio 30.|Not a real engine.",
                title="A gas turbine that burns fuel twice",
                desc="Section through the engine, with the gas temperature plotted along it."),
     "zh": dict(names=["压气机", "第一|燃烧室", "高压|涡轮", "第二|燃烧室", "低压涡轮"], gap="",
-               fuel=["燃料", "再加|燃料"], ends=["空气", "排气"], to="到 ", curve="燃气温度", way="燃气温度：越靠右越热",
-               note="理想教科书循环，压比 30，|不是真实发动机。",
+               fuel=["燃料", "再加|燃料"], ends=["空气", "排气"], to="到 ", curve="气流温度", way="气流温度：越靠右越热",
+               note="教科书循环，压比 30，|不是真实发动机。",
                title="烧两次燃料的燃气轮机",
-               desc="发动机截面，沿流程画出燃气温度。"),
+               desc="发动机截面，沿流程画出气流温度。"),
 }
 
 # Axial station (0 to 1) against radius, both relative to the inlet.
@@ -102,7 +102,7 @@ def svg(words, wide, pen):
     at = lambda s, r: (along(s), axis + r * R) if wide else (axis + r * R, along(s))
     curve = lambda s: cold + (hot - cold) * (temp(s) - 15) / (1250 - 15)
     graph = lambda s: (along(s), curve(s)) if wide else (curve(s), along(s))
-    steps = [i / 160 for i in range(161)]
+    steps = [i / 320 for i in range(321)]
     x2, y2 = (along(1), 0) if wide else (0, along(1))
     o = [f'<defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="{start if wide else 0}" y1="{0 if wide else start}" '
          f'x2="{x2}" y2="{y2}">{heat_stops(temp)}</linearGradient></defs>']
@@ -116,10 +116,10 @@ def svg(words, wide, pen):
     for side in (-1, 1):
         for lane in lanes:
             for a, b in OPEN:
-                n = max(2, round((b - a) * 60))
+                n = round((b - a) * 180)
                 streaks.append(line([at(s, side * (hub(s) + lane * (casing(s) - hub(s)))) for s in (a + (b - a) * i / n for i in range(n + 1))]))
     o.append('<g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="9 27" opacity=".7">'
-             + "".join(f'<path class="flow" stroke-dashoffset="{i * 13 % 36}" style="animation-delay:-{i * .37 % 1.6:.2f}s" d="{d}"/>'
+             + "".join(f'<path class="flow" stroke-dashoffset="{i * 13 % 36}" style="animation-delay:-{i * 13 % 36 / 22.5:.2f}s" d="{d}"/>'
                        for i, d in enumerate(streaks)) + "</g>")
 
     # Vanes stand still and are light; blades turn and are dark, and a shimmer runs down the shaft.
@@ -148,9 +148,9 @@ def svg(words, wide, pen):
             for i, row in enumerate(rows):
                 o.append(pen.draw(row, along(s), axis + 5 + (i - (len(rows) - 1) / 2) * 17, 14, "ink", 550, "middle"))
         for s, word in zip((.4775, .655), words["fuel"]):
-            x, y = along(s), axis - casing(s) * R - 3
-            o.append(f'<path d="M{x:.1f} {y - 15:.1f}v7" stroke="var(--ink)" stroke-width="2"/><path d="M{x - 5:.1f} {y - 9:.1f}h10l-5 9z" fill="var(--ink)"/>'
-                     + pen.draw(word.replace("|", words["gap"]), x, y - 20, 14, "ink", 600, "middle"))
+            x, y, top = along(s), axis - casing(s) * R - 3, axis - casing(.655) * R - 18
+            o.append(f'<path d="M{x:.1f} {top:.1f}V{y - 8:.1f}" stroke="var(--ink)" stroke-width="2"/><path d="M{x - 5:.1f} {y - 9:.1f}h10l-5 9z" fill="var(--ink)"/>'
+                     + pen.draw(word.replace("|", words["gap"]), x, top - 5, 14, "ink", 600, "middle"))
         o.append(pen.draw(words["curve"], 0, 230, 14, "ink", 600))
         o.append(pen.draw(words["note"].replace("|", words["gap"]), 0, 250, 14, "soft", 400))
         marks = [(0, 0, -13, "start", words["ends"][0] + " "), (.424, 6, 23, "middle", ""), (.54, 0, -11, "middle", ""),
@@ -167,7 +167,7 @@ def svg(words, wide, pen):
             y, wall = along(s), axis - casing(s) * R - 2.5
             o.append(f'<path d="M1 {y:.1f}H{wall - 8:.1f}" stroke="var(--ink)" stroke-width="2"/><path d="M{wall - 9:.1f} {y - 5:.1f}v10l9-5z" fill="var(--ink)"/>')
             for i, row in enumerate(reversed(word.split("|"))):
-                o.append(pen.draw(row, 0, y - 10 - 14 * i, 12.5, "ink", 600))
+                o.append(pen.draw(row, 0, y - 14 - 14 * i, 12.5, "ink", 600))
         o += [pen.draw(row, 0, H - 29 + 17 * i, 12.5, "soft", 400) for i, row in enumerate(words["note"].split("|"))]
 
     # One parcel of gas, shown at the same station in the engine and on the curve.
@@ -180,7 +180,8 @@ def svg(words, wide, pen):
            f".dot{{animation:dot 9s linear infinite}}@keyframes dot{{{frames(graph)}}}")
     for name, f in (("gas", lane), ("dot", graph)):
         x, y = f(.24)
-        o.append(f'<circle class="{name}" r="{6.5 if wide else 5.5}" transform="translate({x:.1f} {y:.1f})" fill="var(--paper)" stroke="var(--ink)" stroke-width="2.5"/>')
+        r, edge = (4.5 if wide else 3, 2) if name == "gas" else (6.5 if wide else 5.5, 2.5)        # the passage is narrow
+        o.append(f'<circle class="{name}" r="{r}" transform="translate({x:.1f} {y:.1f})" fill="var(--paper)" stroke="var(--ink)" stroke-width="{edge}"/>')
     return page(W, H, words["title"], "".join(o), words["desc"], css)
 
 
