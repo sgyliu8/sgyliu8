@@ -29,7 +29,7 @@ MODEL = {
                counts=[("Tested: found 15 of 15, retested metal parts", 15, 15), ("Tested: 1 false alarm on 17 intact parts", 16, 17),
                        ("Not yet: found 7 of 20, new plastic parts", 7, 20)]),
     "zh": dict(name="第二束光的 AI 模型", text="它能预测一个零件|在没拍过的光线下的样子。", action="模型和它的局限",
-               real=["真实照片，", "8 号光源"], guess=["由另一张", "照片预测"], test="由另一个检测器找缺陷，|每个零件用四张真实照片。",
+               real=["真实照片，", "8 号光源"], guess=["由另一张", "照片预测"], test="由独立的检测器找缺陷，|每个零件用四张真实照片。",
                counts=[("已验证：复测金属零件，15 处缺陷全部定位", 15, 15), ("已验证：17 件完好零件，误报 1 件", 16, 17),
                        ("尚未做到：新的塑料零件，20 件找出 7 件", 7, 20)]),
 }

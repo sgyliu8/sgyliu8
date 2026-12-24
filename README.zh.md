@@ -1,6 +1,6 @@
 # 刘杨博士，CEng
 
-### 博士期间研究烧两次燃料的燃气轮机，现在做可供工程师核对的 AI 工具。
+### 博士期间研究烧两次燃料的燃气轮机，现在做可供工程师核对的 AI&nbsp;工具。
 
 [网站](https://sgyliu8.github.io/zh/) &emsp; [简历](https://sgyliu8.github.io/zh/cv/) &emsp; [联系](https://sgyliu8.github.io/zh/#contact) &emsp; [English](https://github.com/sgyliu8)
 
@@ -6445,7 +6445,7 @@ endsolid rotor
 <a href="https://sgyliu8.github.io/lab/second-light/?lang=zh#game"><picture><source media="(max-width: 500px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/scratch-zh-narrow.svg" width="100%"><source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/scratch-zh-narrow.svg" width="75%"><img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/scratch-zh-wide.svg" width="100%" align="top" alt="同一个零件在 3 号光源下，左侧面上横跨长槽的划痕已框出。2 到 4 号、9 号和 10 号光源下看得见，1 号和 8 号隐约可见，5、6、7 号看不见。"></picture></a>
 </details>
 
-<a href="https://sgyliu8.github.io/lab/second-light/?lang=zh#ai"><picture><source media="(max-width: 500px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-narrow.svg" width="100%"><source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-narrow.svg" width="75%"><source media="(max-width: 1100px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-narrow.svg" width="55%"><img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-wide.svg" width="100%" align="top" alt="第二束光的 AI 模型：它能预测一个零件在没拍过的光线下的样子。一张真实的划痕照片，旁边是由另一张照片预测出来的。由另一个检测器找缺陷，每个零件用四张真实照片：复测的金属零件，15 处缺陷全部定位；17 件完好零件，误报 1 件。尚未做到：新的塑料零件，20 件找出 7 件。模型和它的局限。"></picture></a>
+<a href="https://sgyliu8.github.io/lab/second-light/?lang=zh#ai"><picture><source media="(max-width: 500px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-narrow.svg" width="100%"><source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-narrow.svg" width="75%"><source media="(max-width: 1100px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-narrow.svg" width="55%"><img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/model-zh-wide.svg" width="100%" align="top" alt="第二束光的 AI 模型：它能预测一个零件在没拍过的光线下的样子。一张 8 号光源下的真实划痕照片，旁边是由另一张照片预测出来的。由独立的检测器找缺陷，每个零件用四张真实照片：复测的金属零件，15 处缺陷全部定位；17 件完好零件，误报 1 件。尚未做到：新的塑料零件，20 件找出 7 件。模型和它的局限。"></picture></a>
 
 照片来自 <a href="https://arxiv.org/abs/2505.10996">M²AD</a>，Apache 2.0 许可；调整了曝光，经过裁剪和标注。
 
