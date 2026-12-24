@@ -119,7 +119,7 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 .scatter { inset-block: 6px; background: var(--band); border-radius: 4px }
 .zero { inset-block: 6px; border-left: 1px solid var(--soft) }
 .mark { transform: translateX(-50%); font-size: 14px; line-height: 16px; color: var(--soft) }
-.mark.faint { opacity: .35 }
+.mark.faint { opacity: .5 }
 .dot { bottom: 5px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); border: 2px solid var(--paper); box-sizing: content-box; transform: translateX(-50%) }
 .keys { display: flex; flex-wrap: wrap; gap: 2px 32px; color: var(--soft); font-size: 14px; margin: 8px 0 0 }
 .note { color: var(--soft); font-size: 14px; max-width: 72ch; margin: 12px 0 48px }
