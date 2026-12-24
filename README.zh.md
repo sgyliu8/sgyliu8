@@ -7,7 +7,7 @@
 
 <br>
 
-<a href="https://sgyliu8.github.io/sgyliu8/#lang=zh">
+<a href="https://sgyliu8.github.io/sgyliu8/#lang=zh&amp;mode=run">
 <picture>
   <source media="(max-width: 900px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-zh-narrow-dark.svg">
   <source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-zh-narrow-light.svg">
@@ -15,6 +15,8 @@
   <img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-zh-wide-light.svg" width="100%" alt="操作发动机。烧两次燃料的再热燃气轮机，我在克兰菲尔德大学的博士课题。气体进口 15 °C，压气机后 575 °C，第一燃烧室后 1250 °C，高压涡轮后 1030 °C，第二燃烧室后 1250 °C，排气 555 °C。">
 </picture>
 </a>
+
+[跟着燃气走](https://sgyliu8.github.io/sgyliu8/#lang=zh) · [开机跑一天](https://sgyliu8.github.io/sgyliu8/#lang=zh&mode=run) · [找出坏掉的部件](https://sgyliu8.github.io/sgyliu8/#lang=zh&mode=find)
 
 ## 项目
 
