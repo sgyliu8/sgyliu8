@@ -1,6 +1,8 @@
 /* The section through the engine, shared by every mode. */
 'use strict'
 const $ = id => document.getElementById(id)
+const write = (n, text) => { if (n.textContent !== text) n.textContent = text } // unchanged text is neither announced nor rebuilt
+const put = (id, text) => write($(id), text)
 const { solve, state, partAt, casing, hub, pchip } = Engine
 const COLOURS = [[15, '--h0'], [575, '--h1'], [1030, '--h2'], [1250, '--h3'], [1500, '--h4']]
 const STEPS = Array.from({ length: 121 }, (_, i) => i / 120)

@@ -86,6 +86,28 @@ class Day(unittest.TestCase):
         self.assertGreater(vanes["trips"], 0)
         self.assertLess(idle["followed"], .35)
 
+    def test_hints_are_good_enough_for_a_person(self):
+        """A player who moves only the lever furthest from its ring, once a second and not quite exactly."""
+        rows = node(f"""{json.dumps(PLACES)}.map(place => {{ let seed = 3; const off = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5
+            const d = P.day(place); let next = 0
+            while (!d.done) {{
+              if (d.time >= next) {{ next += 1; const m = P.hint(d), width = k => P.RANGE[k][1] - P.RANGE[k][0]
+                const k = Object.keys(m).reduce((a, b) => Math.abs(m[a] - d.want[a]) / width(a) >= Math.abs(m[b] - d.want[b]) / width(b) ? a : b)
+                d.want = {{ ...d.want, [k]: Math.min(Math.max(m[k] + off() * .02 * width(k), P.RANGE[k][0]), P.RANGE[k][1]) }} }}
+              P.step(d, .02) }}
+            return P.score(d) }})""")
+        for place, s in zip(PLACES, rows):
+            self.assertGreater(s["followed"], .95, place)
+            self.assertEqual(s["trips"], 0, place)
+            self.assertLess(s["over"], 4, place)
+
+    def test_a_little_too_hot_is_an_alarm_and_not_a_trip(self):
+        warm = node("""(() => { const d = P.day('standard'); d.levers = { vanes: .8, first: P.RANGE.first[1], second: 0 }
+            while (P.at('standard', d.levers).exhaust < P.LIMIT + 8) d.levers.second += .005
+            d.want = { ...d.levers }; for (let i = 0; i < 100; i++) P.step(d, .05); return d })()""")
+        self.assertAlmostEqual(warm["over"], 5, delta=.1)
+        self.assertEqual(warm["trips"], 0)
+
     def test_protection_puts_out_the_second_burner_and_lets_go(self):
         d = node("""(() => { const d = P.day('standard'); d.levers = { vanes: .6, first: P.RANGE.first[1], second: 1 }; d.want = { ...d.levers }
             const seen = []; for (let i = 0; i < 80; i++) { P.step(d, .05); seen.push([d.now.exhaust, d.levers.second, d.tripped]) }

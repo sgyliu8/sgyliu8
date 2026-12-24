@@ -36,22 +36,23 @@
      second burner holds the exhaust at its limit. With the vanes at their stop,
      turn the second burner down, and only then the first. */
   const schedules = {}
-  function schedule(place) {
-    if (schedules[place]) return schedules[place]
+  function schedule(place, spare = 0) { // spare: how far below its limit the exhaust is held, °C
+    const key = place + spare
+    if (schedules[key]) return schedules[key]
     const hot = RANGE.first[1], path = []
     const add = levers => path.push({ levers, power: at(place, levers).power })
     const holding = vanes => {
-      const over = second => at(place, { vanes, first: hot, second }).exhaust - LIMIT
+      const over = second => at(place, { vanes, first: hot, second }).exhaust - (LIMIT - spare)
       return over(1) <= 0 ? 1 : bisect(over, 0, 1)
     }
     for (let i = 0; i <= 32; i++) { const vanes = 1 - (1 - VANES[0]) * i / 32; add({ vanes, first: hot, second: holding(vanes) }) }
     const { vanes, second } = path[path.length - 1].levers
     for (let i = 1; i <= 24; i++) add({ vanes, first: hot, second: second * (1 - i / 24) })
     for (let i = 1; i <= 12; i++) add({ vanes, first: hot + (RANGE.first[0] - hot) * i / 12, second: 0 })
-    return schedules[place] = path
+    return schedules[key] = path
   }
-  function autopilot(place, power) {
-    const path = schedule(place), i = path.findIndex(p => p.power <= power)
+  function autopilot(place, power, spare) {
+    const path = schedule(place, spare), i = path.findIndex(p => p.power <= power)
     if (i === 0) return { ...path[0].levers }
     if (i < 0) return { ...path[path.length - 1].levers }
     const [a, b] = [path[i - 1], path[i]], f = (a.power - power) / (a.power - b.power), levers = {}
@@ -61,7 +62,7 @@
   const full = place => schedule(place)[0].power
 
   // ---- one day in 90 seconds. The demand, lever speed and trip are rules of the game. ----
-  const SECONDS = 90, BAND = .03, TRIP = 2, SPEED = { vanes: .4 / 6, first: 50, second: 1 / 5 }
+  const SECONDS = 90, BAND = .03, TRIP = { over: 15, after: 2 }, SPEED = { vanes: .4 / 6, first: 50, second: 1 / 5 }
   const share = pchip([[0, .62], [3.5, .5], [6, .66], [9, .92], [13, .44], [15, .42], [19, .97], [21, .9], [24, .6]])
   const demand = (place, hour) => share(clamp(hour, 0, 24)) * full(place)
 
@@ -84,15 +85,19 @@
     move(d, dt)
     const need = demand(d.place, d.time / SECONDS * 24)
     if (Math.abs(d.now.power - need) <= BAND * full(d.place)) d.followed += dt
-    if (d.now.exhaust > LIMIT + 1) { d.over += dt; d.hot += dt } else d.hot = 0
-    if (d.hot >= TRIP) { d.trips++; d.hot = 0; d.tripped = true; d.want.second = 0 }
+    if (d.now.exhaust > LIMIT + 1) d.over += dt // an alarm; the protection acts further up
+    d.hot = d.now.exhaust > LIMIT + TRIP.over ? d.hot + dt : 0
+    if (d.hot >= TRIP.after) { d.trips++; d.hot = 0; d.tripped = true; d.want.second = 0 }
     d.fuel += d.now.fuel * dt; d.energy += d.now.power * dt
     d.done = d.time >= SECONDS - 1e-9
     return d
   }
   const score = d => ({ followed: d.followed / d.time, over: d.over, trips: d.trips, efficiency: d.energy / d.fuel })
   // The levers the automatic control asks for: it looks ahead by the time they need to move.
-  const ask = d => autopilot(d.place, demand(d.place, (d.time + .3) / SECONDS * 24))
+  const soon = (d, ahead) => demand(d.place, (d.time + ahead) / SECONDS * 24)
+  const ask = d => autopilot(d.place, soon(d, .3))
+  // Where a person should put the levers: further ahead, and with room for a clumsy hand.
+  const hint = d => autopilot(d.place, soon(d, 1.1), 10)
   function automatic(place) {
     const d = day(place)
     while (!d.done) { d.want = ask(d); step(d, .1) }
@@ -116,7 +121,7 @@
   // Five points for the right answer from one gauge, one point less for every further gauge.
   const points = (right, opened) => right ? Math.max(1, 6 - opened) : 0
 
-  const api = { DATA, LIMIT, RANGE, SECONDS, BAND, TRIP, at, full, schedule, autopilot, demand, day, move, step, score, ask, automatic,
+  const api = { DATA, LIMIT, RANGE, SECONDS, BAND, TRIP, at, full, schedule, autopilot, demand, day, move, step, score, ask, hint, automatic,
     FAULTS, SENSORS, shift, trouble, points }
   if (inNode) module.exports = api
   else root.Plant = api
