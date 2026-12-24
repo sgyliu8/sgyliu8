@@ -22,6 +22,7 @@ button:hover { border-color: var(--soft) }
 :focus-visible { outline: 3px solid var(--h0); outline-offset: 2px }
 svg { display: block; width: 100%; user-select: none; -webkit-user-select: none }
 svg text { font: 500 14px Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; fill: var(--ink) }
+#engine text { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round }
 svg text.soft { fill: var(--soft) }
 svg text.value { font-weight: 650; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round }
 #ghost-note { color: var(--soft); font-size: 14px; margin-left: 16px }
@@ -107,7 +108,7 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 #faults b, .mark { font-weight: 650 }
 #faults b { margin-right: 8px }
 #faults button:disabled { color: var(--soft); cursor: default }
-#faults .truth, #faults .truth:disabled { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink) }
+#faults .truth, #faults .truth:disabled { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600 }
 #gauges-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line) }
 #gauges-list li { display: grid; grid-template-columns: 15em 9.5em 1fr; gap: 0 16px; align-items: center; border-bottom: 1px solid var(--line); min-height: 53px }
 .value { font-weight: 650; white-space: nowrap }

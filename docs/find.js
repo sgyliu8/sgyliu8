@@ -81,7 +81,7 @@ MODES.find = (() => {
     for (const [where, fault] of Plant.FAULTS.map(f => [Plant.shift(trouble.load, f, 1)[i], f]).sort((a, b) => a[0] - b[0])) {
       const lane = placed.filter(p => Math.abs(p - where) < 1.3).length
       placed.push(where)
-      const mark = node('b', { className: 'mark' + (choice && choice !== fault ? ' faint' : ''), textContent: words.fault[fault][0] })
+      const mark = node('b', { className: 'mark' + (choice && (answered ? trouble.fault : choice) !== fault ? ' faint' : ''), textContent: words.fault[fault][0] })
       mark.dataset.fault = fault
       mark.style.cssText = `left:${left(where)};top:${5 + lane * 16}px`
       strip.append(mark)
