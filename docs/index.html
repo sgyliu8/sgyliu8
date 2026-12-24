@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reheat engine, Dr Yang Liu</title>
+<meta name="description" content="Move through a gas turbine with two burners. Change its pressure ratio and temperature and see the work, efficiency and exhaust.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 7 6h3l5-4v12l-5-4H7l-6 3z' fill='%23d1552b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <a href="https://github.com/sgyliu8" data-t="back">Dr Yang Liu on GitHub</a>
+  <button type="button" id="lang" lang="zh">中文</button>
+</header>
+<main>
+  <noscript><p>This page needs JavaScript. The drawing without it is on <a href="https://github.com/sgyliu8">the profile page</a>.</p></noscript>
+  <h1 data-t="title">An engine that burns fuel twice</h1>
+  <p class="lead" data-t="lead">Move along the engine to follow the gas. Click the second burner to put it out or light it again.</p>
+
+  <div id="stage">
+    <p id="reading" aria-live="off"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
+    <svg id="engine" role="group"></svg>
+    <input id="probe" type="range" min="0" max="1000" value="0" step="5">
+    <div class="tabs" role="group">
+      <button type="button" id="tab-axis" aria-pressed="true" data-t="axis">Along the engine</button>
+      <button type="button" id="tab-ts" aria-pressed="false" data-t="ts">T–s diagram</button>
+    </div>
+    <span id="ghost-note" data-t="ghost" hidden>Dashed line: starting settings</span>
+    <svg id="chart" role="img"></svg>
+  </div>
+
+  <div id="panel">
+    <form id="controls">
+      <label><span data-t="ratio">Pressure ratio</span><output id="o-ratio"></output>
+        <input id="ratio" type="range" min="10" max="40" step="1"></label>
+      <label><span data-t="fire">Burner temperature</span><output id="o-fire"></output>
+        <input id="fire" type="range" min="1000" max="1500" step="10"></label>
+      <div class="row">
+        <label class="switch"><input id="second" type="checkbox" role="switch"><span data-t="second">Second burner</span></label>
+        <button type="reset" id="reset" data-t="reset">Reset</button>
+      </div>
+    </form>
+    <dl>
+      <div><dt data-t="work">Work per kg of air</dt><dd id="v-work"></dd></div>
+      <div><dt data-t="eff">Efficiency</dt><dd id="v-eff"></dd></div>
+      <div><dt data-t="exhaust">Exhaust</dt><dd id="v-exh"></dd></div>
+    </dl>
+  </div>
+  <p id="compare" aria-live="polite"></p>
+  <p class="note"><span data-t="note">A textbook design-point cycle, not a real engine or a part-load prediction. Cooling air, pressure losses and fuel mass are left out.</span> <a href="https://github.com/sgyliu8/sgyliu8/blob/main/scripts/cycle.py" data-t="code">See the calculation</a></p>
+</main>
+<script src="engine.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

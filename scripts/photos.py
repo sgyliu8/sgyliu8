@@ -1,7 +1,7 @@
 """Crop the Second Light photographs used in the README.
 
 Usage: python3 scripts/photos.py PATH/TO/sgyliu8.github.io     Needs: pillow
-Part 06 (M2AD Holder/damage_1_scratch_2_024/A270) under lighting 5 and 3.
+Part 06 (M2AD Holder/damage_1_scratch_2_024/A270) under lighting 5, 8 and 3.
 """
 import json
 import sys
@@ -24,6 +24,6 @@ def save(light, name, outline=False):
     image.crop(CROP).save(ROOT / "assets" / name, quality=88, method=6)
 
 
-save(5, "part-hidden.webp")
-save(3, "part-revealed.webp")
+for light in (5, 8, 3):
+    save(light, f"part-{light}.webp")
 save(3, "part-outlined.webp", outline=True)

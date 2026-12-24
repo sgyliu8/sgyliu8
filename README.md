@@ -1,9 +1,11 @@
+<a href="https://sgyliu8.github.io/sgyliu8/#lang=en">
 <picture>
   <source media="(max-width: 880px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-narrow-dark.svg">
   <source media="(max-width: 880px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-wide-dark.svg">
   <img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-wide-light.svg" width="100%" alt="Section through a gas turbine with two burners. The gas goes from 15 °C at the inlet to 575 °C after the compressor, 1250 °C after the first burner, 1030 °C after the first turbine, 1250 °C again after the second burner and 555 °C at the exhaust.">
 </picture>
+</a>
 
 # Dr Yang Liu, CEng
 
@@ -13,7 +15,9 @@ I combine gas-turbine physics, measurement and machine learning to build tools t
 
 [Website](https://sgyliu8.github.io/) &nbsp;&nbsp; [CV](https://sgyliu8.github.io/cv/) &nbsp;&nbsp; [中文](README.zh.md)
 
-The engine above burns fuel twice, once before each turbine. Engines like it were the subject of my PhD at Cranfield.
+This engine burns fuel twice, once before each turbine. Engines like it were the subject of my PhD at Cranfield.
+
+**[Run the engine yourself](https://sgyliu8.github.io/sgyliu8/#lang=en)**: follow the gas, change the pressure and temperature, put out a burner.
 
 <details>
 <summary><b>Switch off the second burner</b></summary>
@@ -39,23 +43,33 @@ This is a textbook comparison at the design point, not a real engine or a part-l
 
 ## Find the scratch
 
-This metal holder is damaged. Under this light you can barely tell.
+This metal holder is damaged. Change the light until you see it.
 
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-hidden.webp" width="100%" alt="A bent metal holder in dim light. Its left face is dark and looks undamaged.">
-
-<details>
-<summary><b>Change the light</b></summary>
+<details name="light" open>
+<summary><b>Light 5</b></summary>
 <br>
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-revealed.webp" width="100%" alt="The same holder under different light. A fine curved scratch is visible on its left face.">
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-5.webp" width="100%" alt="A bent metal holder in dim light. Its left face is dark and looks undamaged.">
 </details>
 
-<details>
-<summary><b>Show me where</b></summary>
+<details name="light">
+<summary><b>Light 8</b></summary>
 <br>
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-outlined.webp" width="100%" alt="The same photograph with the scratch outlined, on the left face near the top of the slot.">
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-8.webp" width="100%" alt="The same holder with bright edges. The left face is still dark, with a faint line near the slot.">
 </details>
 
-I turned this inspection problem into a game: [play Second Light](https://sgyliu8.github.io/lab/second-light/).
+<details name="light">
+<summary><b>Light 3</b></summary>
+<br>
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-3.webp" width="100%" alt="The same holder in brighter light. A fine curved scratch is visible on its left face.">
+</details>
+
+<details name="light">
+<summary><b>Show me the scratch</b></summary>
+<br>
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-outlined.webp" width="100%" alt="The photograph under light 3 with the scratch outlined, on the left face near the top of the slot.">
+</details>
+
+Found it too fast? [Play Second Light](https://sgyliu8.github.io/lab/second-light/), the full game.
 
 <sub>Photographs from <a href="https://arxiv.org/abs/2505.10996">M²AD</a>, Apache 2.0, cropped and outlined.</sub>
 

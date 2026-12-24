@@ -1,9 +1,11 @@
+<a href="https://sgyliu8.github.io/sgyliu8/#lang=zh">
 <picture>
   <source media="(max-width: 880px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-narrow-dark.svg">
   <source media="(max-width: 880px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-wide-dark.svg">
   <img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-wide-light.svg" width="100%" alt="带两个燃烧室的燃气轮机截面。气体进口 15 °C，压气机后 575 °C，第一燃烧室后 1250 °C，高压涡轮后 1030 °C，第二燃烧室后回到 1250 °C，排气 555 °C。">
 </picture>
+</a>
 
 # 刘杨博士，CEng
 
@@ -13,7 +15,9 @@
 
 [网站](https://sgyliu8.github.io/zh/) &nbsp;&nbsp; [简历](https://sgyliu8.github.io/zh/cv/) &nbsp;&nbsp; [English](README.md)
 
-上面这台发动机烧两次燃料，每个涡轮之前各一次。这类发动机是我在克兰菲尔德大学的博士课题。
+这台发动机烧两次燃料，每个涡轮之前各一次。这类发动机是我在克兰菲尔德大学的博士课题。
+
+**[亲手操作这台发动机](https://sgyliu8.github.io/sgyliu8/#lang=zh)**：跟着燃气走，改变压比和温度，熄灭一个燃烧室。
 
 <details>
 <summary><b>关掉第二个燃烧室</b></summary>
@@ -39,23 +43,33 @@
 
 ## 找划痕
 
-这个金属支架有损伤，但在这种光线下几乎看不出来。
+这个金属支架有损伤。换几盏灯，把它找出来。
 
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-hidden.webp" width="100%" alt="昏暗光线下的弯折金属支架，左侧面很暗，看起来完好。">
-
-<details>
-<summary><b>换一种光线</b></summary>
+<details name="light" open>
+<summary><b>5 号灯</b></summary>
 <br>
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-revealed.webp" width="100%" alt="同一个支架换了光线，左侧面露出一条细长的弯曲划痕。">
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-5.webp" width="100%" alt="昏暗光线下的弯折金属支架，左侧面很暗，看起来完好。">
 </details>
 
-<details>
-<summary><b>标出划痕</b></summary>
+<details name="light">
+<summary><b>8 号灯</b></summary>
 <br>
-<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-outlined.webp" width="100%" alt="同一张照片，左侧面槽口上方附近的划痕已框出。">
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-8.webp" width="100%" alt="同一个支架，边缘发亮，左侧面仍然偏暗，槽口附近隐约有一条线。">
 </details>
 
-我把这个检测问题做成了一个小游戏：[玩 Second Light](https://sgyliu8.github.io/lab/second-light/)。
+<details name="light">
+<summary><b>3 号灯</b></summary>
+<br>
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-3.webp" width="100%" alt="同一个支架在更亮的光线下，左侧面露出一条细长的弯曲划痕。">
+</details>
+
+<details name="light">
+<summary><b>告诉我在哪</b></summary>
+<br>
+<img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/part-outlined.webp" width="100%" alt="3 号灯下的照片，左侧面槽口上方附近的划痕已框出。">
+</details>
+
+太简单？去玩完整版游戏 [Second Light](https://sgyliu8.github.io/lab/second-light/)。
 
 <sub>照片来自 <a href="https://arxiv.org/abs/2505.10996">M²AD</a>，Apache 2.0 许可，经过裁剪和标注。</sub>
 
