@@ -1,4 +1,6 @@
+import json
 import re
+import subprocess
 import sys
 import unittest
 import xml.etree.ElementTree as ET
@@ -37,6 +39,43 @@ class Cycle(unittest.TestCase):
             self.assertIn(f"{on.work / off.work - 1:.0%}", text, name)
 
 
+class Page(unittest.TestCase):
+    def node(self, code):
+        script = f"const E = require({json.dumps(str(ROOT / 'docs' / 'engine.js'))}); console.log(JSON.stringify({code}))"
+        return json.loads(subprocess.check_output(["node", "-e", script], text=True))
+
+    def test_page_and_drawing_share_one_calculation(self):
+        for second, lit in ((1, True), (0, False)):
+            js = self.node(f"E.solve({{ratio: 30, fire: 1250, second: {second}}})")
+            py = cycle.solve(lit)
+            for a, b in zip(js["t"], vars(py).values()):
+                self.assertAlmostEqual(a, b, places=6)
+            self.assertAlmostEqual(js["work"], py.work, places=6)
+            self.assertAlmostEqual(js["efficiency"], py.efficiency, places=9)
+
+    def test_gas_state_is_continuous_and_returns_to_ambient_pressure(self):
+        worst = self.node("""[10, 25, 40].flatMap(ratio => [1000, 1250, 1500].flatMap(fire => [0, 1].map(second => {
+            const c = E.solve({ratio, fire, second}); let jump = 0
+            for (let i = 1; i <= 5000; i++) {
+              const a = E.state(c, (i - 1) / 5000), b = E.state(c, i / 5000)
+              jump = Math.max(jump, Math.abs(a.T - b.T) / 10, Math.abs(a.p - b.p), Math.abs(a.s - b.s) * 50)
+            }
+            return [jump, E.state(c, 1).p, c.work]
+        })))""")
+        for jump, outlet, work in worst:
+            self.assertLess(jump, 0.6)
+            self.assertAlmostEqual(outlet, 1.013, places=6)
+            self.assertGreater(work, 0)
+
+    def test_page_has_both_languages(self):
+        page = (ROOT / "docs" / "page.js").read_text(encoding="utf-8")
+        en, zh = re.search(r"en: \{(.*?)\n  \},\n  zh: \{(.*?)\n  \}\n\}", page, re.S).groups()
+        keys = lambda t: set(re.findall(r"(?:^|[\s{])(\w+): (?=['({d])", t))
+        self.assertEqual(keys(en), keys(zh))
+        for key in re.findall(r'data-t="(\w+)"', (ROOT / "docs" / "index.html").read_text(encoding="utf-8")):
+            self.assertIn(key, keys(en))
+
+
 class Readme(unittest.TestCase):
     def test_images_exist_and_have_alt_text(self):
         for name, text in READMES.items():
@@ -53,7 +92,7 @@ class Readme(unittest.TestCase):
     def test_both_languages_link_to_the_same_places(self):
         def outside(text):
             text = re.sub(r"(?s)<!-- activity:start.*?activity:end -->", "", text)
-            return sorted(u.replace("/zh/", "/") for u in re.findall(r"\]\((https?:[^)]+)\)", text))
+            return sorted(u.replace("/zh/", "/").replace("lang=zh", "lang=en") for u in re.findall(r"\]\((https?:[^)]+)\)", text))
         self.assertEqual(outside(READMES["README.md"]), outside(READMES["README.zh.md"]))
 
 

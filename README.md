@@ -1,9 +1,11 @@
+<a href="https://sgyliu8.github.io/sgyliu8/#lang=en">
 <picture>
   <source media="(max-width: 880px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-narrow-dark.svg">
   <source media="(max-width: 880px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-wide-dark.svg">
   <img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-en-wide-light.svg" width="100%" alt="Section through a gas turbine with two burners. The gas goes from 15 °C at the inlet to 575 °C after the compressor, 1250 °C after the first burner, 1030 °C after the first turbine, 1250 °C again after the second burner and 555 °C at the exhaust.">
 </picture>
+</a>
 
 # Dr Yang Liu, CEng
 
@@ -13,7 +15,9 @@ I combine gas-turbine physics, measurement and machine learning to build tools t
 
 [Website](https://sgyliu8.github.io/) &nbsp;&nbsp; [CV](https://sgyliu8.github.io/cv/) &nbsp;&nbsp; [中文](README.zh.md)
 
-The engine above burns fuel twice, once before each turbine. Engines like it were the subject of my PhD at Cranfield.
+This engine burns fuel twice, once before each turbine. Engines like it were the subject of my PhD at Cranfield.
+
+**[Run the engine yourself](https://sgyliu8.github.io/sgyliu8/#lang=en)**: follow the gas, change the pressure and temperature, put out a burner.
 
 <details>
 <summary><b>Switch off the second burner</b></summary>

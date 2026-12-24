@@ -1,9 +1,11 @@
+<a href="https://sgyliu8.github.io/sgyliu8/#lang=zh">
 <picture>
   <source media="(max-width: 880px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-narrow-dark.svg">
   <source media="(max-width: 880px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-narrow-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-wide-dark.svg">
   <img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-on-zh-wide-light.svg" width="100%" alt="带两个燃烧室的燃气轮机截面。气体进口 15 °C，压气机后 575 °C，第一燃烧室后 1250 °C，高压涡轮后 1030 °C，第二燃烧室后回到 1250 °C，排气 555 °C。">
 </picture>
+</a>
 
 # 刘杨博士，CEng
 
@@ -13,7 +15,9 @@
 
 [网站](https://sgyliu8.github.io/zh/) &nbsp;&nbsp; [简历](https://sgyliu8.github.io/zh/cv/) &nbsp;&nbsp; [English](README.md)
 
-上面这台发动机烧两次燃料，每个涡轮之前各一次。这类发动机是我在克兰菲尔德大学的博士课题。
+这台发动机烧两次燃料，每个涡轮之前各一次。这类发动机是我在克兰菲尔德大学的博士课题。
+
+**[亲手操作这台发动机](https://sgyliu8.github.io/sgyliu8/#lang=zh)**：跟着燃气走，改变压比和温度，熄灭一个燃烧室。
 
 <details>
 <summary><b>关掉第二个燃烧室</b></summary>
