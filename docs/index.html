@@ -24,15 +24,13 @@
 
   <div id="stage">
     <p id="reading" aria-live="off" data-in="learn"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
-    <div class="bar" data-in="run">
-      <div id="places" class="chips" role="group"></div>
-      <div class="go">
-        <label class="switch"><input id="auto" type="checkbox" role="switch"><span data-t="auto"></span></label>
-        <button type="button" id="start" class="primary"></button>
-      </div>
+    <div id="places" class="chips" role="group" data-in="run"></div>
+    <div class="bar" id="acting" data-in="run">
+      <div id="who" class="tabs" role="group"></div>
+      <div class="go"><button type="button" id="restart" hidden></button><button type="button" id="start" class="primary"></button></div>
     </div>
     <p id="news" aria-live="polite" data-in="run"></p>
-    <p class="bar" data-in="find"><strong id="round"></strong><span id="load"></span><strong id="points"></strong></p>
+    <div class="bar" id="card" data-in="find"><strong id="round"></strong><span id="scores" aria-hidden="true"></span><strong id="points"></strong><span id="load"></span></div>
 
     <svg id="engine" role="group"></svg>
 
@@ -47,27 +45,28 @@
 
     <div data-in="run" id="playing">
       <form id="levers">
-        <label><span><span data-t="vanes"></span><kbd>Q A</kbd></span><output id="o-vanes"></output><input id="vanes" type="range"></label>
-        <label><span><span data-t="first"></span><kbd>W S</kbd></span><output id="o-first"></output><input id="first" type="range"></label>
-        <label><span><span data-t="second"></span><kbd>E D</kbd></span><output id="o-second"></output><input id="second-lever" type="range"></label>
+        <label for="vanes"><span><span data-t="vanes"></span><kbd>Q A</kbd></span><output id="o-vanes"></output><span class="slot"><input id="vanes" type="range"><i class="aim" id="aim-vanes" hidden></i></span></label>
+        <label for="first"><span><span data-t="first"></span><kbd>W S</kbd></span><output id="o-first"></output><span class="slot"><input id="first" type="range"><i class="aim" id="aim-first" hidden></i></span></label>
+        <label for="second-lever"><span><span data-t="second"></span><kbd>E D</kbd></span><output id="o-second"></output><span class="slot"><input id="second-lever" type="range"><i class="aim" id="aim-second" hidden></i></span></label>
       </form>
       <dl id="readouts">
-        <div><dt data-t="need"></dt><dd id="v-need"></dd><small id="v-clock"></small></div>
-        <div id="g-power"><dt data-t="making"></dt><dd id="v-power"></dd><small id="s-power"></small></div>
-        <div id="g-tat"><dt data-t="exhaust"></dt><dd id="v-tat"></dd><small id="s-tat"></small></div>
+        <div id="g-power"><dt data-t="power"></dt><dd class="state" id="s-power"></dd><dd id="v-power"></dd><dd class="gauge" aria-hidden="true"></dd></div>
+        <div id="g-tat"><dt data-t="exhaust"></dt><dd class="state" id="s-tat"></dd><dd id="v-tat"></dd><dd class="gauge" aria-hidden="true"></dd></div>
+        <div><dt data-t="followed"></dt><dd id="v-followed"></dd></div>
         <div><dt data-t="eff"></dt><dd id="v-run"></dd></div>
-        <div><dt data-t="split"></dt><dd id="v-split"></dd><small id="s-split"></small></div>
+        <div><dt data-t="split"></dt><dd id="v-split"></dd><dd class="state" id="s-split"></dd></div>
       </dl>
       <svg id="day" role="img"></svg>
+      <div id="outcome"><p id="said" aria-live="polite"></p><table id="result" hidden></table></div>
     </div>
   </div>
 
   <div data-in="learn">
     <div id="panel">
       <form id="controls">
-        <label><span data-t="ratio"></span><output id="o-ratio"></output>
+        <label for="ratio"><span data-t="ratio"></span><output id="o-ratio"></output>
           <input id="ratio" type="range" min="10" max="40" step="1"></label>
-        <label><span data-t="fire"></span><output id="o-fire"></output>
+        <label for="fire"><span data-t="fire"></span><output id="o-fire"></output>
           <input id="fire" type="range" min="1000" max="1500" step="10"></label>
         <div class="row">
           <label class="switch"><input id="second" type="checkbox" role="switch"><span data-t="second"></span></label>
@@ -85,14 +84,12 @@
   </div>
 
   <div data-in="run">
-    <table id="result" hidden></table>
     <p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1177/09576509251327695" data-t="paper"></a></p>
   </div>
 
   <div data-in="find">
-    <p class="keys"><span data-t="healthy"></span><span data-t="scatter"></span><span data-t="key"></span></p>
     <ul id="gauges-list"></ul>
-    <div id="answer">
+    <div id="answer" hidden>
       <p class="say" aria-live="polite"><strong id="verdict"></strong> <span id="why"></span></p>
       <div class="bar">
         <div id="faults" class="chips" role="group"></div>
@@ -100,6 +97,7 @@
       </div>
     </div>
     <p class="say" id="total" aria-live="polite"></p>
+    <p class="keys"><span data-t="healthy"></span><span data-t="scatter"></span><span data-t="key"></span><span data-t="gap"></span></p>
     <p class="note"><span data-t="note"></span></p>
   </div>
 </main>
