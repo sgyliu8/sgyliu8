@@ -29,14 +29,9 @@ class Cycle(unittest.TestCase):
         self.assertEqual(on.hp_turbine, off.hp_turbine)
 
     def test_readmes_quote_the_calculation(self):
-        on, off = cycle.solve(True), cycle.solve(False)
         for name, text in READMES.items():
-            for c in (on, off):
-                self.assertIn(f"{c.work:.0f} kJ", text, name)
-                self.assertIn(f"{c.efficiency:.0%}", text, name)
-                for t in c.celsius().values():
-                    self.assertIn(f"{t} °C", text, name)
-            self.assertIn(f"{on.work / off.work - 1:.0%}", text, name)
+            for t in cycle.solve().celsius().values():
+                self.assertIn(f"{t} °C", text, name)
 
 
 class Page(unittest.TestCase):
@@ -84,6 +79,17 @@ class Readme(unittest.TestCase):
             for tag in re.findall(r"<img[^>]*>", text):
                 self.assertRegex(tag, r'alt="[^"]{10,}"')
 
+    def test_every_picture_leads_somewhere_useful(self):
+        """GitHub links a bare image to its own file, which is a dead end."""
+        for name, text in READMES.items():
+            outside = re.sub(r"(?s)<a href=.*?</a>", "", text)
+            self.assertNotIn("<img", outside, name)
+
+    def test_one_light_is_open_at_a_time(self):
+        for text in READMES.values():
+            self.assertEqual(text.count('<details name="light"'), 4)
+            self.assertEqual(text.count('<details name="light" open>'), 1)
+
     def test_relative_links_exist(self):
         for text in READMES.values():
             for path in re.findall(r"\]\((?!https?:)([^)#]+)\)", text):
@@ -92,19 +98,21 @@ class Readme(unittest.TestCase):
     def test_both_languages_link_to_the_same_places(self):
         def outside(text):
             text = re.sub(r"(?s)<!-- activity:start.*?activity:end -->", "", text)
-            return sorted(u.replace("/zh/", "/").replace("lang=zh", "lang=en") for u in re.findall(r"\]\((https?:[^)]+)\)", text))
+            links = re.findall(r'\]\((https?:[^)]+)\)|<a href="([^"]+)"', text)
+            return sorted((a or b).replace("/zh/", "/").replace("lang=zh", "lang=en") for a, b in links)
         self.assertEqual(outside(READMES["README.md"]), outside(READMES["README.zh.md"]))
 
 
 class Drawings(unittest.TestCase):
     def test_svgs_are_self_contained(self):
         files = sorted((ROOT / "assets").glob("*.svg"))
-        self.assertEqual(len(files), 16)
+        self.assertEqual(len(files), 32)
         for f in files:
             text = f.read_text(encoding="utf-8")
             ET.fromstring(text)
-            self.assertNotRegex(text, r"<(script|image|text|foreignObject)|@import|url\((?!#)")
-            self.assertIn("prefers-reduced-motion", text)
+            self.assertIsNone(re.search(r"<(script|image|text|foreignObject)|@import|url\((?!#)", text), f.name)
+            if "animation:" in text:
+                self.assertTrue("prefers-reduced-motion" in text, f.name)
             self.assertLess(len(text.encode()), 120_000, f.name)
 
 

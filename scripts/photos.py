@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
-CROP = (0, 50, 768, 434)
+CROP = (0, 70, 768, 390)
 
 parts = Path(sys.argv[1]) / "public/lab/second-light/parts"
 box = next(p["box"] for p in json.loads((parts / "parts.json").read_text())["parts"] if p["id"] == "06")

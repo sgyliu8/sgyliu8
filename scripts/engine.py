@@ -1,9 +1,11 @@
 """Draw the reheat gas turbine: section view on top, gas temperature below.
 
-Writes assets/engine-{on,off}-{en,zh}-{wide,narrow}-{light,dark}.svg.
+Writes assets/engine-{en,zh}-{wide,narrow}-{light,dark}.svg. The whole picture is a
+link in the README, so it carries a button that says where the link goes.
 Text is converted to outlines because GitHub serves README images without
 access to web fonts.   Needs: pip install fonttools brotli
 """
+import re
 from bisect import bisect_right
 from pathlib import Path
 
@@ -16,22 +18,22 @@ from cycle import solve
 ROOT = Path(__file__).resolve().parent.parent
 
 THEMES = {
-    "light": dict(paper="#ffffff", ink="#1f2328", soft="#59636e", drum="#eef0f2",
+    "light": dict(paper="#ffffff", ink="#1f2328", soft="#59636e", drum="#eef0f2", line="#d1d9e0",
+                  link="#0969da", button="#0969da", amber="#c77700",
                   heat=[(15, "#2f6fb3"), (575, "#8a6a9c"), (1030, "#d1552b"), (1250, "#e88a00")]),
-    "dark": dict(paper="#0d1117", ink="#e6edf3", soft="#9198a1", drum="#1b212a",
+    "dark": dict(paper="#0d1117", ink="#e6edf3", soft="#9198a1", drum="#1b212a", line="#3d444d",
+                 link="#4493f8", button="#1f6feb", amber="#ffc04d",
                  heat=[(15, "#5b9fe3"), (575, "#a98bbd"), (1030, "#f0703f"), (1250, "#ffc04d")]),
 }
 
 TEXT = {
     "en": dict(compressor="Compressor", burner1="First burner", hp="HP turbine", burner2="Second burner",
-               lp="LP turbine",
-               title_on="A gas turbine with two burners",
-               title_off="The same gas turbine with the second burner off",
+               lp="LP turbine", name="Reheat gas turbine", about="It burns fuel twice. My PhD subject at Cranfield.",
+               action="Run the engine", title="A gas turbine with two burners",
                desc="Section through the engine with gas temperature plotted below it."),
     "zh": dict(compressor="压气机", burner1="第一燃烧室", hp="高压涡轮", burner2="第二燃烧室",
-               lp="低压涡轮",
-               title_on="带两个燃烧室的燃气轮机",
-               title_off="同一台燃气轮机，第二个燃烧室熄火",
+               lp="低压涡轮", name="再热燃气轮机", about="烧两次燃料，我在克兰菲尔德大学的博士课题。",
+               action="操作发动机", title="带两个燃烧室的燃气轮机",
                desc="发动机截面，下方为同一位置的燃气温度。"),
 }
 
@@ -113,42 +115,69 @@ class Type:
                 return font, name
         raise ValueError(f"no font in fonts/ has {ch!r}")
 
-    def draw(self, text, x, y, size, fill, weight=500, anchor="start"):
-        run, width = [], 0
+    def width(self, text, size, weight=500):
+        total = 0
         for ch in text:
             font, name = self._find(ch)
+            total += font.getGlyphSet(location={"wght": weight})[name].width * size / font["head"].unitsPerEm
+        return total
+
+    def wrap(self, text, size, room):
+        """Break at spaces, or between Chinese characters but never before punctuation."""
+        rows = [""]
+        for piece in re.findall(r"[^\s\u2e80-\uffef]+\s*|[\u2e80-\uffef][，。、：）]*\s*", text):
+            if rows[-1] and self.width((rows[-1] + piece).rstrip(), size) > room:
+                rows.append("")
+            rows[-1] += piece
+        return [row.rstrip() for row in rows]
+
+    def draw(self, text, x, y, size, fill, weight=500, anchor="start"):
+        """Outlines stay in whole font units and are scaled as a group, which keeps files small."""
+        runs, at = {}, 0
+        for ch in text:
+            font, name = self._find(ch)
+            units = font["head"].unitsPerEm
             glyphs = font.getGlyphSet(location={"wght": weight})
-            scale = size / font["head"].unitsPerEm
-            run.append((glyphs, name, scale, width))
-            width += glyphs[name].width * scale
-        x -= {"start": 0, "middle": width / 2, "end": width}[anchor]
-        out = []
-        for glyphs, name, scale, dx in run:
-            pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
-            glyphs[name].draw(TransformPen(pen, (scale, 0, 0, -scale, x + dx, y)))
-            out.append(pen.getCommands())
-        return f'<path fill="{fill}" d="{"".join(out)}"/>'
+            pen = SVGPathPen(glyphs, ntos=lambda v: str(round(v)))
+            glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, at * units / size, 0)))
+            runs.setdefault(units, []).append(pen.getCommands())
+            at += glyphs[name].width * size / units
+        x -= {"start": 0, "middle": at / 2, "end": at}[anchor]
+        return "".join(f'<path fill="{fill}" transform="translate({x:.2f} {y:.2f}) scale({size / units:.6f})" d="{"".join(d)}"/>'
+                       for units, d in runs.items())
 
 
 def line(points):
     return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in points)
 
 
-def svg(kind, lang, shape, theme, type_):
+def svg(lang, shape, theme, type_):
     c, words = THEMES[theme], TEXT[lang]
     wide = shape == "wide"
-    W, H = (880, 400) if wide else (400, 410)
-    left, right = (24, 856) if wide else (14, 386)
-    cy, radius = (132, 92) if wide else (92, 62)
-    label_y = 262 if wide else 184
-    hot_y, cold_y = (302, 382) if wide else (262, 390)
+    W, H = (760, 412) if wide else (340, 462)
+    left, right = (12, 748) if wide else (8, 332)
+    cy, radius = (164, 82) if wide else (188, 54)
+    label_y = 278 if wide else 270
+    hot_y, cold_y = (318, 396) if wide else (340, 444)
     span = right - left
     X = lambda s: left + span * s
-    lit = kind == "on"
-    temp = temperature(solve(lit))
+    temp = temperature(solve())
     Y = lambda t: cold_y - (cold_y - hot_y) * (t - 15) / (1250 - 15)
     steps = [i / 120 for i in range(121)]
     o = []
+
+    # What it is, and the one thing to do with it.
+    o.append(type_.draw(words["name"], 0, 24, 21, c["ink"], 650))
+    button = type_.width(words["action"], 15, 600) + 32
+    if wide:
+        o.append(type_.draw(words["about"], 0, 50, 15.5, c["soft"], 400))
+        bx, by = W - button, 8
+    else:
+        for i, row in enumerate(type_.wrap(words["about"], 15, W)):
+            o.append(type_.draw(row, 0, 48 + 20 * i, 15, c["soft"], 400))
+        bx, by = 0, 66 if i == 0 else 78
+    o.append(f'<rect x="{bx:.1f}" y="{by}" width="{button:.1f}" height="38" rx="6" fill="{c["button"]}"/>')
+    o.append(type_.draw(words["action"], bx + 16, by + 24.5, 15, "#ffffff", 600))
 
     # Flow: colour is temperature, dashes carry the motion.
     stops = "".join(f'<stop offset="{s:.3f}" stop-color="{mix(theme, temp(s))}"/>'
@@ -193,7 +222,7 @@ def svg(kind, lang, shape, theme, type_):
     for side in (-1, 1):
         o.append(f'<path d="{line([(X(s), cy + side * radius * casing(s)) for s in steps])}" '
                  f'fill="none" stroke="{c["ink"]}" stroke-width="{2.5 if wide else 2}" stroke-linecap="round"/>')
-    o.append(f'<path d="M{left - 10} {cy}H{right + 10}" stroke="{c["soft"]}" stroke-width="1" stroke-dasharray="14 4 2 4"/>')
+    o.append(f'<path d="M0 {cy}H{W}" stroke="{c["soft"]}" stroke-width="1" stroke-dasharray="14 4 2 4"/>')
 
     # Component names.
     size = 15 if wide else 12.5
@@ -201,26 +230,20 @@ def svg(kind, lang, shape, theme, type_):
     if wide:
         o.append(type_.draw(words["hp"], X(.565), cy - radius * .80, size, c["ink"], anchor="middle"))
         for s, key in names:
-            unlit = key == "burner2" and not lit
-            o.append(type_.draw(words[key], X(s), label_y, size, c["soft"] if unlit else c["ink"], anchor="middle"))
+            o.append(type_.draw(words[key], X(s), label_y, size, c["ink"], anchor="middle"))
     else:
         o.append(type_.draw(words["compressor"], X(.22), label_y, size, c["ink"], anchor="middle"))
         o.append(type_.draw(words["burner1"], X(.478), label_y, size, c["ink"], anchor="middle"))
-        o.append(type_.draw(words["burner2"], X(.655), label_y + 18, size, c["ink"] if lit else c["soft"], anchor="middle"))
+        o.append(type_.draw(words["burner2"], X(.655), label_y + 18, size, c["ink"], anchor="middle"))
         o.append(type_.draw(words["lp"], X(.85), label_y, size, c["ink"], anchor="middle"))
 
-    # Temperature along the engine, with the lit case kept as a ghost.
-    if not lit:
-        ghost = temperature(solve(True))
-        o.append(f'<path d="{line([(X(s), Y(ghost(s))) for s in steps if s >= .6])}" fill="none" '
-                 f'stroke="{c["soft"]}" stroke-width="1.5" stroke-dasharray="3 5"/>')
+    # Temperature along the engine.
     o.append(f'<path d="{line([(X(s), Y(temp(s))) for s in steps])}" fill="none" stroke="url(#heat)" '
              f'stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>')
     marks = [(0, 0, -10, "start"), (.41, -.012, -10, "end"), (.54, 0, -10, "middle"),
              (.598, 0, 22, "middle"), (.712, 0, -10, "middle"), (1, 0, -10, "end")]
-    if not lit:
-        marks[4:] = [(1, 0, 22, "end")]
-        marks[3] = (.655, 0, 22, "middle")
+    if not wide:
+        marks[5] = (1, 0, 20, "end")
     for s, dx, dy, anchor in marks:
         o.append(type_.draw(f"{round(temp(s) / 5) * 5} °C", X(s + dx), Y(temp(s)) + dy, size,
                             c["ink"], 600, anchor))
@@ -240,20 +263,18 @@ def svg(kind, lang, shape, theme, type_):
            f'@keyframes pl{{from{{transform:translate({left}px,{cy - radius}px)}}to{{transform:translate({right}px,{cy - radius}px)}}}}'
            f'@keyframes pa{{{frames(lane, True)}}}@keyframes pb{{{frames(lambda s: Y(temp(s)), True)}}}'
            f'@media (prefers-reduced-motion:reduce){{.flow,.row,.pl,.pa,.pb{{animation:none}}.probe{{display:none}}}}')
-    title = words["title_on" if lit else "title_off"]
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
-            f'aria-labelledby="t d"><title id="t">{title}</title><desc id="d">{words["desc"]}</desc>'
+            f'aria-labelledby="t d"><title id="t">{words["title"]}</title><desc id="d">{words["desc"]}</desc>'
             f'<style>{css}</style><rect width="{W}" height="{H}" fill="{c["paper"]}"/>{"".join(o)}</svg>\n')
 
 
 def main():
     type_ = Type()
-    for kind in ("on", "off"):
-        for lang in TEXT:
-            for shape in ("wide", "narrow"):
-                for theme in THEMES:
-                    path = ROOT / "assets" / f"engine-{kind}-{lang}-{shape}-{theme}.svg"
-                    path.write_text(svg(kind, lang, shape, theme, type_), encoding="utf-8")
+    for lang in TEXT:
+        for shape in ("wide", "narrow"):
+            for theme in THEMES:
+                path = ROOT / "assets" / f"engine-{lang}-{shape}-{theme}.svg"
+                path.write_text(svg(lang, shape, theme, type_), encoding="utf-8")
 
 
 if __name__ == "__main__":
