@@ -36,9 +36,9 @@ function colour(c) {
 }
 
 // spots: parts that can be clicked in this mode, as { id, label, press }.
-function drawEngine(spots, words) {
+function drawEngine(spots, words, slim) {
   const W = Math.max($('stage').clientWidth, 280), wide = W >= 720
-  const R = wide ? 92 : Math.max(58, W * .165), pad = wide ? 14 : 10, cy = R * 1.04 + 6
+  const R = (wide ? 92 : Math.max(58, W * .165)) * (slim ? .82 : 1), pad = wide ? 14 : 10, cy = R * 1.04 + 6
   geo = { W, wide, R, cy, X: s => pad + (W - 2 * pad) * s, inv: px => Math.min(Math.max((px - pad) / (W - 2 * pad), 0), 1), chartH: wide ? 190 : 200 }
   const { X } = geo, H = geo.H = cy * 2 + (wide ? 26 : 0), svg = $('engine')
   const y = (s, side, f) => cy + side * R * (hub(s) + f * (casing(s) - hub(s)))
@@ -86,7 +86,7 @@ function drawEngine(spots, words) {
   el.names = {}
   if (wide) {
     for (const [s, id] of [[.23, 'compressor'], [.478, 'burner1'], [.658, 'burner2'], [.82, 'lp']]) el.names[id] = add(svg, 'text', { x: X(s), y: H - 4, 'text-anchor': 'middle' }, words.parts[id])
-    add(svg, 'text', { x: X(.565), y: cy - R * .82, 'text-anchor': 'middle' }, words.parts.hp)
+    add(svg, 'text', { x: X(.565) - (slim ? 14 : 0), y: cy - R * .82, 'text-anchor': 'middle' }, words.parts.hp)
   }
 }
 let pressed = 0

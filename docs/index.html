@@ -89,15 +89,12 @@
 
   <div data-in="find">
     <ul id="gauges-list"></ul>
-    <div id="answer" hidden>
+    <table id="tally" hidden></table>
+    <div id="answer">
       <p class="say" aria-live="polite"><strong id="verdict"></strong> <span id="why"></span></p>
-      <div class="bar">
-        <div id="faults" class="chips" role="group"></div>
-        <button type="button" id="confirm" class="primary" hidden></button>
-      </div>
+      <div id="faults" role="group"></div>
+      <div class="go" id="after" hidden><button type="button" id="share"></button><button type="button" id="confirm" class="primary"></button></div>
     </div>
-    <p class="say" id="total" aria-live="polite"></p>
-    <p class="keys"><span data-t="healthy"></span><span data-t="scatter"></span><span data-t="key"></span><span data-t="gap"></span></p>
     <p class="note"><span data-t="note"></span></p>
   </div>
 </main>

@@ -1,11 +1,11 @@
 @font-face { font-family: Inter; src: url(inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
 :root {
-  --paper: #fff; --ink: #1f2328; --soft: #59636e; --line: #d1d9e0; --drum: #eef0f2; --hot: #c2410c; --go: #0969da; --band: #dfe3e8;
+  --paper: #fff; --ink: #1f2328; --soft: #59636e; --line: #d1d9e0; --drum: #eef0f2; --hot: #c2410c; --go: #0969da; --link: #0969da; --band: #e3e7ec; --core: #b9c2cc;
   --h0: #2f6fb3; --h1: #8a6a9c; --h2: #d1552b; --h3: #e88a00; --h4: #f5b301;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0d1117; --ink: #e6edf3; --soft: #9198a1; --line: #3d444d; --drum: #1b212a; --hot: #ff8a57; --go: #1f6feb; --band: #2b323c;
+    --paper: #0d1117; --ink: #e6edf3; --soft: #9198a1; --line: #3d444d; --drum: #1b212a; --hot: #ff8a57; --go: #1f6feb; --link: #4493f8; --band: #262d37; --core: #4a5463;
     --h0: #5b9fe3; --h1: #a98bbd; --h2: #f0703f; --h3: #ffc04d; --h4: #ffe08a;
   }
 }
@@ -128,13 +128,18 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 #result tr:nth-child(2) td, #result tr:nth-child(2) th { font-weight: 650 }
 
 #news { margin: 0 0 8px; min-height: 1.5em }
-#answer { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); padding: 12px 0 }
-#answer .say { margin: 0 0 10px; max-width: none }
-#answer .bar { margin: 0 }
-#faults b, .mark { font-weight: 650 }
-#faults b { margin-right: 8px }
-#faults button:disabled { color: var(--soft); cursor: default; opacity: 1 }
-#faults .truth, #faults .truth:disabled { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600 }
+#answer { position: sticky; bottom: 0; z-index: 1; background: var(--paper); border-top: 1px solid var(--line); padding: 10px 0 }
+#answer .say { margin: 0 0 8px; max-width: none; font-size: 16px }
+#faults { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
+#faults button { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: center; text-align: left; min-height: 52px; padding: 4px 14px; line-height: 1.3 }
+#faults b { grid-row: 1 / 3; font-size: 20px }
+#faults span:nth-last-child(2):has(+ small:empty) { grid-row: 1 / 3 }
+#faults small { font-size: 13px; color: var(--soft) }
+#faults [aria-pressed=true] { border-color: var(--go); box-shadow: inset 0 0 0 1px var(--go) }
+#faults .primary small { color: inherit; font-weight: 600 }
+#faults .out:not([aria-pressed=true]) { color: var(--soft); border-style: dashed }
+#faults .out b, #faults .out span { opacity: .6 }
+#after { justify-content: flex-end }
 #card { gap: 6px 16px; margin-bottom: 6px }
 #load { color: var(--soft); margin-left: auto }
 #scores { display: inline-flex; gap: 4px }
@@ -142,32 +147,45 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 #scores .now { border: 2px solid var(--ink) }
 #scores .won { background: var(--ink); border-color: var(--ink); color: var(--paper) }
 #scores .lost { color: var(--soft) }
-#gauges-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px }
-#gauges-list button { display: grid; grid-template-columns: 14.5em 1fr; align-items: center; gap: 0 12px; width: 100%; min-height: 48px; padding: 2px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left }
-#gauges-list button:not(.open):hover { background: var(--drum) }
+#gauges-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px }
+#gauges-list button { display: grid; grid-template-columns: 15.5em 1fr; align-items: center; gap: 0 12px; width: 100%; min-height: 56px; padding: 2px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; text-align: left }
+#gauges-list button:not(.open):hover, #gauges-list button.near:not(.open) { background: var(--drum) }
 #gauges-list .open { cursor: default }
-.sensor, .value { line-height: 1.35 }
-.value { grid-row: 2; color: var(--go); font-weight: 600; white-space: nowrap }
+.sensor, .value { line-height: 1.35; padding-left: 26px; font-size: 15px; align-self: end }
+.sensor { position: relative }
+.sensor b { position: absolute; left: 2px; width: 18px; text-align: center; font-weight: 650 }
+.value { grid-row: 2; align-self: start; color: var(--link); font-weight: 600; white-space: nowrap }
 .open .value { color: var(--ink); font-weight: 650 }
 .value small { color: var(--soft); font-size: 14px; font-weight: 400; margin-left: 8px }
-.strip { position: relative; grid-row: 1 / 3; grid-column: 2; height: 42px }
-.strip > * { position: absolute }
-.scatter { inset-block: 0; background: var(--band); border-radius: 4px }
-.zero { inset-block: 0; border-left: 1px solid var(--soft) }
-.mark { transform: translateX(-50%); font-size: 14px; line-height: 15px; color: var(--soft); text-shadow: 0 0 2px var(--band), 0 0 2px var(--band), 0 0 2px var(--band), 0 0 3px var(--band) }
-.mark.faint { opacity: .5 }
-.mark.tested { color: var(--ink) }
-.gap { bottom: 8px; height: 3px; background: var(--ink); opacity: .55 }
-.dot { bottom: 3px; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); transform: translateX(-50%); opacity: 0 }
-.dot.shown { opacity: 1; transition: left .5s cubic-bezier(.3, 1.3, .5, 1), opacity .1s }
-.late .dot, .late .gap { opacity: .4 }
-.keys { display: flex; flex-wrap: wrap; gap: 2px 32px; color: var(--soft); font-size: 14px; margin: 8px 0 0 }
+.strip { position: relative; grid-row: 1 / 3; grid-column: 2; height: 52px }
+.lane { position: relative; display: block; height: 13px; transition: opacity .25s .3s }
+.lane > * { position: absolute }
+.lane i { inset-block: 1px; border-radius: 2px; background: var(--band) }
+.lane i + i { background: var(--core) }
+.lane b { transform: translateX(calc(-100% - 4px)); font-size: 12px; line-height: 13px; font-weight: 650 }
+.lane.out { opacity: .28 }
+.lane.tested i { background: var(--core) }
+.lane.tested i + i { background: var(--ink) }
+.needle { position: absolute; inset-block: 0; width: 3px; margin-left: -1.5px; background: var(--ink); box-shadow: 0 0 0 1.5px var(--paper); opacity: 0 }
+.needle.shown { opacity: 1; transition: left .5s cubic-bezier(.3, 1.2, .5, 1), opacity .1s }
+.late .needle { opacity: .45 }
+.legend { border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; line-height: 1.4; padding: 8px 0 }
+.pin { cursor: pointer }
+.pin .face { fill: var(--paper); stroke: var(--link); stroke-width: 1.5 }
+#engine .pin text { font-size: 12px; font-weight: 650; stroke: none; fill: var(--link) }
+.pin:hover .face, .pin.near .face { stroke-width: 3 }
+.pin.open { cursor: default } .pin.open .face { fill: var(--ink); stroke: var(--ink) } #engine .pin.open text { fill: var(--paper) }
+.spot.out rect { opacity: .25 }
+#tally { border-collapse: collapse; width: 100%; margin: 4px 0 12px }
+#tally th, #tally td { text-align: left; font-weight: 400; padding: 4px 16px 4px 0; border-bottom: 1px solid var(--line) }
+#tally tr:first-child th { color: var(--soft); font-size: 14px }
+#tally tr:last-child > * { font-weight: 650; border: 0 }
 .note { color: var(--soft); font-size: 14px; max-width: 72ch; margin: 12px 0 48px }
 
 @media (max-width: 920px) {
   #readouts { grid-template-columns: repeat(6, 1fr); gap: 6px 24px }
   #readouts div { grid-column: span 2 } #readouts #g-power, #readouts #g-tat { grid-column: span 3 }
-  #gauges-list { gap: 0 24px } #gauges-list button { grid-template-columns: 11em 1fr }
+  #gauges-list { gap: 0 24px } #gauges-list button { grid-template-columns: 11.4em 1fr }
 }
 @media (max-width: 720px) {
   header, main { padding-inline: 16px }
@@ -198,18 +216,20 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
   #readouts dd { font-size: 20px }
   #readouts .gauge { order: 4; grid-column: 1 / -1; margin-top: 5px }
   #levers { order: 3; grid-template-columns: 1fr; margin: 10px 0 6px }
-  #card { gap: 2px 12px } #points { margin-left: auto } #load { width: 100%; margin: 0 }
+  #card { gap: 2px 12px } #scores { margin-left: auto } #points, #load { font-size: 13px } #round { flex: 1 0 auto } #points { order: 1 } #load { order: 2; margin-left: auto }
   #gauges-list { grid-template-columns: 1fr }
-  #gauges-list button { grid-template-columns: 9.6em 1fr; min-height: 46px }
-  :lang(en) #gauges-list button { grid-template-columns: 11.6em 1fr }
-  .sensor, .value { font-size: 14px }
+  #gauges-list button { grid-template-columns: 10em 1fr; gap: 0 8px; min-height: 52px; padding: 1px 0 }
+  .sensor, .value { font-size: 14px; line-height: 1.25; padding-left: 20px }
+  .sensor b { left: 0; width: 14px }
+  .strip { height: 48px } .lane { height: 12px } .lane b { line-height: 12px }
   #answer { padding: 8px 0 }
-  #answer .say { margin-bottom: 8px }
-  #answer .say { font-size: 16px }
-  #faults { display: grid; grid-template-columns: repeat(3, 1fr); width: 100% }
-  #faults button { padding: 6px 4px; font-size: 14px; line-height: 1.3 }
-  #faults b { display: block; margin: 0; font-size: 16px }
-  #confirm { width: 100% }
+  #answer .say { font-size: 15px; line-height: 1.4 }
+  #faults { gap: 6px }
+  #faults button { grid-template-columns: 1fr; gap: 0; align-content: start; text-align: center; padding: 5px 0; font-size: 13px; line-height: 1.25 }
+  #faults b { grid-row: auto; font-size: 16px }
+  #faults small { font-size: 12px; min-height: 1.25em } #faults span:nth-last-child(2):has(+ small:empty) { grid-row: auto }
+  #after button { flex: 1 }
+  #tally th, #tally td { padding: 7px 8px 7px 0; font-size: 14px; line-height: 1.35 }
 }
 @media (max-width: 350px) {
   #readouts div { grid-column: 1 / -1; grid-template-columns: 1fr auto; padding: 4px 0 } #readouts dt { white-space: normal } #s-split { grid-column: 1 / -1 }
@@ -218,6 +238,6 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 @media (forced-colors: active) { #levers input { appearance: auto } .aim { display: none } }
 @media (prefers-reduced-motion: reduce) {
   .flow, .row-blade { animation: none }
-  .dot.shown { transition: none }
+  .needle.shown, .lane { transition: none }
   .switch input, .switch input::after { transition: none }
 }
