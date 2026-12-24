@@ -7,7 +7,7 @@ I combine gas-turbine physics, measurement and machine learning to build tools t
 
 <br>
 
-<a href="https://sgyliu8.github.io/sgyliu8/#lang=en">
+<a href="https://sgyliu8.github.io/sgyliu8/#lang=en&amp;mode=run">
 <picture>
   <source media="(max-width: 900px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-en-narrow-dark.svg">
   <source media="(max-width: 900px)" srcset="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-en-narrow-light.svg">
@@ -15,6 +15,8 @@ I combine gas-turbine physics, measurement and machine learning to build tools t
   <img src="https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/assets/engine-en-wide-light.svg" width="100%" alt="Run the engine. A reheat gas turbine that burns fuel twice, the subject of my PhD at Cranfield. The gas goes from 15 °C at the inlet to 575 °C after the compressor, 1250 °C after the first burner, 1030 °C after the first turbine, 1250 °C after the second burner and 555 °C at the exhaust.">
 </picture>
 </a>
+
+[Follow the gas](https://sgyliu8.github.io/sgyliu8/#lang=en) · [Run it for a day](https://sgyliu8.github.io/sgyliu8/#lang=en&mode=run) · [Find the worn part](https://sgyliu8.github.io/sgyliu8/#lang=en&mode=find)
 
 ## Projects
 

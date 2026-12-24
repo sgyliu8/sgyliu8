@@ -77,7 +77,7 @@
     }
   }
 
-  const api = { solve, state, partAt, PARTS, CASING, HUB, casing: pchip(CASING), hub: pchip(HUB) }
+  const api = { solve, state, partAt, pchip, PARTS, CASING, HUB, casing: pchip(CASING), hub: pchip(HUB) }
   if (typeof module !== 'undefined') module.exports = api
   else root.Engine = api
 })(this)

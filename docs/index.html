@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reheat engine, Dr Yang Liu</title>
-<meta name="description" content="Move through a gas turbine with two burners. Change its pressure ratio and temperature and see the work, efficiency and exhaust.">
+<meta name="description" content="A gas turbine with two burners to play with. Follow the gas, run the engine for a day, or find the worn part from its gauges.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 7 6h3l5-4v12l-5-4H7l-6 3z' fill='%23d1552b'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="page.css">
@@ -17,41 +17,99 @@
 <main>
   <noscript><p>This page needs JavaScript. The drawing without it is on <a href="https://github.com/sgyliu8">the profile page</a>.</p></noscript>
   <h1 data-t="title">An engine that burns fuel twice</h1>
-  <p class="lead" data-t="lead">Move along the engine to follow the gas. Click the second burner to put it out or light it again.</p>
+  <div class="tabs" id="modes" role="group">
+    <button type="button" id="mode-learn"></button><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button>
+  </div>
+  <p class="lead" id="lead"></p>
 
   <div id="stage">
-    <p id="reading" aria-live="off"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
-    <svg id="engine" role="group"></svg>
-    <input id="probe" type="range" min="0" max="1000" value="0" step="5">
-    <div class="tabs" role="group">
-      <button type="button" id="tab-axis" aria-pressed="true" data-t="axis">Along the engine</button>
-      <button type="button" id="tab-ts" aria-pressed="false" data-t="ts">T–s diagram</button>
+    <p id="reading" aria-live="off" data-in="learn"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
+    <div class="bar" data-in="run">
+      <div id="places" class="chips" role="group"></div>
+      <div class="go">
+        <label class="switch"><input id="auto" type="checkbox" role="switch"><span data-t="auto"></span></label>
+        <button type="button" id="start" class="primary"></button>
+      </div>
     </div>
-    <span id="ghost-note" data-t="ghost" hidden>Dashed line: starting settings</span>
-    <svg id="chart" role="img"></svg>
+    <p id="news" aria-live="polite" data-in="run"></p>
+    <p class="bar" data-in="find"><strong id="round"></strong><span id="load"></span><strong id="points"></strong></p>
+
+    <svg id="engine" role="group"></svg>
+
+    <div data-in="learn">
+      <input id="probe" type="range" min="0" max="1000" value="0" step="5">
+      <div class="tabs" role="group">
+        <button type="button" id="tab-axis" aria-pressed="true" data-t="axis"></button><button type="button" id="tab-ts" aria-pressed="false" data-t="ts"></button>
+      </div>
+      <span id="ghost-note" data-t="ghost" hidden></span>
+      <svg id="chart" role="img"></svg>
+    </div>
+
+    <div data-in="run" id="playing">
+      <form id="levers">
+        <label><span><span data-t="vanes"></span><kbd>Q A</kbd></span><output id="o-vanes"></output><input id="vanes" type="range"></label>
+        <label><span><span data-t="first"></span><kbd>W S</kbd></span><output id="o-first"></output><input id="first" type="range"></label>
+        <label><span><span data-t="second"></span><kbd>E D</kbd></span><output id="o-second"></output><input id="second-lever" type="range"></label>
+      </form>
+      <dl id="readouts">
+        <div><dt data-t="need"></dt><dd id="v-need"></dd><small id="v-clock"></small></div>
+        <div id="g-power"><dt data-t="making"></dt><dd id="v-power"></dd><small id="s-power"></small></div>
+        <div id="g-tat"><dt data-t="exhaust"></dt><dd id="v-tat"></dd><small id="s-tat"></small></div>
+        <div><dt data-t="eff"></dt><dd id="v-run"></dd></div>
+        <div><dt data-t="split"></dt><dd id="v-split"></dd><small id="s-split"></small></div>
+      </dl>
+      <svg id="day" role="img"></svg>
+    </div>
   </div>
 
-  <div id="panel">
-    <form id="controls">
-      <label><span data-t="ratio">Pressure ratio</span><output id="o-ratio"></output>
-        <input id="ratio" type="range" min="10" max="40" step="1"></label>
-      <label><span data-t="fire">Burner temperature</span><output id="o-fire"></output>
-        <input id="fire" type="range" min="1000" max="1500" step="10"></label>
-      <div class="row">
-        <label class="switch"><input id="second" type="checkbox" role="switch"><span data-t="second">Second burner</span></label>
-        <button type="reset" id="reset" data-t="reset">Reset</button>
-      </div>
-    </form>
-    <dl>
-      <div><dt data-t="work">Work per kg of air</dt><dd id="v-work"></dd></div>
-      <div><dt data-t="eff">Efficiency</dt><dd id="v-eff"></dd></div>
-      <div><dt data-t="exhaust">Exhaust</dt><dd id="v-exh"></dd></div>
-    </dl>
+  <div data-in="learn">
+    <div id="panel">
+      <form id="controls">
+        <label><span data-t="ratio"></span><output id="o-ratio"></output>
+          <input id="ratio" type="range" min="10" max="40" step="1"></label>
+        <label><span data-t="fire"></span><output id="o-fire"></output>
+          <input id="fire" type="range" min="1000" max="1500" step="10"></label>
+        <div class="row">
+          <label class="switch"><input id="second" type="checkbox" role="switch"><span data-t="second"></span></label>
+          <button type="reset" id="reset" data-t="reset"></button>
+        </div>
+      </form>
+      <dl>
+        <div><dt data-t="work"></dt><dd id="v-work"></dd></div>
+        <div><dt data-t="eff"></dt><dd id="v-eff"></dd></div>
+        <div><dt data-t="exhaust"></dt><dd id="v-exh"></dd></div>
+      </dl>
+    </div>
+    <p class="say" id="compare" aria-live="polite"></p>
+    <p class="note"><span data-t="note"></span> <a href="https://github.com/sgyliu8/sgyliu8/blob/main/scripts/cycle.py" data-t="code"></a></p>
   </div>
-  <p id="compare" aria-live="polite"></p>
-  <p class="note"><span data-t="note">A textbook design-point cycle, not a real engine or a part-load prediction. Cooling air, pressure losses and fuel mass are left out.</span> <a href="https://github.com/sgyliu8/sgyliu8/blob/main/scripts/cycle.py" data-t="code">See the calculation</a></p>
+
+  <div data-in="run">
+    <table id="result" hidden></table>
+    <p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1177/09576509251327695" data-t="paper"></a></p>
+  </div>
+
+  <div data-in="find">
+    <p class="keys"><span data-t="healthy"></span><span data-t="scatter"></span><span data-t="key"></span></p>
+    <ul id="gauges-list"></ul>
+    <div id="answer">
+      <p class="say" aria-live="polite"><strong id="verdict"></strong> <span id="why"></span></p>
+      <div class="bar">
+        <div id="faults" class="chips" role="group"></div>
+        <button type="button" id="confirm" class="primary" hidden></button>
+      </div>
+    </div>
+    <p class="say" id="total" aria-live="polite"></p>
+    <p class="note"><span data-t="note"></span></p>
+  </div>
 </main>
 <script src="engine.js"></script>
+<script src="reheat-data.js"></script>
+<script src="plant.js"></script>
+<script src="drawing.js"></script>
+<script src="learn.js"></script>
+<script src="run.js"></script>
+<script src="find.js"></script>
 <script src="page.js"></script>
 </body>
 </html>

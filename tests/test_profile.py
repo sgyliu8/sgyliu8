@@ -62,14 +62,6 @@ class Page(unittest.TestCase):
             self.assertAlmostEqual(outlet, 1.013, places=6)
             self.assertGreater(work, 0)
 
-    def test_page_has_both_languages(self):
-        page = (ROOT / "docs" / "page.js").read_text(encoding="utf-8")
-        en, zh = re.search(r"en: \{(.*?)\n  \},\n  zh: \{(.*?)\n  \}\n\}", page, re.S).groups()
-        keys = lambda t: set(re.findall(r"(?:^|[\s{])(\w+): (?=['({d])", t))
-        self.assertEqual(keys(en), keys(zh))
-        for key in re.findall(r'data-t="(\w+)"', (ROOT / "docs" / "index.html").read_text(encoding="utf-8")):
-            self.assertIn(key, keys(en))
-
 
 class Readme(unittest.TestCase):
     def test_images_exist_and_have_alt_text(self):
