@@ -51,6 +51,7 @@ function show() {
   for (const name in MODES) $('mode-' + name).setAttribute('aria-pressed', name === mode)
   Stage.show(mode)
   translate(); build(); remember()
+  $('stage').dataset.ready = ''
 }
 
 // ---- one loop, running only while something moves ----

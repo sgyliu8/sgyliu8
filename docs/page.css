@@ -11,6 +11,7 @@
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
+#stage:not([data-ready]) { visibility: hidden } /* until one mode is chosen, or the controls of all three would flash up */
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums }
 header, main { max-width: 1080px; margin: 0 auto; padding: 0 24px }
 header { display: flex; justify-content: space-between; align-items: center; padding-block: 12px }
