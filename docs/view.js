@@ -315,7 +315,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
       if (done && (rest += dt) < 2200) level = end
       else if (rest) { const start = fade < 0 ? .25 : 1; level += (start - level) * Math.min(dt / 260, 1); if (Math.abs(level - start) < .03) rest = 0 }
       else level *= Math.exp(-fade * dt / 1000 * SWINGS)
-    } else level = swing.fade < 0 ? 1 : .5                    // a picture that stands still
+    }
     uSway.value = { x: WIDEST * level, y: turns * TAU, z: swing.waves, w: swing.offset }; uMood.value.w = .25 + .65 * level
   }
   function draw(clock) {
@@ -498,7 +498,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     gas(yes) { gassy = yes; wake() }, roll(speed) { roll = speed; wake() },
     open(yes) { want.slide = yes ? 1 : 0; wake() },
     // Blades that sway: how many waves run around the wheel, by how much each swing fades (below 0 it grows), how unlike neighbours are, and the colour of a blade at its widest.
-    sway(how = null) { if (how && how.state !== swing?.state) { level = how.fade < 0 ? .4 : 1; rest = 0 } swing = how; if (how) { const c = new T.Color().setRGB(...how.colour.map(v => v / 255), T.SRGBColorSpace); uMood.value = { x: c.r, y: c.g, z: c.b, w: uMood.value.w } } wake() },
+    sway(how = null) { if (how && how.state !== swing?.state) { level = motion ? how.fade < 0 ? .4 : 1 : how.fade < 0 ? 1 : .5; rest = 0 } swing = how; if (how) { const c = new T.Color().setRGB(...how.colour.map(v => v / 255), T.SRGBColorSpace); uMood.value = { x: c.r, y: c.g, z: c.b, w: uMood.value.w } } wake() },
     slide(by = () => 0) { for (const q of movers) if (q.how.slides) q.goal = by(q) || 0; wake() },     // how far a part is pushed along its own line
     // Close-up of station s, y above the axis on the screen; turn and pitch in degrees, or as they are.
     // stay: this is the first view now, the one to come back to.

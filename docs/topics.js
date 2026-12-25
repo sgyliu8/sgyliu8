@@ -11,7 +11,7 @@ const Topics = (() => {
 
   // ---- what each view shows: control (min, max, step, start, demo), numbers, 3D, drawing ----
   const rows = q => /inlet vane|variable vane|lever|unison ring|actuator/.test(q.kind)
-  const percent = v => number(v < 10 ? v : Math.round(v)) + ' %'
+  const percent = v => number(v < 10 ? v : Math.round(v)) + '%'
   // The opened first burner on the stage: its flame (how much, how far along, how blue, does it beat), and the lines that run in it.
   const burner = (flame, lines = {}) => ({
     exhibit: 'burner1', open: true, flame1: flame, through: .15,
@@ -36,7 +36,7 @@ const Topics = (() => {
       scene: r => ({ ...burner([0], { cooling: null, back: null, air: { from: rgb(575), to: rgb(1520), wide: .010, dash: .3, twist: r.twist, show: .8 } }), sheet: Field.ready ? [Field.picture(r.name), 'burner1', [4 * Field.FROM, 4 * Field.TO, 4 * Field.WALL]] : [null] })
     },
     mix: { key: 1,
-      dial: [20, 160, 1, 43, 30], unit: v => `${v} % ${words().unit}`, flip: false,
+      dial: [20, 160, 1, 43, 30], unit: v => v + '%', flip: false,
       work: (v, hydrogen) => D.mix(v / 100, hydrogen),
       facts: r => r.state === 'out' ? ['—', '—'] : [number(Math.round(r.C / 10) * 10) + ' °C', (r.nox < 1 ? '< 1' : number(+r.nox.toPrecision(1))) + ' ppm'],
       // Less fuel: a dimmer flame that burns slower and stands further away.
@@ -44,7 +44,7 @@ const Topics = (() => {
     },
     back: {
       picks: ['core', 'wall', 'vortex', 'pulse'], flip: false,
-      work: (way, safe) => ({ way, safe, state: way }), facts: r => [words().cure[r.way], words().fact[r.way]],
+      work: (way, safe) => ({ way, safe, state: way }), facts: r => [words().fact[r.way]],
       scene: r => burner([1, r.safe ? 0 : -.6, 1, r.way === 'pulse' && !r.safe ? 1 : 0], r.safe && r.way === 'pulse' ? { damper: { from: GREEN, wide: .012, dash: .3 } } : {})
     },
     hum: {
@@ -55,7 +55,7 @@ const Topics = (() => {
     damp: { key: 0,
       dial: [0, 1600, 50, 400, 1450], unit: v => String(v), flip: false,
       work: (v, second) => D.holes(v, second),
-      facts: r => [percent(Math.round(100 * r.share)), (r.n ? '+' : '') + number(Math.round(r.hotter / 10) * 10) + ' °C', '× ' + number(+r.nox.toPrecision(r.nox < 10 ? 2 : 1), r.nox < 10 ? 1 : 0)],
+      facts: r => [percent(Math.round(100 * r.share)), (r.n ? '+' : '') + number(Math.round(r.hotter / 10) * 10) + ' °C', '× ' + number(+r.nox.toPrecision(r.nox < 10 ? 2 : 1), r.nox < 10 ? 1 : 0), (r.growth > 0 ? '+' : '') + number(r.growth, 1) + ' /s'],
       // A wall with as many rows of holes as asked for stands in for the ribbed one. The louder the hum, the more it swings the jets, the slow ones most.
       scene(r) { const rows = r.n / 50, base = burner([.8 + r.hotter / 500, 0, 1, r.size]); return {
         ...base, and: 'liner', through: .1, look: [.6, { zoom: .88, y: 0, yaw: 8, pitch: 10 }],
@@ -67,7 +67,7 @@ const Topics = (() => {
     flutter: { key: 0,
       dial: [-12, 13, 1, 5, -6], unit: v => words().ways(Math.abs(v), v), flip: false,
       work: (v, unlike) => D.flutter(v, unlike ? D.FLUTTER.offset : 0),
-      facts: r => [(r.per > 0 ? '+' : '') + number(100 * r.per) + ' %', r.twice ? words().swings(number(r.twice)) : '—'],
+      facts: r => [(r.per > 0 ? '+' : '') + number(100 * r.per) + '%', r.twice ? words().swings(number(r.twice)) : '—'],
       scene: r => ({ exhibit: 'flutter', roll: 0, sway: { ...r, colour: { feeds: [226, 74, 24], edge: [130, 136, 142] }[r.state] || GREEN } })
     },
     time: { key: 0,
@@ -86,7 +86,7 @@ const Topics = (() => {
   VIEWS.bleed = {
     key: 2, picks: [6, 9, 12], first: 9,
     work: stage => ({ ...D.feed(SLOTS[stage].of, stage), stage, state: stage }),
-    facts: r => [number(r.bar) + ' bar', number(r.C) + ' °C', number(r.work) + ' kJ/kg', number(D.each(SLOTS[r.stage].of, r.stage).power, 1) + ' %'],
+    facts: r => [number(r.bar) + ' bar', number(r.C) + ' °C', number(r.work) + ' kJ/kg', number(D.each(SLOTS[r.stage].of, r.stage).power, 1) + '%'],
     scene: r => { const { places, s, pipe, look } = SLOTS[r.stage]; return {
       look, clear: q => r.stage < 12 && q.kind === 'air pipe' || q.kind === 'vane' && Math.abs(q.s - s) < .012, through: .9, gas: false, glow: r.stage, tint: q => pipe.test(q.name) && [...rgb(r.C), .4],
       lines: l => l.flow === 'cooling' && places.includes(l.degrees) ? { from: rgb(r.C), wide: .026, dash: .4, speed: 1 } : null
@@ -99,9 +99,9 @@ const Topics = (() => {
     scene: r => ({ exhibit: id, open: r.open, tint: q => q.set === id && /airfoil|holes|ribs/.test(q.kind) && r.C > 880 && [255, 104, 24, Math.min((r.C - 860) / 300, .85)], lines: l => l.flow === 'cooling' && r.share > .02 ? { from: rgb(D.PARTS[id].air), to: rgb(Math.min(r.C, 1250)), wide: .012, dash: .22, show: Math.min(.35 + r.share, 1), speed: .4 + .6 * r.share } : null, through: r.open ? .35 : .12 })
   })
   VIEWS.cost = {
-    key: 0, dial: [0, 25, 1, 20, 4], unit: v => v + ' %', flip: false,
+    key: 0, dial: [0, 25, 1, 20, 4], unit: v => v + '%', flip: false,
     work(v, lost) { const r = D.cost(v / 100, lost); return { ...r, state: !v ? 'none' : lost ? 'lost' : v < 14 ? 'few' : v < 24 ? 'right' : 'much' } },
-    facts: r => [number(100 * r.power) + ' %', `${number(r.points, 1)} ${words().points}`, number(r.exhaust) + ' °C'],
+    facts: r => [number(100 * r.power) + '%', `${number(r.points, 1)} ${words().points}`, number(r.exhaust) + ' °C'],
     scene: r => ({ look: null, clear: q => /air pipe|vane/.test(q.kind) && q.s > .3, gas: false, through: .8, lines: l => l.flow === 'cooling' && r.share ? { from: rgb(l.degrees || 500), wide: .012 + .05 * r.share, dash: .4, show: Math.min(.3 + 4 * r.share, 1) } : null })
   }
   VIEWS.shapes = {
@@ -211,12 +211,12 @@ const Topics = (() => {
     const { dial, picks, lid } = view(), v = words()
     $('dial-row').hidden = $('dial').hidden = !!picks; $('picks').hidden = !picks
     $('chartlet').classList.toggle('axis', Figures.pulls.includes(pick))                                      // the control is the axis of the drawing
-    if (view().deep) $('facts').before($('chartlet')); else $('flip-row').before($('chartlet'))
+    if (view().deep) $('facts').before($('chartlet')); else $('switches').before($('chartlet'))
     if (picks) { $('picks').setAttribute('aria-label', v.picks.name); $('picks').replaceChildren(...picks.map(id => button(v.picks[id], id === value, () => { set(id); for (const [i, b] of [...$('picks').children].entries()) b.setAttribute('aria-pressed', picks[i] === id) }))) }
     else { $('dial-name').textContent = v.dial; Object.assign($('dial'), { min: dial[0], max: dial[1], step: dial[2] }) }
     $('lid').hidden = !lid; $('lid').setAttribute('aria-label', w.lid.name); for (const b of $('lid').children) b.textContent = w.lid[b.value]
     $('listen').hidden = !v.listen || !window.AudioContext; Hum.stop()
-    $('flip-row').hidden = !v.flip; $('flip-name').textContent = v.flip || ''; $('flip').checked = flipped
+    $('flip-row').hidden = !v.flip; $('switches').hidden = !v.flip && $('listen').hidden; $('flip-name').textContent = v.flip || ''; $('flip').checked = flipped
     const rows = v.facts.map(name => { const d = document.createElement('div'), t = document.createElement('dt'); t.textContent = name; d.append(t, document.createElement('dd')); return d }), { key } = view()
     numbers = rows.map(d => d.lastElementChild); $('key').replaceChildren(...rows.filter((_, i) => i === key), ...pick === 'swirl' ? [scale(v.drawn[0])] : []); $('facts').replaceChildren(...rows.filter((_, i) => i !== key))
     ahead(); $('reason').textContent = v.lead; $('aside-note').textContent = v.note
@@ -237,12 +237,13 @@ const Topics = (() => {
     const line = (r.safe ? w.say.safe : w.say)[r.state]; $('finding').ariaLive = demo ? 'off' : 'polite'
     put('finding', typeof line === 'function' ? line(number(r.extra)) : line)
     $('finding').classList.toggle('bad', !r.safe && !!BAD[pick]?.includes(r.state))
+    if (w.cure) put('flip-name', w.flip + w.cure[r.way])                    // the switch names the remedy
     v.facts(r).forEach((text, i) => { write(numbers[i], text); numbers[i].className = /\d|—/.test(text) && text.length < 16 ? '' : 'text' })
     if (v.lid) for (const b of $('lid').children) b.setAttribute('aria-pressed', (b.value === 'open') === flipped)
     if (w.listen) Hum.play(r); Stage.scene(v.scene(r), moved); draw(r)
   }
   function settle() {                                        // the longest sentence of the view sets the height, so that nothing below it jumps
-    const now = $('finding'), test = now.cloneNode(), { safe, ...rest } = words().say; test.removeAttribute('id'); test.className = 'finding'; now.after(test); let high = 0
+    const now = $('finding'), test = now.cloneNode(), { safe, ...rest } = words().say; test.removeAttribute('id'); test.className = 'finding'; test.style.minHeight = ''; now.after(test); let high = 0
     for (const line of Object.values({ ...rest, ...Object.fromEntries(Object.entries(safe || {}).map(([k, v]) => ['safe ' + k, v])) })) { test.textContent = typeof line === 'function' ? line('999') : line; high = Math.max(high, test.offsetHeight) }
     test.remove(); now.style.minHeight = high + 'px'
   }

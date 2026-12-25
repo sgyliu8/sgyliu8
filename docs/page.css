@@ -53,7 +53,7 @@ svg text.value { font-weight: 650; paint-order: stroke; stroke: var(--paper); st
 #reading { display: flex; gap: 0 18px; align-items: baseline; margin: 0; font-size: 18px }
 #reading strong { min-width: 8em; font-weight: 650 } #reading span { min-width: 4.4em } #reading span + span { min-width: 3.9em }
 #about { flex: 1 1 20em; margin: 0 }
-.onward { border: 0; padding: 0; min-height: 44px; color: var(--link); font-weight: 550 } .onward::after { content: " ›" } .onward:hover { text-decoration: underline } #next { align-self: flex-end; margin: 0 0 -58px; position: relative; z-index: 1 } #cycle #next { float: right; margin: 0 0 -44px }
+.onward { border: 0; padding: 0; min-height: 44px; color: var(--link); font-weight: 550 } .onward::after { content: " ›" } .onward:hover { text-decoration: underline } #next { align-self: flex-end; margin: 0 0 -56px; position: relative; z-index: 1 } #cycle #next { float: right; margin: 0 0 -44px }
 #probe { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none }
 #chart:has(~ #probe:focus-visible) { outline: 3px solid var(--h0); outline-offset: 2px; border-radius: 4px }
 #chart .part { fill: var(--soft) } #chart .part.here { fill: var(--ink); font-weight: 650 }
@@ -92,10 +92,10 @@ svg text.value { font-weight: 650; paint-order: stroke; stroke: var(--paper); st
 #which button { border: 0; border-radius: 0; padding: 6px 0; min-height: 42px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--soft); font-size: 16px; white-space: nowrap }
 #which button:hover { color: var(--link) } #which button[aria-pressed=true] { color: var(--ink); font-weight: 650; border-color: var(--ink) }
 #aside { min-width: 0; display: flex; flex-direction: column; gap: 12px }
-#picks button { flex: 1; padding-inline: 6px } #listen { align-self: start }
+#picks button { flex: 1; padding-inline: 6px } #switches { display: flex; justify-content: space-between; align-items: center; gap: 12px } #flip-row + #listen { min-height: 36px; padding-block: 5px }
 #dial-row { display: flex; justify-content: space-between; align-items: baseline } #dial { height: 36px }
 /* Where the drawing is a curve over the control, the control is its axis: the knob runs under the point. The numbers are those of figures.js: 40 left, 12 right, 26 below. */
-#chartlet.axis { position: relative } #chartlet.axis #dial { --fill: var(--go); position: absolute; left: 29px; width: calc(100% - 30px); bottom: 8px; height: 36px } #chartlet.axis #dial::-webkit-slider-runnable-track { height: 3px; background: var(--line) } #chartlet.axis #dial::-moz-range-track { height: 3px; background: var(--line) } #chartlet.axis #dial::-webkit-slider-thumb { margin-top: calc(1.5px - var(--knob) / 2) }
+#chartlet.axis { position: relative } #chartlet.axis #dial { --fill: var(--go); position: absolute; left: 29px; width: calc(100% - 30px); bottom: 8px; height: 36px } #chartlet.axis #dial::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(var(--line), var(--line)) 11px 0 / calc(100% - 22px) 100% no-repeat } #chartlet.axis #dial::-moz-range-track { height: 3px; background: linear-gradient(var(--line), var(--line)) 11px 0 / calc(100% - 22px) 100% no-repeat } #chartlet.axis #dial::-webkit-slider-thumb { margin-top: calc(1.5px - var(--knob) / 2) }
 #flip-row { min-height: 36px } #figure { touch-action: pan-y } #figure text { font-size: 13px } #figure text:not(.link) { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round } #figure .back { fill: var(--hot) } #figure .link { fill: var(--link); font-weight: 550 } #figure .to { cursor: pointer } #figure .to:hover rect { stroke: var(--link) }
 #view.scene #poses { display: none }
 #finding, .finding { margin: 0; font-size: 18px; line-height: 1.4; font-weight: 550; text-wrap: pretty } #finding.bad { color: var(--hot) }
@@ -243,6 +243,8 @@ button.pin.open { background: var(--ink); border-color: var(--ink); color: var(-
   #back span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } #back { padding: 6px 12px 6px 0 } #back::after { content: ""; display: inline-block; width: 9px; height: 9px; border: solid var(--link); border-width: 0 0 2px 2px; transform: rotate(45deg); margin: 0 0 1px 3px }
   #map [data-place=engine] .long { display: none } #map [data-place=engine] .short { display: inline }
 }
+@media (max-width: 810px) { #map .long { display: none } #map .short { display: inline } }
+@media (min-width: 721px) and (max-width: 810px) { h1 { font-size: 18px } #modes button { padding-inline: 10px } }
 @media (max-width: 920px) {
   #gauges-list { gap: 0 24px } #gauges-list button { grid-template-columns: 11.4em 1fr }
 }
@@ -298,7 +300,7 @@ button.pin.open { background: var(--ink); border-color: var(--ink); color: var(-
   header { padding-block: 4px } .lead { display: none } #modes { flex: none; order: 0; margin-left: auto } #lang { margin-left: 12px }
   #canvas, #poster { aspect-ratio: auto; height: calc(100vh - 130px); min-height: 200px } #view.slim :is(#canvas, #poster) { aspect-ratio: auto; height: 46vh; min-height: 0 }
 }
-@media (hover: hover) { #tools :is(#tool-in, #tool-out) { opacity: 0; transition: opacity .15s } #view:is(:hover, :focus-within) #tools button { opacity: 1 } }
+@media (hover: hover) { #view:not(:hover, :focus-within) #tools :is(#tool-in, #tool-out) { display: none } }
 @media (hover: none) { kbd { display: none } #levers, #levers .slide { --knob: 28px } .slot { height: 40px } }
 @media (forced-colors: active) { .slide { appearance: auto } .aim { display: none } }
 @media (prefers-reduced-motion: reduce) {
@@ -308,5 +310,5 @@ button.pin.open { background: var(--ink); border-color: var(--ink); color: var(-
   .switch input, .switch input::after { transition: none }
 }
 /* Five names in one line, also on the smallest phones. */
-@media (max-width: 380px) { #which { gap: 0 12px } #which button { font-size: 14px } }
+@media (max-width: 380px) { #which { gap: 0 12px } #which button { font-size: 14px } h1 { font-size: 4.3vw } #modes button { font-size: 4.1vw; white-space: nowrap } }
 @media (max-width: 340px) { #which { gap: 0 10px } #which button { font-size: 13px } }

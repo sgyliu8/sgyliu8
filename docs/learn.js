@@ -19,10 +19,9 @@ MODES.learn = (() => {
       more: { inlet: 'How the vanes turn', compressor: 'Thin blades, thick blades', burner1: 'How the flame holds', hp: 'Look inside a blade', burner2: 'Why it lights by itself', lp: 'See the longest blade', exhaust: 'What carries the shaft' },
       states: ['Air comes in', 'Compressed', 'After the first burner', 'After the first turbine', 'After the second burner', 'Exhaust'],
       put: 'Put out the second burner', light: 'Light the second burner', out: 'Second burner, off',
-      on: (w, e, t) => `The second burner adds ${w}% more work, ${e} and makes the exhaust ${t} °C hotter.`,
-      offText: (w, e, t) => `Lighting the second burner would add ${w}% more work, ${e} and make the exhaust ${t} °C hotter.`,
-      change: (d, lit) => Math.abs(d) < .1 ? (lit ? 'leaves efficiency unchanged' : 'leave efficiency unchanged')
-        : `${d > 0 ? 'raise' : 'lower'}${lit ? 's' : ''} efficiency by ${Math.abs(d).toFixed(1)} points`
+      on: (w, e, t) => `Second burner: ${w}% more work, ${e}, exhaust ${t} °C hotter.`,
+      offText: (w, e, t) => `With the second burner: ${w}% more work, ${e}, exhaust ${t} °C hotter.`,
+      change: d => Math.abs(d) < .1 ? 'same efficiency' : `${Math.abs(d).toFixed(1)} points ${d > 0 ? 'more' : 'less'} efficiency`
     },
     zh: {
       name: '看原理',
@@ -40,8 +39,8 @@ MODES.learn = (() => {
       more: { inlet: '导叶怎么转', compressor: '薄叶片和厚叶片', burner1: '火焰怎么稳住', hp: '看叶片内部', burner2: '为什么自己点燃', lp: '看最长的叶片', exhaust: '什么托住转子' },
       states: ['空气进来', '压缩后', '第一燃烧室后', '高压涡轮后', '第二燃烧室后', '排气'],
       put: '熄灭第二燃烧室', light: '点燃第二燃烧室', out: '第二燃烧室（熄火）',
-      on: (w, e, t) => `第二燃烧室让做功增加 ${w}%，${e}，排气温度升高 ${t} °C。`,
-      offText: (w, e, t) => `如果点燃第二燃烧室，做功会增加 ${w}%，${e}，排气温度升高 ${t} °C。`,
+      on: (w, e, t) => `第二燃烧室：做功多 ${w}%，${e}，排气高 ${t} °C。`,
+      offText: (w, e, t) => `点燃后：做功多 ${w}%，${e}，排气高 ${t} °C。`,
       change: d => Math.abs(d) < .1 ? '效率不变' : `效率${d > 0 ? '提高' : '降低'} ${Math.abs(d).toFixed(1)} 个百分点`
     }
   }
@@ -210,9 +209,9 @@ MODES.learn = (() => {
     $('ratio').value = target.ratio; $('o-ratio').textContent = target.ratio
     $('fire').value = target.fire; $('o-fire').textContent = target.fire + ' °C'
     $('second').checked = lit
-    $('ghost-note').hidden = Object.keys(START).every(k => target[k] === START[k])
+    $('reset').hidden = $('ghost-note').hidden = Object.keys(START).every(k => target[k] === START[k])
     $('compare').textContent = words[lit ? 'on' : 'offText'](Math.round((on.work / off.work - 1) * 100),
-      words.change((on.efficiency - off.efficiency) * 100, lit), Math.round(on.t[5] - off.t[5]))
+      words.change((on.efficiency - off.efficiency) * 100), Math.round(on.t[5] - off.t[5]))
     $('probe').setAttribute('aria-label', words.probe)
     el.spots.burner2.setAttribute('aria-label', words[lit ? 'put' : 'light'])
     if (el.names.burner2) { el.names.burner2.textContent = lit ? TEXT[lang].parts.burner2 : words.out; el.names.burner2.setAttribute('class', lit ? '' : 'soft') }

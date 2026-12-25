@@ -63,8 +63,8 @@ const Figures = (() => {
     zone(20, Math.max(low, 20), 'var(--soft)', .28); zone(Math.max(low, 20), high, 'var(--good)', .30); zone(high, 105, 'var(--hot)', .13); zone(105, 160, 'var(--soft)', .16)
     const nox = v => Math.max(Math.log10(m(v).nox), 0) / 4                                 // no scale of its own: it rises a thousandfold
     line(svg, curve(v => 900 + 1300 * nox(v), 20, 160, X, Y), 'var(--soft)', 1.8, { 'stroke-dasharray': '5 4' }); text(svg, X(134), Y(900 + 1300 * nox(134)) - 8, w[4])
-    line(svg, curve(v => m(v).C, 20, 160, X, Y), 'var(--ink)', 3); text(svg, W - RIGHT, Y(m(114).C) - 9, w[3], 'end', '')
-    if (low > 26) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), H - FOOT - 16, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 16, w[2], 'end')
+    line(svg, curve(v => m(v).C, 20, 160, X, Y), 'var(--ink)', 3); if (W > 310) text(svg, W - RIGHT, Y(m(114).C) - 9, w[3], 'end', '')
+    if (low > 26) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), TOP + 13, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 16, w[2], 'end')
     dot(svg, X(100 * r.fuel), Y(r.C), r.state === 'out' ? 'var(--soft)' : colour(r.C))
   }
 
@@ -98,9 +98,10 @@ const Figures = (() => {
     key(left, 'var(--ink)', w[0]); key(W * .30, 'var(--hot)', w[1]); text(svg, W - left, foot, r.push > 0 ? w[2] : w[3], 'end', r.push > 0 ? 'back' : 'soft')
   }
 
-  // How fast the hum grows against the number of holes in the wall, for one sheet and for two.
+  // How fast the hum grows against the number of holes in the wall, for one sheet and for two. The curves never change, so they are kept.
+  const grown = {}
   function damp(svg, W, H, r, w) {
-    const { X, Y } = frame(svg, W, H, [0, 1600], [-13, 34], [0, 400, 800, 1200, 1600], [-10, 0, 10, 20, 30], '1/s'), f = second => n => Details.holes(n, second).growth
+    const { X, Y } = frame(svg, W, H, [0, 1600], [-13, 34], [0, 400, 800, 1200, 1600], [], ''), f = second => n => (grown[second + ' ' + n] ??= Details.holes(n, second).growth)
     add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: TOP, height: Y(0) - TOP, fill: 'var(--hot)', opacity: .12 }); add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: Y(0), height: H - FOOT - Y(0), fill: 'var(--good)', opacity: .22 }); line(svg, P([LEFT, Y(0)], [W - RIGHT, Y(0)]), 'var(--ink)', 1)
     for (const second of [!r.second, r.second]) line(svg, curve(f(second), 0, 1600, X, Y, 48), second === r.second ? 'var(--ink)' : 'var(--soft)', second === r.second ? 3 : 1.8)
     text(svg, X(1050), Y(f(false)(1050)) - 10, w[2], 'start', r.second ? 'soft' : ''); text(svg, X(620), Y(0) - 7, w[3], 'start', r.second ? '' : 'soft'); text(svg, W - RIGHT - 6, TOP + 15, w[0], 'end'); text(svg, LEFT + 6, Y(0) + 17, w[1])

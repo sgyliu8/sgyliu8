@@ -4,7 +4,7 @@ const TOPIC_WORDS = {
   en: {
     map: 'Where to look', next: 'Next: ', run: 'Run it', figure: 'Drawing', lid: { name: 'How to show it', closed: 'Closed', open: 'Open' },
     places: { engine: ['Whole engine', 'Engine'], compressor: ['Compressor', 'Compressor'], burner1: ['First burner', 'Burner 1'], hp: ['First turbine', 'Turbine 1'], burner2: ['Second burner', 'Burner 2'], lp: ['Second turbine', 'Turbine 2'], bearings: ['Bearings', 'Bearings'] },
-    flow: { name: 'Flow' }, cycle: { name: 'T–s', lead: 'Squeeze, heat, expand, heat again, expand again. Press a number to see where it happens.' },
+    flow: { name: 'Flow' }, cycle: { name: 'Cycle', lead: 'Squeeze, heat, expand, heat again, expand again. Press a number to see where it happens.' },
     vanes: {
       name: 'Vanes', lead: 'One drive shaft on top turns all four rows, the rear ones less. So the engine can run at part load without the compressor stalling.',
       dial: 'Air flow', flip: 'Leave the vanes open', facts: ['Vanes closed by', 'Air off the blade angle by', 'Pressure ratio'],
@@ -20,64 +20,64 @@ const TOPIC_WORDS = {
     },
     mix: {
       name: 'Fuel', lead: 'Little fuel in much air burns cooler and cleaner. Take away a little more fuel, and the flame goes out.',
-      dial: 'Fuel', unit: 'of what the air can burn', flip: 'Hydrogen instead of natural gas', facts: ['Flame', 'NOx'],
+      dial: 'Fuel (100% = all the air can burn)', flip: 'Hydrogen instead of natural gas', facts: ['Flame', 'NOx'],
       say: { out: 'Too lean: the flame goes out.', clean: 'The narrow window: the flame holds, and little NOx forms.', much: 'The flame holds well, but it is so hot that much NOx forms.', rich: 'Too rich: the oxygen runs out, and unburnt fuel is left over.', home: 'Hydrogen burns so fast that the flame can climb back into the burner.' },
-      note: 'Own calculation at 30 bar; NOx is true within a factor of two. The limits come from burner tests at low pressure. The turbine works with 1250 °C because cooling air mixes in behind the flame.', drawn: ['goes out', 'clean', 'too rich', 'temperature', 'NOx']
+      note: 'Own calculation at 30 bar; NOx is true within a factor of two. The points where the flame goes out or climbs back come from burner tests at low pressure. The turbine works with 1250 °C because cooling air mixes in behind the flame.', drawn: ['out', 'clean', 'too rich', 'temperature', 'NOx']
     },
     back: {
       name: 'Flashback', lead: 'Flashback: the flame climbs into the burner, where nothing is built for its heat. There are four ways in.',
-      picks: { name: 'Way in', core: 'Middle', wall: 'Wall', vortex: 'Vortex', pulse: 'Pulse' }, flip: 'With the remedy', facts: ['Remedy', 'Note'],
+      picks: { name: 'Way in', core: 'Middle', wall: 'Wall', vortex: 'Vortex', pulse: 'Pulse' }, flip: 'Remedy: ', facts: ['Good to know'],
       say: {
         core: 'The flame burns faster than the mixture flows, and walks upstream.', wall: 'Close to the wall the mixture hardly moves. The flame creeps along it.', vortex: 'The backflow jumps upstream and pulls the flame along the axis.', pulse: 'A pressure wave stops the flow for a moment, and the flame slips in.',
         safe: { core: 'The mixture is faster than the flame, and the flame stays outside.', wall: 'Too little fuel is left at the wall, and the flame stays outside.', vortex: 'The straight jet keeps the backflow out of the burner.', pulse: 'The damper swallows the wave, and the flow stays steady.' }
       },
       cure: { core: 'narrow mouth, fast flow', wall: 'a little air along the wall', vortex: 'a straight jet in the middle', pulse: 'a damper' },
-      fact: { core: 'hydrogen is 5 to 10 times faster', wall: '5 % of the air already helps', vortex: 'more swirl makes it worse', pulse: 'it works only near its own tone' },
+      fact: { core: 'hydrogen is 5 to 10 times faster', wall: 'in hydrogen tests, 5% of the air helped', vortex: 'more swirl makes it worse', pulse: 'it works only near its own tone' },
       note: 'The drawing shows the principle, not a calculation. Fuel that lights by itself too early is a fifth way: see Self-ignition in the second burner.', drawn: ['fuel and air', 'flame']
     },
     hum: {
-      name: 'Humming', lead: 'A flame answers the flow a little late. If its heat falls in step with the pressure, the burner hums.',
+      name: 'Humming', lead: 'A flame answers the flow a little late, because the fuel needs time to get from the gas holes to the flame.',
       dial: 'From fuel to flame', facts: ['Tone', 'The wave'], grows: 'grows', fades: 'dies away',
-      say: { hums: 'The heat comes in step with the pressure and pushes every wave, like a swing.', quiet: 'Out of step: the heat works against the wave.' },
-      listen: 'Listen', hush: 'Stop the sound', note: 'A simplified model with one tone and one delay; the loudness is not to scale. Real burners hum anywhere from 10 to several thousand hertz. The can on top is a damper: a tuned bottle that swallows one tone.', drawn: ['pressure', 'heat of the flame', 'pushes', 'slows']
+      say: { hums: 'The heat comes in step with the pressure and pushes every wave, like a swing.', quiet: 'Out of step: the heat pushes too little, or even brakes.' },
+      listen: 'Listen', hush: 'Stop', note: 'A simplified model with one tone and one delay; the loudness is not to scale. Real burners hum anywhere from 10 to several thousand hertz. The can on top is a damper: a tuned bottle that swallows one tone.', drawn: ['pressure', 'heat of the flame', 'pushes', 'slows']
     },
     damp: {
-      name: 'Damping', lead: 'Sound swings the jet of air in every cooling hole. The extra motion ends as small eddies and heat, so the wall swallows sound. At the same pressure drop, what counts is the air that goes through, not the number of holes by itself.',
-      dial: 'Cooling holes in the wall', flip: 'Second sheet outside', facts: ['Air the flame loses', 'Flame hotter by', 'NOx'],
+      name: 'Damping', lead: 'Sound swings the jet of air in every cooling hole, and the motion ends as small eddies and heat. With one sheet at a given pressure drop, the air that goes through counts, not the number of holes.',
+      dial: 'Cooling holes in the wall', flip: 'Second sheet outside', facts: ['Air the flame loses', 'Flame hotter by', 'NOx', 'Growth of the hum'],
       say: {
         few: 'The flame feeds the sound faster than the holes can swallow it.', more: 'More holes swallow more sound, but the hum still grows.', hot: 'The hum dies, but the flame lost air and burns hotter.',
-        calm: 'A second sheet with room behind it slows the jets, so little air calms the hum.', full: 'More holes no longer help: the trapped air just follows the sound.'
+        calm: 'A second sheet with room in between slows the jets, so little air calms the hum.', full: 'More holes no longer help: the trapped air just follows the sound.'
       },
-      listen: 'Listen', hush: 'Stop the sound', note: 'Holes 2 mm wide, drawn three times larger; the second sheet has a third as many and stands 25 mm outside. It needs that room: in a test, 15 mm brought almost nothing. A simplified model with one tone. It shows whether a hum starts; once loud, it can suck hot gas into the slow jets.', drawn: ['hum grows', 'dies away', 'one sheet', 'two sheets']
+      listen: 'Listen', hush: 'Stop', note: 'A simplified model with one tone. It shows only whether a hum starts; a loud hum can suck hot gas into the holes. Holes 2 mm wide, drawn three times larger. The second sheet has a third as many, 25 mm outside; in a test with far denser holes, 15 mm brought almost nothing.', drawn: ['hum grows', 'dies away', 'one sheet', 'two sheets']
     },
     time: {
-      name: 'Self-ignition', lead: 'The second burner needs no spark. The time until the fuel lights decides where the flame sits, and that time changes quickly with the temperature.',
+      name: 'Self-ignition', lead: 'The time until the fuel lights decides where the flame sits. It changes quickly with the temperature.',
       dial: 'Gas arriving', facts: ['Lights after about', 'By then it has moved'],
       say: { early: 'Too early: the flame climbs into the mixing duct and overheats its walls.', right: 'The gas is so hot that the fuel lights by itself, right where the duct widens.', late: 'Too late: the flame drifts downstream and may not burn out.' },
-      note: 'Calculated for natural gas with 5 % ethane at 15 bar and 200 m/s; true within a factor of two.', drawn: ['in the right place', 'time until it lights']
+      note: 'Calculated for natural gas with 5% ethane at 15 bar and 200 m/s; true within a factor of two.', drawn: ['in the right place', 'time until it lights']
     },
     cost: {
       name: 'Cooling air', lead: 'Without cooling air the first blades would melt. Every per cent of it costs power.',
-      dial: 'Air for cooling', flip: 'Lose the air instead of returning it', facts: ['Power', 'Efficiency', 'Exhaust'], points: 'points',
+      dial: 'Air for cooling', flip: 'Let the air leak out', facts: ['Power (100% = no cooling)', 'Efficiency', 'Exhaust'], points: 'points',
       say: { none: 'No cooling: the highest power, but no blade would last.', few: 'Too little for gas at 1250 °C.', right: 'A fifth of the air only cools blades. That is usual for a turbine as hot as this.', much: 'More than needed: the engine gives power away.', lost: 'Air that leaks out has cost work in the compressor and gives none back.' },
-      note: 'Own calculation, compared with the same engine without cooling. Both burners stay at 1250 °C.', drawn: ['returned to the gas', 'lost']
+      note: 'Own calculation. Both burners stay at 1250 °C.', drawn: ['returned to the gas', 'lost']
     },
     bleed: {
       name: 'Bleed air', lead: 'Cooling air must be a little stronger than the hot gas it meets, or the gas flows back into the vane. So each place gets its air from the first slot with enough pressure: further back the air is hotter and has cost more work.',
-      picks: { name: 'Taken after stage', 6: 'After stage 6', 9: 'Stage 9', 12: 'Stage 12' }, facts: ['Pressure', 'Temperature', 'Work put into it', '1 % more of it, power'],
+      picks: { name: 'Taken after stage', 6: 'After stage 6', 9: 'Stage 9', 12: 'Stage 12' }, facts: ['Pressure', 'Temperature', 'Work put into it', '1% more of it, power'],
       say: { 6: 'The cheapest air. It is only strong enough for the rear of the second turbine.', 9: 'Strong enough for the first vane of the second turbine.', 12: 'Only air from the very end gets into the first vane. It is also the hottest.' },
       note: 'Pressures and temperatures from the cycle on this page. The effect on the power is an own calculation for the cooled engine; it also depends on where the air comes back into the gas.', drawn: ['air', 'first vane', 'second turbine', 'its rear rows']
     },
     shapes: {
-      name: 'Shapes', lead: 'Compressor blades are thin and slow the air down. Turbine blades are thick and speed the gas up.',
-      dial: 'Flow arrives off by', facts: ['Compressor loss', 'Turbine loss'], times: n => `${n} × its best`,
-      say: { right: 'Thin compressor blade, thick turbine blade: both take this angle well.', off: 'The compressor row already loses more. The turbine row hardly notices.', stall: 'The air breaks away from the thin compressor blades. The round nose of the turbine blade forgives it.' },
+      name: 'Shapes', lead: 'Compressor blades slow the air down, so it breaks away easily. Turbine blades speed the gas up, which holds it to the surface.',
+      dial: 'Air off the blade angle by', facts: ['Compressor loss', 'Turbine loss'], times: n => `${n} × its lowest`,
+      say: { right: 'Thin compressor blade, thick turbine blade: both take this angle well.', off: 'The compressor row already loses more. The turbine row hardly notices.', stall: 'The air breaks away from the thin blade. The round turbine nose forgives it.' },
       note: 'From wind-tunnel tests of two rows, the compressor at 0.6 times the speed of sound; faster air makes it more sensitive still. Both blades are drawn equally long.', drawn: ['compressor', 'turbine']
     },
     tip: {
       name: 'Tip gap', lead: 'The gap must be small, but never zero. The thin blade warms in minutes, the thick ring around it takes much longer.',
       dial: 'After the start', minutes: 'min', flip: 'Start again while still hot', facts: ['Gap', 'This stage loses, up to'], sizes: ['wide', 'narrow', 'almost closed'],
-      say: { cold: 'Cold: the gap is wide.', close: 'The blade grows within minutes, the thick ring needs longer: the gap is at its smallest.', steady: 'Gas that slips over the tip does no work. By now the gap is small and steady.', again: 'The ring has cooled and shrunk, but the heart of the disc is still hot: the blade can come very close.' },
+      say: { cold: 'Cold: the gap is wide.', close: 'The blade grows within minutes, the thick ring needs longer: the gap is at its smallest.', steady: 'Gas that slips over the tip does no work. By now the gap is small and steady.', again: 'The ring has shrunk, but the disc is still hot inside: the blade can come very close.' },
       note: 'After a published design example for large turbines, for a blade 110 mm tall. For the hot start only the course is known. The gap is drawn four times larger.', drawn: ['ring', 'blade', 'gap']
     },
     cold: {
@@ -88,7 +88,7 @@ const TOPIC_WORDS = {
       name: 'Flutter', lead: 'Nobody sets this pattern. All start tiny, and the one the air feeds most takes over, until a blade can crack. Stiffer or shorter blades, less load at the tip and unlike neighbours help.',
       dial: 'Waves in the wheel', flip: 'Every other blade stiffer', facts: ['From swing to swing', 'Twice as large after'], ways: (n, v) => n ? `${n} ${v > 0 ? 'with the rotation' : 'against it'}` : 'none', swings: n => n + ' swings',
       say: { feeds: 'In step: the air pushes every swing a little further.', calms: 'Out of step: the air brakes every swing, and it fades.', edge: 'On the edge: the swing hardly grows or fades.', broken: 'The wave falls apart, and the swing fades.' },
-      note: 'Air forces from a published calculation of a compressor row in slow air; its lowest damping was about 30 % off in the paper’s own test. The blades are drawn much softer than real ones, so that they flutter, and swing ten times further and a hundred times slower than in a test. Stiffer: 10 % apart in frequency.', drawn: ['grows', 'fades']
+      note: 'Air forces from a published calculation for a blade row in slow air; its lowest damping was about 30% off in the paper’s own test. The blades are much softer than real ones, and swing ten times further and hundreds of times slower than in a test. Stiffer: 10% apart in frequency.', drawn: ['grows', 'fades']
     },
     hpvane: {
       name: 'Vane', lead: 'The jets come from a thin sleeve inside the vane. Then the air leaves through small holes and covers the surface.',
@@ -116,10 +116,10 @@ const TOPIC_WORDS = {
       say: { rear: 'The gas pushes the shaft to the rear. The pads behind the collar hold it.', none: 'No push: the collar floats between both rows of pads.', front: 'While starting, the push can reverse. That is why there are pads on both sides.' }, note: 'The shaft can move about half a millimetre in all. The gaps are drawn far larger.', drawn: ['collar', 'pads']
     },
     system: {
-      name: 'Oil system', lead: 'On its way from the tank the oil passes the cooler and the filter. Press a name in the drawing to see the machine.',
+      name: 'Oil system', lead: 'Press a name in the drawing to see that machine.',
       dial: 'Speed', flip: 'Power cut', facts: ['Oil to the bearings', 'Oil coming back', 'Flow'],
       say: { run: 'The main pump feeds all bearings, and the oil runs back by its own weight.', slow: 'The main pump runs, and a small high-pressure pump lifts the shaft.', cut: 'Pumps on batteries take over, bypassing cooler and filter, until the rotor stands still.' },
-      note: 'About 2 MW of heat for engine and generator, around 1 % of the output. Rounded values for a 200 to 300 MW machine.', drawn: ['tank', 'main pump', 'battery pump', 'lift pump', 'cooler', 'filter', 'bearings', 'back']
+      note: 'About 2 MW of heat for engine and generator, around 1% of the output. Rounded values for a 200 to 300 MW machine.', drawn: ['tank', 'main pump', 'battery pump', 'lift pump', 'cooler', 'filter', 'bearings', 'back']
     }
   },
   zh: {
@@ -141,13 +141,13 @@ const TOPIC_WORDS = {
     },
     mix: {
       name: '燃料', lead: '燃料少、空气多，火焰不会太热，排放也低。再少一点，火就灭了。',
-      dial: '燃料', unit: '空气所能烧掉的量', flip: '用氢气代替天然气', facts: ['火焰', '氮氧化物'],
+      dial: '燃料（空气刚好烧完为 100%）', flip: '用氢气代替天然气', facts: ['火焰', '氮氧化物'],
       say: { out: '太贫：火焰熄灭。', clean: '窄窄的窗口：火焰稳得住，氮氧化物又少。', much: '火焰很稳，但太热，生成大量氮氧化物。', rich: '太富：氧气用完了，剩下没烧完的燃料。', home: '氢气烧得太快，火焰会窜回燃烧器。' },
-      note: '按 30 bar 自行计算，氮氧化物误差在两倍以内；界限取自低压燃烧器试验。火焰后面混入冷却空气，所以涡轮按 1250 °C 工作。', drawn: ['熄灭', '干净', '太富', '温度', '氮氧化物']
+      note: '按 30 bar 自行计算，氮氧化物误差在两倍以内；熄灭和回火的界限取自低压燃烧器试验。火焰后面混入冷却空气，所以涡轮按 1250 °C 工作。', drawn: ['熄灭', '干净', '太富', '温度', '氮氧化物']
     },
     back: {
       name: '回火', lead: '回火：火焰窜进燃烧器，那里没有一处为高温而造。它有四条路。',
-      picks: { name: '走哪条路', core: '中间', wall: '壁面', vortex: '旋涡', pulse: '脉动' }, flip: '加上对策', facts: ['对策', '要点'],
+      picks: { name: '走哪条路', core: '中间', wall: '壁面', vortex: '旋涡', pulse: '脉动' }, flip: '对策：', facts: ['要点'],
       say: {
         core: '火焰烧得比气流快，一步步往上游走。', wall: '贴着壁面，气流几乎不动，火焰沿着壁面往上爬。', vortex: '回流区忽然往上游跳，沿中轴把火焰带进来。', pulse: '压力波让气流停顿一下，火焰趁机钻进来。',
         safe: { core: '气流比火焰快，火焰留在外面。', wall: '壁面附近燃料太少，火焰留在外面。', vortex: '中间的直射流把回流区挡在外面。', pulse: '阻尼器吸收压力波，气流保持平稳。' }
@@ -157,31 +157,31 @@ const TOPIC_WORDS = {
       note: '示意原理，不是计算结果。燃料自己提前着火是第五条路，见第二燃烧室的“自点火”。', drawn: ['燃料和空气', '火焰']
     },
     hum: {
-      name: '振荡', lead: '气流一变，火焰总要晚一点才跟上。热量若正好和压力同步，燃烧室就开始嗡鸣。',
+      name: '振荡', lead: '气流一变，火焰总要晚一点才跟上：燃料从喷孔走到火焰需要时间。',
       dial: '燃料走到火焰', facts: ['音高', '压力波'], grows: '越来越强', fades: '逐渐消失',
-      say: { hums: '热量和压力步调一致，每次都推一把，像推秋千。', quiet: '步调错开：热量反过来压住压力波。' },
-      listen: '听一听', hush: '停止声音', note: '简化模型，只有一个音和一个延迟；响度不按比例。真实燃烧室的频率从 10 Hz 到几千 Hz 都有。顶上的罐子是阻尼器：像调好音的瓶子，只吸收一个音。', drawn: ['压力', '火焰放热', '推动', '抑制']
+      say: { hums: '热量和压力步调一致，每次都推一把，像推秋千。', quiet: '步调错开：热量推得太少，甚至拖住压力波。' },
+      listen: '听一听', hush: '停下', note: '简化模型，只有一个音和一个延迟；响度不按比例。真实燃烧室的频率从 10 Hz 到几千 Hz 都有。顶上的罐子是阻尼器：像调好音的瓶子，只吸收一个音。', drawn: ['压力', '火焰放热', '推动', '抑制']
     },
     damp: {
-      name: '阻尼', lead: '声音推拉每个冷却孔里的气流，多出来的运动变成小旋涡和热量，所以这层壁能吸声。压降相同时，起作用的是穿过小孔的空气量，而不是孔数本身。',
-      dial: '壁上的冷却孔', flip: '外面再加一层板', facts: ['火焰少得的空气', '火焰变热', '氮氧化物'],
+      name: '阻尼', lead: '声音推拉每个冷却孔里的气流，这些运动最后变成小旋涡和热量。只有一层板、压降不变时，起作用的是穿过小孔的空气量，不是孔数本身。',
+      dial: '壁上的冷却孔', flip: '外面再加一层板', facts: ['火焰少得的空气', '火焰变热', '氮氧化物', '嗡鸣增长率'],
       say: {
         few: '孔太少，吞掉的声音赶不上火焰添进去的。', more: '孔多了，吞掉的声音也多了，可嗡鸣还在变大。', hot: '嗡鸣停了，但火焰分到的空气少了，烧得更热。',
         calm: '外面再加一层板、中间留出空间，气流变慢，用很少的空气就能压住嗡鸣。', full: '再加孔也没用了：夹在中间的空气只是跟着声音一起动。'
       },
-      listen: '听一听', hush: '停止声音', note: '孔径 2 mm，图中放大三倍；外层板的孔数是内层的三分之一，离内层 25 mm。这段空间不能省：试验里只留 15 mm，几乎没有效果。简化模型，只有一个音，只看嗡鸣会不会开始；真的响起来，热气会被吸进流得慢的小孔。', drawn: ['嗡鸣变大', '逐渐消失', '一层板', '两层板']
+      listen: '听一听', hush: '停下', note: '简化模型，只有一个音，只看嗡鸣会不会开始；真的响起来，热气会被吸进小孔。孔径 2 mm，图中放大三倍。外层板的孔数是内层的三分之一，相距 25 mm；试验里孔密得多，只留 15 mm 几乎没有效果。', drawn: ['嗡鸣变大', '逐渐消失', '一层板', '两层板']
     },
     time: {
-      name: '自点火', lead: '第二燃烧室不用点火。燃料多久着火决定火焰停在哪里，而这段时间随温度变化很快。',
+      name: '自点火', lead: '燃料多久着火，决定火焰停在哪里；这段时间随温度变化很快。',
       dial: '来流温度', facts: ['大约多久点燃', '这时已经走过'],
       say: { early: '太早：火焰窜进混合段，会烧坏壁面。', right: '气流够热，燃料自己着火，正好落在流道变宽的地方。', late: '太晚：火焰漂向下游，可能烧不完。' },
       note: '按含 5% 乙烷的天然气、15 bar、200 m/s 计算，误差在两倍以内。', drawn: ['位置正好', '点燃所需时间']
     },
     cost: {
       name: '冷却空气', lead: '没有冷却空气，前几排叶片会熔化；但每多用 1%，都要少发一些电。',
-      dial: '用于冷却的空气', flip: '空气漏掉，不送回燃气', facts: ['功率', '效率', '排气'], points: '个百分点',
+      dial: '用于冷却的空气', flip: '让空气漏掉', facts: ['功率（不冷却为 100%）', '效率', '排气'], points: '个百分点',
       say: { none: '不冷却：功率最高，但叶片撑不住。', few: '对 1250 °C 的燃气来说太少。', right: '约五分之一的空气只用来冷却，这么热的涡轮一般如此。', much: '用得过多，白白丢掉功率。', lost: '漏掉的空气已经花了压缩功，却一点也收不回来。' },
-      note: '自行计算，与没有冷却的同一台发动机相比；两个燃烧室都保持 1250 °C。', drawn: ['送回燃气', '漏掉']
+      note: '自行计算；两个燃烧室都保持 1250 °C。', drawn: ['送回燃气', '漏掉']
     },
     bleed: {
       name: '引气', lead: '冷却空气的压力要比它遇到的燃气高一点，否则热气会倒灌进叶片。所以每个部位都从第一个压力够用的引气口取气：越往后，空气越热，花的功也越多。',
@@ -190,8 +190,8 @@ const TOPIC_WORDS = {
       note: '压力和温度取自本页的循环。对功率的影响按带冷却的发动机自行计算，也和空气从哪里回到燃气有关。', drawn: ['空气', '高压导叶', '低压涡轮', '低压后几排']
     },
     shapes: {
-      name: '叶型', lead: '压气机叶片薄，让空气减速增压；涡轮叶片厚，让燃气加速做功。',
-      dial: '来流偏离', facts: ['压气机损失', '涡轮损失'], times: n => `最小值的 ${n} 倍`,
+      name: '叶型', lead: '压气机叶片让空气减速，气流容易脱开；涡轮叶片让燃气加速，气流会贴住叶面。',
+      dial: '来流偏离叶片角度', facts: ['压气机损失', '涡轮损失'], times: n => `最小值的 ${n} 倍`,
       say: { right: '压气机叶片薄，涡轮叶片厚，这个角度都能适应。', off: '压气机这排已经多损失了，涡轮这排几乎不受影响。', stall: '气流从薄薄的压气机叶片上脱开；涡轮叶片前缘圆，不怕偏一点。' },
       note: '取自两排叶片的风洞试验，压气机为 0.6 倍音速；气流越快，它越敏感。两种叶片画成同样长。', drawn: ['压气机', '涡轮']
     },
@@ -208,8 +208,8 @@ const TOPIC_WORDS = {
     flutter: {
       name: '颤振', lead: '没有人设定这个波形。所有波形起初都很微小，气流喂得最多的那个会胜出，叶片可能因此开裂。叶片更硬、更短，叶尖负荷小一些，相邻叶片不一样，都有帮助。',
       dial: '绕轮一圈的波数', flip: '每隔一片加硬', facts: ['每摆一次', '翻倍需要'], ways: (n, v) => n ? `${n} 个，${v > 0 ? '顺着转动' : '逆着转动'}` : '0', swings: n => `${n} 次摆动`,
-      say: { feeds: '合拍：气流每次都把叶片再推远一点。', calms: '错拍：气流次次拖住叶片，抖动很快停下。', edge: '临界：抖动几乎不变大，也不变小。', broken: '波连不起来，抖动慢慢停下。' },
-      note: '气流力取自公开的低速压气机叶栅计算；在论文自己的对比试验里，最低阻尼差了约 30%。叶片故意画得比真实的软得多，才会颤振；摆幅比试验放大约十倍，速度放慢一百倍。加硬：相邻叶片频率相差 10%。', drawn: ['变大', '变小']
+      say: { feeds: '合拍：气流每次都把叶片再推远一点。', calms: '错拍：气流次次拖住叶片，抖动逐渐消失。', edge: '临界：抖动几乎不变大，也不变小。', broken: '波连不起来，抖动逐渐消失。' },
+      note: '气流力取自公开的低速叶栅计算，在论文自己的对比试验里最低阻尼差约 30%。叶片比真实的软得多，摆幅比试验放大约十倍，速度放慢几百倍。加硬：相邻叶片频率相差 10%。', drawn: ['变大', '变小']
     },
     hpvane: {
       name: '导叶', lead: '导叶里有一层带孔的薄套，空气从这里喷到内壁，再从小孔流出，盖住表面。',
@@ -237,7 +237,7 @@ const TOPIC_WORDS = {
       say: { rear: '燃气把轴往后推，推力盘后侧的瓦块把它顶住。', none: '没有推力：推力盘浮在两排瓦块中间。', front: '启动时推力可能反过来，所以两侧都有瓦块。' }, note: '轴总共只能窜动约半毫米；图中间隙远大于实际。', drawn: ['推力盘', '瓦块']
     },
     system: {
-      name: '滑油系统', lead: '油从油箱出来，先经过冷却器和过滤器。点图中的名字，可以看到那台设备。',
+      name: '滑油系统', lead: '点图中的名字，可以看到那台设备。',
       dial: '转速', flip: '断电', facts: ['供油温度', '回油温度', '流量'],
       say: { run: '主油泵给所有轴承供油，油靠自重流回来。', slow: '主油泵照常供油，另有一台小高压泵把轴顶起来。', cut: '蓄电池带动的油泵接手，绕过冷却器和过滤器，直到转子停稳。' },
       note: '燃机和发电机合计约 2 MW 热量，占输出的 1% 左右。按 200–300 MW 机组取整。', drawn: ['油箱', '主油泵', '应急油泵', '顶轴油泵', '冷却器', '过滤器', '轴承', '回油']

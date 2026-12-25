@@ -122,7 +122,7 @@
   // Sound swings the jet in every hole, and the extra motion ends as eddies and heat: sound taken = pressure squared x air / (4 x density x pressure drop).
   // One burner, 2 mm holes along the first 0.8 m, 3 % pressure drop. one: share of the burner's air through one hole. take: damping in 1/s if all the air went through such holes.
   // space: how much the air in the 25 mm between two sheets gives at 150 Hz. part: share of the pressure drop left for the inner sheet. fuel: the flame without holes. quiet: growth from which on we call it quiet.
-  const WALL = { one: 1.328e-4, take: 215.5, space: .5081, part: .1, fuel: .42, quiet: -1 }
+  const WALL = { one: 1.328e-4, take: 215.5, space: .5081, part: .1, fuel: .42, quiet: 0 }
   function holes(n, second = false, ms = 5) {                // n: holes in the sheet that faces the flame; a second sheet outside has a third as many
     const { one, take, space, part, fuel, quiet } = WALL, share = n * one * Math.sqrt(second ? part : 1), g = space * (1 - part) / share
     const wall = !n ? undefined : !second ? () => [take * share, 0] : (a, b) => {
@@ -136,7 +136,7 @@
   // ---- compressor blades that sway by themselves ----
   // 26 blades twist to and fro, each a little later than its neighbour, so that a wave runs around the wheel. The air feeds that wave or brakes it.
   // waves: -12 to 13, plus = with the rotation. offset: every other blade that much above the mean frequency, the rest below it.
-  // D: the braking part of the air's push by the lag between neighbours (mean, cos, sin, cos 2, sin 2, cos 3, sin 3), from a published calculation of a compressor row at reduced frequency 0.6.
+  // D: the braking part of the air's push by the lag between neighbours (mean, cos, sin, cos 2, sin 2, cos 3, sin 3), from a published calculation of a compressor row at reduced frequency 0.6, its size matched to a published test.
   // R: its springy part, from flat-plate theory. air: how heavy the air is against the blade.
   const FLUTTER = { N: 26, air: .375, D: [.322, -.076, -.508, -.018, -.069, .005, -.012], R: [0, -.474, .179, -.055, .082, -.015, .042], offset: .05 }
   function flutter(waves, offset = 0) {
