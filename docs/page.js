@@ -38,6 +38,7 @@ function translate() {
   for (const name in MODES) $('mode-' + name).textContent = MODES[name].WORDS[lang].name
   $('modes').setAttribute('aria-label', TEXT[lang].modes)
   $('lead').textContent = MODES[mode].WORDS[lang].lead
+  $('back').href = 'https://github.com/sgyliu8' + (lang === 'zh' ? '/sgyliu8/blob/main/README.zh.md' : '')
   $('lang').textContent = lang === 'zh' ? 'English' : '中文'; $('lang').lang = lang === 'zh' ? 'en' : 'zh'
 }
 function build() {
@@ -63,6 +64,7 @@ for (const name in MODES) $('mode-' + name).addEventListener('click', () => { if
 $('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; show() })
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readPalette(); wake() })
 still.addEventListener('change', wake)
+addEventListener('hashchange', () => location.reload())      // a shared link pasted into an open tab
 let width = 0
 new ResizeObserver(() => { const w = $('stage').clientWidth; if (w !== width) { width = w; build() } }).observe($('stage'))
 

@@ -1,30 +1,29 @@
-"""Write the newest change of each public project into both READMEs.
-
-The website shows only its date; its commit titles are not repeated here.
+"""Write the date of the newest change of each project into both READMEs.
 
 Runs daily in GitHub Actions. Files change only when there is something new;
 if GitHub cannot be read the script fails and leaves the files as they are.
 """
 import json
 import os
-import re
 import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OWNER = "sgyliu8"
+# Repository, with a folder when only that counts: its name in English and Chinese.
 PROJECTS = {
-    "sgyliu8.github.io": ("Website", "网站"),
+    "sgyliu8.github.io": ("website", "网站"),
+    "sgyliu8/docs": ("engine page", "发动机页面"),
     "Hyper": ("HyperLab", "HyperLab"),
-    "LeRobot": ("SO101 lab", "SO101 实验室"),
+    "LeRobot": ("SO101 learning lab", "SO101 学习实验台"),
 }
-DATE_ONLY = {"sgyliu8.github.io": ("https://sgyliu8.github.io/", "https://sgyliu8.github.io/zh/")}
 START, END = "<!-- activity:start -->", "<!-- activity:end -->"
 
 
-def fetch(repo):
-    request = urllib.request.Request(f"https://api.github.com/repos/{OWNER}/{repo}/commits?per_page=20",
+def fetch(project):
+    repo, _, folder = project.partition("/")
+    request = urllib.request.Request(f"https://api.github.com/repos/{OWNER}/{repo}/commits?per_page=20&path={folder}",
                                      headers={"Accept": "application/vnd.github+json"})
     if token := os.environ.get("GITHUB_TOKEN"):
         request.add_header("Authorization", f"Bearer {token}")
@@ -33,40 +32,20 @@ def fetch(repo):
 
 
 def newest(commits):
-    """First commit that is neither a merge nor made by a bot."""
+    """Date of the first commit that is neither a merge nor made by a bot."""
     for item in commits:
-        title = item["commit"]["message"].split("\n", 1)[0].strip()
         author = (item.get("author") or {}).get("login", "") + item["commit"]["author"]["name"]
-        if title and not title.startswith("Merge ") and "[bot]" not in author:
-            return {"title": title, "url": item["html_url"], "date": item["commit"]["author"]["date"][:10]}
+        if not item["commit"]["message"].startswith("Merge ") and "[bot]" not in author:
+            return item["commit"]["author"]["date"][:10]
     return None
 
 
-def escape(text):
-    text = re.sub(r"^\w+(\([^)]*\))?!?: ", "", text)      # "fix: ..." says nothing to a visitor
-    text = text[:1].upper() + text[1:]
-    text = text if len(text) <= 80 else text[:79].rstrip() + "…"
-    text = re.sub(r"([\\`*_{}\[\]<>|#~])", r"\\\1", text)
-    return text.replace("@", "@\u200b")     # never notify anyone
-
-
-def render(rows, lang):
-    lines = []
-    for repo, row in sorted(rows.items(), key=lambda r: r[1]["date"], reverse=True):
-        day = datetime.strptime(row["date"], "%Y-%m-%d")
-        if lang == "zh":
-            name, when = PROJECTS[repo][1], f"{day.year} 年 {day.month} 月 {day.day} 日"
-            if repo in DATE_ONLY:
-                lines.append(f"- [{name}]({DATE_ONLY[repo][1]})：{when}")
-            else:
-                lines.append(f"- {name}：[{escape(row['title'])}]({row['url']})，{when}")
-        else:
-            name, when = PROJECTS[repo][0], f"{day.day} {day:%B %Y}"
-            if repo in DATE_ONLY:
-                lines.append(f"- [{name}]({DATE_ONLY[repo][0]}): {when}")
-            else:
-                lines.append(f"- {name}: [{escape(row['title'])}]({row['url']}), {when}")
-    return "\n".join(lines)
+def render(dates, lang):
+    parts = []
+    for project, date in sorted(dates.items(), key=lambda d: d[1], reverse=True):
+        day, name = datetime.strptime(date, "%Y-%m-%d"), PROJECTS[project][lang == "zh"]
+        parts.append(f"{name} {day.year} 年 {day.month} 月 {day.day} 日" if lang == "zh" else f"{name} {day.day} {day:%B %Y}")
+    return "最近更新：" + "，".join(parts) + "。" if lang == "zh" else "Last updated: " + ", ".join(parts) + "."
 
 
 def replace(text, body):
@@ -76,15 +55,15 @@ def replace(text, body):
     return f"{head}{START}\n{body}\n{END}{rest.split(END)[1]}"
 
 
-def update(rows):
+def update(dates):
     for name, lang in (("README.md", "en"), ("README.zh.md", "zh")):
         path = ROOT / name
         old = path.read_text(encoding="utf-8")
-        new = replace(old, render(rows, lang))
+        new = replace(old, render(dates, lang))
         if new != old:
             path.write_text(new, encoding="utf-8")
 
 
 if __name__ == "__main__":
-    found = {repo: newest(fetch(repo)) for repo in PROJECTS}
-    update({repo: row for repo, row in found.items() if row})
+    found = {project: newest(fetch(project)) for project in PROJECTS}
+    update({project: date for project, date in found.items() if date})

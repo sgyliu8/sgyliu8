@@ -1,43 +1,30 @@
-"""Draw the reheat gas turbine: section view on top, gas temperature below.
+"""Draw the reheat gas turbine and the gas temperature along it.
 
-Writes assets/engine-{en,zh}-{wide,narrow}-{light,dark}.svg. The whole picture is a
-link in the README, so it carries a button that says where the link goes.
-Text is converted to outlines because GitHub serves README images without
-access to web fonts.   Needs: pip install fonttools brotli
+Writes assets/engine-LANG-{wide,narrow}.svg. The gas passage is filled with the colour of its
+temperature. On a wide screen the gas flows left to right, on a phone it flows down the page.
 """
-import re
 from bisect import bisect_right
-from pathlib import Path
-
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
 
 from cycle import solve
+from draw import Type, line, page, save
 
-ROOT = Path(__file__).resolve().parent.parent
+HEAT = (15, 575, 1030, 1250)        # °C, the anchors of the colour scale
 
-THEMES = {
-    "light": dict(paper="#ffffff", ink="#1f2328", soft="#59636e", drum="#eef0f2", line="#d1d9e0",
-                  link="#0969da", button="#0969da", amber="#c77700",
-                  heat=[(15, "#2f6fb3"), (575, "#8a6a9c"), (1030, "#d1552b"), (1250, "#e88a00")]),
-    "dark": dict(paper="#0d1117", ink="#e6edf3", soft="#9198a1", drum="#1b212a", line="#3d444d",
-                 link="#4493f8", button="#1f6feb", amber="#ffc04d",
-                 heat=[(15, "#5b9fe3"), (575, "#a98bbd"), (1030, "#f0703f"), (1250, "#ffc04d")]),
-}
-
+# "|" is where a name breaks in the narrow middle of the drum; `gap` joins it again elsewhere.
 TEXT = {
-    "en": dict(compressor="Compressor", burner1="First burner", hp="HP turbine", burner2="Second burner",
-               lp="LP turbine", name="Reheat gas turbine", about="It burns fuel twice. My PhD subject at Cranfield.",
-               action="Run the engine", title="A gas turbine with two burners",
-               desc="Section through the engine with gas temperature plotted below it."),
-    "zh": dict(compressor="压气机", burner1="第一燃烧室", hp="高压涡轮", burner2="第二燃烧室",
-               lp="低压涡轮", name="再热燃气轮机", about="烧两次燃料，我在克兰菲尔德大学的博士课题。",
-               action="操作发动机", title="带两个燃烧室的燃气轮机",
-               desc="发动机截面，下方为同一位置的燃气温度。"),
+    "en": dict(names=["Compressor", "First|burner", "HP|turbine", "Second|burner", "LP turbine"], gap=" ",
+               fuel=["Fuel", "Fuel|again"], ends=["Air", "Exhaust"], to="to ", curve="Gas temperature", way="Gas temperature: hotter to the right",
+               note="Textbook cycle, pressure ratio 30.|Not a real engine.",
+               title="A gas turbine that burns fuel twice",
+               desc="Section through the engine, with the gas temperature plotted along it."),
+    "zh": dict(names=["压气机", "第一|燃烧室", "高压|涡轮", "第二|燃烧室", "低压涡轮"], gap="",
+               fuel=["燃料", "再加|燃料"], ends=["空气", "排气"], to="到 ", curve="气流温度", way="气流温度：越靠右越热",
+               note="教科书循环，压比 30，|不是真实发动机。",
+               title="烧两次燃料的燃气轮机",
+               desc="发动机截面，沿流程画出气流温度。"),
 }
 
-# Axial station (0 to 1) against radius, both relative to the drawing height.
+# Axial station (0 to 1) against radius, both relative to the inlet.
 CASING = [(0, 1.00), (.05, .98), (.40, .60), (.425, .58), (.455, .74), (.50, .74), (.53, .58),
           (.575, .60), (.60, .62), (.63, .78), (.68, .78), (.71, .64), (.91, 1.00), (1, 1.04)]
 HUB = [(0, .16), (.05, .30), (.40, .46), (.425, .46), (.53, .42), (.60, .42), (.71, .42),
@@ -45,6 +32,8 @@ HUB = [(0, .16), (.05, .30), (.40, .46), (.425, .46), (.53, .42), (.60, .42), (.
 ROTORS = [(.075 + i * .0338, .0135 - i * .0005) for i in range(10)] + [(.565, .016)] + \
          [(.735 + i * .047, .015 + i * .0015) for i in range(4)]
 STATORS = [.092 + i * .0338 for i in range(10)] + [.545] + [.7115 + i * .047 for i in range(4)]
+NAMES = [.235, .478, .5655, .655, .825]
+OPEN = [(0, .062), (.44, .53), (.61, .70), (.902, 1)]       # stretches without blades, where the flow is drawn
 
 
 def pchip(knots):
@@ -92,190 +81,112 @@ def temperature(cycle):
     return f
 
 
-def mix(theme, t):
-    stops = THEMES[theme]["heat"]
-    t = min(max(t, stops[0][0]), stops[-1][0])
-    for (t0, a), (t1, b) in zip(stops, stops[1:]):
-        if t <= t1:
-            k = (t - t0) / (t1 - t0)
-            rgb = [round(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k) for i in (1, 3, 5)]
-            return "#%02x%02x%02x" % tuple(rgb)
+def heat_stops(temp):
+    """Gradient stops where the gas passes each colour of the scale."""
+    stops, last = [(0, HEAT[0])], temp(0)
+    for i in range(1, 1001):
+        now = temp(i / 1000)
+        stops += [(i / 1000, t) for t in HEAT if last != now and min(last, now) <= t <= max(last, now)]
+        last = now
+    stops.append((1, min(HEAT, key=lambda t: abs(t - last))))
+    return "".join(f'<stop offset="{s:.3f}" stop-color="var(--t{t})"/>' for s, t in stops)
 
 
-class Type:
-    """Turns strings into outlines from the fonts folder."""
-
-    def __init__(self):
-        self.fonts = [TTFont(p) for p in sorted((ROOT / "fonts").glob("*.woff2"))]
-
-    def _find(self, ch):
-        for font in self.fonts:
-            name = font.getBestCmap().get(ord(ch))
-            if name:
-                return font, name
-        raise ValueError(f"no font in fonts/ has {ch!r}")
-
-    def width(self, text, size, weight=500):
-        total = 0
-        for ch in text:
-            font, name = self._find(ch)
-            total += font.getGlyphSet(location={"wght": weight})[name].width * size / font["head"].unitsPerEm
-        return total
-
-    def wrap(self, text, size, room):
-        """Break at spaces, or between Chinese characters but never before punctuation."""
-        rows = [""]
-        for piece in re.findall(r"[^\s\u2e80-\uffef]+\s*|[\u2e80-\uffef][，。、：）]*\s*", text):
-            if rows[-1] and self.width((rows[-1] + piece).rstrip(), size) > room:
-                rows.append("")
-            rows[-1] += piece
-        return [row.rstrip() for row in rows]
-
-    def draw(self, text, x, y, size, fill, weight=500, anchor="start"):
-        """Outlines stay in whole font units and are scaled as a group, which keeps files small."""
-        runs, at = {}, 0
-        for ch in text:
-            font, name = self._find(ch)
-            units = font["head"].unitsPerEm
-            glyphs = font.getGlyphSet(location={"wght": weight})
-            pen = SVGPathPen(glyphs, ntos=lambda v: str(round(v)))
-            glyphs[name].draw(TransformPen(pen, (1, 0, 0, -1, at * units / size, 0)))
-            runs.setdefault(units, []).append(pen.getCommands())
-            at += glyphs[name].width * size / units
-        x -= {"start": 0, "middle": at / 2, "end": at}[anchor]
-        return "".join(f'<path fill="{fill}" transform="translate({x:.2f} {y:.2f}) scale({size / units:.6f})" d="{"".join(d)}"/>'
-                       for units, d in runs.items())
-
-
-def line(points):
-    return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in points)
-
-
-def svg(lang, shape, theme, type_):
-    c, words = THEMES[theme], TEXT[lang]
-    wide = shape == "wide"
-    W, H = (760, 412) if wide else (340, 462)
-    left, right = (12, 748) if wide else (8, 332)
-    cy, radius = (164, 82) if wide else (188, 54)
-    label_y = 278 if wide else 270
-    hot_y, cold_y = (318, 396) if wide else (340, 444)
-    span = right - left
-    X = lambda s: left + span * s
+def svg(words, wide, pen):
+    W, H = (846, 338) if wide else (308, 450)
+    span, start = (842, 2) if wide else (380, 22)
+    axis, R = (106, 90) if wide else (80, 58)
+    cold, hot = (318, 234) if wide else (153, 201)          # where 15 °C and 1250 °C sit on the curve
     temp = temperature(solve())
-    Y = lambda t: cold_y - (cold_y - hot_y) * (t - 15) / (1250 - 15)
-    steps = [i / 120 for i in range(121)]
-    o = []
+    along = lambda s: start + span * s
+    at = lambda s, r: (along(s), axis + r * R) if wide else (axis + r * R, along(s))
+    curve = lambda s: cold + (hot - cold) * (temp(s) - 15) / (1250 - 15)
+    graph = lambda s: (along(s), curve(s)) if wide else (curve(s), along(s))
+    steps = [i / 320 for i in range(321)]
+    x2, y2 = (along(1), 0) if wide else (0, along(1))
+    o = [f'<defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="{start if wide else 0}" y1="{0 if wide else start}" '
+         f'x2="{x2}" y2="{y2}">{heat_stops(temp)}</linearGradient></defs>']
 
-    # What it is, and the one thing to do with it.
-    o.append(type_.draw(words["name"], 0, 24, 21, c["ink"], 650))
-    button = type_.width(words["action"], 15, 600) + 32
-    if wide:
-        o.append(type_.draw(words["about"], 0, 50, 15.5, c["soft"], 400))
-        bx, by = W - button, 8
-    else:
-        for i, row in enumerate(type_.wrap(words["about"], 15, W)):
-            o.append(type_.draw(row, 0, 48 + 20 * i, 15, c["soft"], 400))
-        bx, by = 0, 66 if i == 0 else 78
-    o.append(f'<rect x="{bx:.1f}" y="{by}" width="{button:.1f}" height="38" rx="6" fill="{c["button"]}"/>')
-    o.append(type_.draw(words["action"], bx + 16, by + 24.5, 15, "#ffffff", 600))
-
-    # Flow: colour is temperature, dashes carry the motion.
-    stops = "".join(f'<stop offset="{s:.3f}" stop-color="{mix(theme, temp(s))}"/>'
-                    for s in [i / 50 for i in range(51)])
-    o.append(f'<defs><linearGradient id="heat" gradientUnits="userSpaceOnUse" x1="{left}" y1="0" '
-             f'x2="{right}" y2="0">{stops}</linearGradient></defs>')
-    lanes = [.12, .32, .5, .68, .88] if wide else [.18, .5, .82]
-    paths = []
+    # The gas: its colour is its temperature, the streaks carry the motion where no blade stands.
+    for side in (-1, 1):
+        wall = [at(s, side * casing(s)) for s in steps] + [at(s, side * hub(s)) for s in reversed(steps)]
+        o.append(f'<path d="{line(wall)}Z" fill="url(#heat)"/>')
+    lanes = (.16, .33, .5, .67, .84) if wide else (.25, .5, .75)
+    streaks = []
     for side in (-1, 1):
         for lane in lanes:
-            paths.append(line([(X(s), cy + side * radius * (hub(s) + lane * (casing(s) - hub(s))))
-                               for s in steps[::2]]))
-    thick = 2.4 if wide else 2
-    o.append(f'<g fill="none" stroke="url(#heat)" stroke-width="{thick}" stroke-linecap="round">')
-    for i, d in enumerate(paths):
-        o.append(f'<path opacity=".28" d="{d}"/>'
-                 f'<path class="flow" style="animation-delay:-{i * 0.37 % 1.6:.2f}s" d="{d}"/>')
-    o.append("</g>")
+            for a, b in OPEN:
+                n = round((b - a) * 180)
+                streaks.append(line([at(s, side * (hub(s) + lane * (casing(s) - hub(s)))) for s in (a + (b - a) * i / n for i in range(n + 1))]))
+    o.append('<g fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="9 27" opacity=".7">'
+             + "".join(f'<path class="flow" stroke-dashoffset="{i * 13 % 36}" style="animation-delay:-{i * 13 % 36 / 22.5:.2f}s" d="{d}"/>'
+                       for i, d in enumerate(streaks)) + "</g>")
 
-    # Hot gas fills the passage with a faint tint of the same colour.
+    # Vanes stand still and are light; blades turn and are dark, and a shimmer runs down the shaft.
+    def blade(s, foot, tip, reach, side):
+        inner, outer = hub(s), hub(s) + reach * (casing(s) - hub(s))
+        return line([at(s - foot / 2, side * inner), at(s - tip / 2, side * outer), at(s + tip / 2, side * outer), at(s + foot / 2, side * inner)]) + "Z"
+    vanes = "".join(blade(s, .0035, .006, 1, side) for s in STATORS for side in (-1, 1))
+    o.append(f'<path d="{vanes}" fill="#ffffff" opacity=".5"/>')
+    for i, (s, w) in enumerate(ROTORS):
+        o.append(f'<path class="row" style="animation-delay:{i * .12 - 1.92:.2f}s" d="{"".join(blade(s, w * .8, w * .55, .95, side) for side in (-1, 1))}" fill="#0d1117" opacity=".5"/>')
+
+    # Drum and casing.
+    drum = [at(s, -hub(s)) for s in steps] + [at(s, hub(s)) for s in reversed(steps)]
+    o.append(f'<path d="{line(drum)}Z" fill="var(--drum)" stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>')
     for side in (-1, 1):
-        wall = [(X(s), cy + side * radius * casing(s)) for s in steps]
-        root = [(X(s), cy + side * radius * hub(s)) for s in reversed(steps)]
-        o.append(f'<path d="{line(wall + root)}Z" fill="url(#heat)" opacity=".13"/>')
+        o.append(f'<path d="{line([at(s, side * casing(s)) for s in steps])}" fill="none" stroke="var(--ink)" '
+                 f'stroke-width="{3 if wide else 2.5}" stroke-linecap="round"/>')
 
-    # Vanes stand still, blades turn. A blade row is one thick dashed line.
-    vane, blade = [], []
-    for s in STATORS:
-        for side in (-1, 1):
-            vane.append(f"M{X(s):.1f} {cy + side * radius * hub(s):.1f}V{cy + side * radius * casing(s):.1f}")
-    o.append(f'<path d="{"".join(vane)}" stroke="{c["soft"]}" stroke-width="{1.5 if wide else 1}" opacity=".55"/>')
-    for s, w in ROTORS:
-        a, b = cy - radius * casing(s) * .97, cy + radius * casing(s) * .97
-        blade.append(f'<path opacity=".12" stroke-width="{span * w:.1f}" d="M{X(s):.1f} {a:.1f}V{b:.1f}"/>'
-                     f'<path class="row" stroke-width="{span * w:.1f}" d="M{X(s):.1f} {a:.1f}V{b:.1f}"/>')
-    o.append(f'<g stroke="{c["ink"]}" fill="none">{"".join(blade)}</g>')
-
-    # Drum, casing, centreline.
-    top = [(X(s), cy - radius * hub(s)) for s in steps]
-    bottom = [(X(s), cy + radius * hub(s)) for s in reversed(steps)]
-    o.append(f'<path d="{line(top + bottom)}Z" fill="{c["drum"]}" stroke="{c["ink"]}" stroke-width="1.5" stroke-linejoin="round"/>')
-    for side in (-1, 1):
-        o.append(f'<path d="{line([(X(s), cy + side * radius * casing(s)) for s in steps])}" '
-                 f'fill="none" stroke="{c["ink"]}" stroke-width="{2.5 if wide else 2}" stroke-linecap="round"/>')
-    o.append(f'<path d="M0 {cy}H{W}" stroke="{c["soft"]}" stroke-width="1" stroke-dasharray="14 4 2 4"/>')
-
-    # Component names.
-    size = 15 if wide else 12.5
-    names = [(.24, "compressor"), (.478, "burner1"), (.655, "burner2"), (.82, "lp")]
+    # The temperature curve, on the same axis.
+    o.append(f'<path d="{line([graph(s) for s in steps])}" fill="none" stroke="url(#heat)" stroke-width="5" '
+             f'stroke-linejoin="round" stroke-linecap="round"/>')
+    c = [f"{t} °C" for t in solve().celsius().values()]
     if wide:
-        o.append(type_.draw(words["hp"], X(.565), cy - radius * .80, size, c["ink"], anchor="middle"))
-        for s, key in names:
-            o.append(type_.draw(words[key], X(s), label_y, size, c["ink"], anchor="middle"))
+        for s, name in zip(NAMES, words["names"]):
+            rows = name.split("|")
+            for i, row in enumerate(rows):
+                o.append(pen.draw(row, along(s), axis + 5 + (i - (len(rows) - 1) / 2) * 17, 14, "ink", 550, "middle"))
+        for s, word in zip((.4775, .655), words["fuel"]):
+            x, y, top = along(s), axis - casing(s) * R - 3, axis - casing(.655) * R - 18
+            o.append(f'<path d="M{x:.1f} {top:.1f}V{y - 8:.1f}" stroke="var(--ink)" stroke-width="2"/><path d="M{x - 5:.1f} {y - 9:.1f}h10l-5 9z" fill="var(--ink)"/>'
+                     + pen.draw(word.replace("|", words["gap"]), x, top - 5, 14, "ink", 600, "middle"))
+        o.append(pen.draw(words["curve"], 0, 230, 14, "ink", 600))
+        o.append(pen.draw(words["note"].replace("|", words["gap"]), 0, 250, 14, "soft", 400))
+        marks = [(0, 0, -13, "start", words["ends"][0] + " "), (.424, 6, 23, "middle", ""), (.54, 0, -11, "middle", ""),
+                 (.598, 0, 23, "middle", ""), (.712, 0, -11, "middle", ""), (1, -1, 23, "end", words["ends"][1] + " ")]
+        for (s, dx, dy, anchor, word), t in zip(marks, c):
+            o.append(pen.draw(word + t, along(s) + dx, curve(s) + dy, 14, "ink", 600, anchor))
     else:
-        o.append(type_.draw(words["compressor"], X(.22), label_y, size, c["ink"], anchor="middle"))
-        o.append(type_.draw(words["burner1"], X(.478), label_y, size, c["ink"], anchor="middle"))
-        o.append(type_.draw(words["burner2"], X(.655), label_y + 18, size, c["ink"], anchor="middle"))
-        o.append(type_.draw(words["lp"], X(.85), label_y, size, c["ink"], anchor="middle"))
+        o.append(pen.draw(words["way"], W, 11, 12.5, "soft", 400, "end"))
+        rows = [(.03, words["ends"][0], c[0])] + list(zip(NAMES, words["names"], c[1:]))
+        for s, name, t in rows:
+            o.append(pen.draw(name.replace("|", words["gap"]), 212, along(s) - 1, 13, "ink", 600)
+                     + pen.draw(t if s < .1 else words["to"] + t, 212, along(s) + 14.5, 13, "ink", 400))
+        for s, word in zip((.4775, .655), words["fuel"]):
+            y, wall = along(s), axis - casing(s) * R - 2.5
+            o.append(f'<path d="M1 {y:.1f}H{wall - 8:.1f}" stroke="var(--ink)" stroke-width="2"/><path d="M{wall - 9:.1f} {y - 5:.1f}v10l9-5z" fill="var(--ink)"/>')
+            for i, row in enumerate(reversed(word.split("|"))):
+                o.append(pen.draw(row, 0, y - 14 - 14 * i, 12.5, "ink", 600))
+        o += [pen.draw(row, 0, H - 29 + 17 * i, 12.5, "soft", 400) for i, row in enumerate(words["note"].split("|"))]
 
-    # Temperature along the engine.
-    o.append(f'<path d="{line([(X(s), Y(temp(s))) for s in steps])}" fill="none" stroke="url(#heat)" '
-             f'stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>')
-    marks = [(0, 0, -10, "start"), (.41, -.012, -10, "end"), (.54, 0, -10, "middle"),
-             (.598, 0, 22, "middle"), (.712, 0, -10, "middle"), (1, 0, -10, "end")]
-    if not wide:
-        marks[5] = (1, 0, 20, "end")
-    for s, dx, dy, anchor in marks:
-        o.append(type_.draw(f"{round(temp(s) / 5) * 5} °C", X(s + dx), Y(temp(s)) + dy, size,
-                            c["ink"], 600, anchor))
-
-    # One parcel of air, shown in both views at the same axial position.
+    # One parcel of gas, shown at the same station in the engine and on the curve.
     n = 60
-    lane = lambda s: cy - radius * (hub(s) + .5 * (casing(s) - hub(s)))
-    frames = lambda f, colour: "".join(
-        f'{100 * i / n:.2f}%{{transform:translate({X(i / n):.1f}px,{f(i / n):.1f}px)'
-        + (f';fill:{mix(theme, temp(i / n))}' if colour else "") + "}" for i in range(n + 1))
-    o.append(f'<g class="probe"><path class="pl" d="M0 0V{cold_y - cy + radius:.0f}" stroke="{c["soft"]}" stroke-width="1" opacity=".5"/>'
-             f'<circle class="pa" r="{6 if wide else 5}" stroke="{c["paper"]}" stroke-width="2"/>'
-             f'<circle class="pb" r="{6 if wide else 5}" stroke="{c["paper"]}" stroke-width="2"/></g>')
-    css = (f'.flow{{stroke-dasharray:9 31;animation:f 1.6s linear infinite}}@keyframes f{{to{{stroke-dashoffset:-40}}}}'
-           f'.row{{stroke-dasharray:1 5;animation:r .5s linear infinite}}@keyframes r{{to{{stroke-dashoffset:-6}}}}'
-           f'.pl{{animation:pl 9s linear infinite}}.pa{{animation:pa 9s linear infinite}}.pb{{animation:pb 9s linear infinite}}'
-           f'@keyframes pl{{from{{transform:translate({left}px,{cy - radius}px)}}to{{transform:translate({right}px,{cy - radius}px)}}}}'
-           f'@keyframes pa{{{frames(lane, True)}}}@keyframes pb{{{frames(lambda s: Y(temp(s)), True)}}}'
-           f'@media (prefers-reduced-motion:reduce){{.flow,.row,.pl,.pa,.pb{{animation:none}}.probe{{display:none}}}}')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
-            f'aria-labelledby="t d"><title id="t">{words["title"]}</title><desc id="d">{words["desc"]}</desc>'
-            f'<style>{css}</style><rect width="{W}" height="{H}" fill="{c["paper"]}"/>{"".join(o)}</svg>\n')
-
-
-def main():
-    type_ = Type()
-    for lang in TEXT:
-        for shape in ("wide", "narrow"):
-            for theme in THEMES:
-                path = ROOT / "assets" / f"engine-{lang}-{shape}-{theme}.svg"
-                path.write_text(svg(lang, shape, theme, type_), encoding="utf-8")
+    lane = lambda s: at(s, -(hub(s) + .5 * (casing(s) - hub(s))))
+    frames = lambda f: "".join(f"{100 * i / n:.1f}%{{transform:translate({f(.01 + .98 * i / n)[0]:.1f}px,{f(.01 + .98 * i / n)[1]:.1f}px)}}" for i in range(n + 1))
+    css = (f".flow{{animation:flow 1.6s linear infinite}}@keyframes flow{{from{{stroke-dashoffset:36}}to{{stroke-dashoffset:0}}}}"
+           f".row{{animation:row .96s ease-in-out infinite alternate}}@keyframes row{{to{{opacity:.28}}}}"
+           f".gas{{animation:gas 9s linear infinite}}@keyframes gas{{{frames(lane)}}}"
+           f".dot{{animation:dot 9s linear infinite}}@keyframes dot{{{frames(graph)}}}")
+    for name, f in (("gas", lane), ("dot", graph)):
+        x, y = f(.24)
+        r, edge = (4.5 if wide else 3, 2) if name == "gas" else (6.5 if wide else 5.5, 2.5)        # the passage is narrow
+        o.append(f'<circle class="{name}" r="{r}" transform="translate({x:.1f} {y:.1f})" fill="var(--paper)" stroke="var(--ink)" stroke-width="{edge}"/>')
+    return page(W, H, words["title"], "".join(o), words["desc"], css)
 
 
 if __name__ == "__main__":
-    main()
+    pen = Type()
+    for lang, words in TEXT.items():
+        for shape in ("wide", "narrow"):
+            save(f"engine-{lang}-{shape}.svg", svg(words, shape == "wide", pen))

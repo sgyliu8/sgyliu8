@@ -114,6 +114,7 @@
     return s[i].map((v, k) => v + (s[i + 1][k] - v) * f)
   }
   // A small random generator, so that a number in the address gives everyone the same engines.
+  const today = date => date.getUTCFullYear() % 100 * 1e4 + (date.getUTCMonth() + 1) * 100 + date.getUTCDate() // one number for everyone, all day
   function dice(seed) {
     let a = seed >>> 0
     return () => {
@@ -166,7 +167,7 @@
   }
 
   const api = { DATA, LIMIT, RANGE, SECONDS, BAND, TRIP, at, full, schedule, autopilot, demand, day, move, step, score, ask, hint, automatic,
-    FAULTS, CASES, SENSORS, shift, dice, trouble, band, possible, points, rival }
+    FAULTS, CASES, SENSORS, shift, today, dice, trouble, band, possible, points, rival }
   if (inNode) module.exports = api
   else root.Plant = api
 })(this)
