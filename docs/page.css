@@ -310,5 +310,6 @@ button.pin.open { background: var(--ink); border-color: var(--ink); color: var(-
   .switch input, .switch input::after { transition: none }
 }
 /* Five names in one line, also on the smallest phones. */
+@media (max-width: 720px) { #next { margin-bottom: -52px } }
 @media (max-width: 380px) { #which { gap: 0 12px } #which button { font-size: 14px } h1 { font-size: 4.3vw } #modes button { font-size: 4.1vw; white-space: nowrap } }
 @media (max-width: 340px) { #which { gap: 0 10px } #which button { font-size: 13px } }
