@@ -115,7 +115,7 @@ const Figures = (() => {
       const on = offset === r.offset; if (!on && !offset) line(svg, curve(f(0), -12, 13, X, Y, 60), 'var(--soft)', 1.6, { 'stroke-dasharray': '4 4' }); if (!on) continue
       line(svg, curve(f(offset), -12, 13, X, Y, 60), 'var(--ink)', 2.2); for (const n of all) add(svg, 'circle', { cx: X(n), cy: Y(f(offset)(n)), r: 2.6, fill: f(offset)(n) > 1 ? 'var(--hot)' : 'var(--ink)' })
     }
-    text(svg, LEFT + 6, TOP + 14, w[0]); text(svg, LEFT + 6, H - FOOT - 18, w[1])
+    text(svg, LEFT + 6, TOP + 14, w[0]); text(svg, W - RIGHT - 6, H - FOOT - 10, w[1], 'end')
     dot(svg, X(r.waves), Y(100 * r.per), r.state === 'feeds' ? 'var(--hot)' : 'var(--good)')
   }
 

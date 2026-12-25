@@ -86,7 +86,7 @@ const TOPIC_WORDS = {
     },
     flutter: {
       name: 'Flutter', lead: 'Nobody sets this pattern. All start tiny, and the one the air feeds most takes over, until a blade can crack. Stiffer or shorter blades, less load at the tip and unlike neighbours help.',
-      dial: 'Waves around the wheel', flip: 'Every other blade stiffer', facts: ['From swing to swing', 'Twice as large after'], ways: (n, v) => n ? `${n} ${v > 0 ? 'with the rotation' : 'against it'}` : 'none', swings: n => n + ' swings',
+      dial: 'Waves in the wheel', flip: 'Every other blade stiffer', facts: ['From swing to swing', 'Twice as large after'], ways: (n, v) => n ? `${n} ${v > 0 ? 'with the rotation' : 'against it'}` : 'none', swings: n => n + ' swings',
       say: { feeds: 'In step: the air pushes every swing a little further.', calms: 'Out of step: the air brakes every swing, and it fades.', edge: 'On the edge: the swing hardly grows or fades.', broken: 'The wave falls apart, and the swing fades.' },
       note: 'Air forces from a published calculation of a compressor row in slow air; its lowest damping was about 30 % off in the paper’s own test. The blades are drawn much softer than real ones, so that they flutter, and swing ten times further and a hundred times slower than in a test. Stiffer: 10 % apart in frequency.', drawn: ['grows', 'fades']
     },
