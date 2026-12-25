@@ -6460,5 +6460,5 @@ Photographs from <a href="https://arxiv.org/abs/2505.10996">M²AD</a>, Apache 2.
 Patents: [Sensor system for a rotating gear wheel](https://patents.google.com/patent/EP4812756A1/en), application, PCT 2025, European 2026 (pending). [Vibration damping component for a drone](https://patents.google.com/patent/CN205872433U/en), Chinese utility model, granted 2017.
 
 <!-- activity:start -->
-Last updated: engine page 24 December 2026, website 7 December 2026, SO101 learning lab 13 October 2026, HyperLab 12 September 2026.
+Last updated: engine page 25 December 2026, website 7 December 2026, SO101 learning lab 13 October 2026, HyperLab 12 September 2026.
 <!-- activity:end -->

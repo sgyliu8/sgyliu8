@@ -6460,5 +6460,5 @@ endsolid rotor
 专利：[Sensor system for a rotating gear wheel](https://patents.google.com/patent/EP4812756A1/en)，PCT 专利申请，2025 年；欧洲专利申请，2026 年，审查中。[无人机的减振组件及具有其的无人机](https://patents.google.com/patent/CN205872433U/zh)，中国实用新型专利，2017 年授权。
 
 <!-- activity:start -->
-最近更新：发动机页面 2026 年 12 月 24 日，网站 2026 年 12 月 7 日，SO101 学习实验台 2026 年 10 月 13 日，HyperLab 2026 年 9 月 12 日。
+最近更新：发动机页面 2026 年 12 月 25 日，网站 2026 年 12 月 7 日，SO101 学习实验台 2026 年 10 月 13 日，HyperLab 2026 年 9 月 12 日。
 <!-- activity:end -->
