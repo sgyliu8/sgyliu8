@@ -64,7 +64,7 @@ const Figures = (() => {
     const nox = v => Math.max(Math.log10(m(v).nox), 0) / 4                                 // no scale of its own: it rises a thousandfold
     line(svg, curve(v => 900 + 1300 * nox(v), 20, 160, X, Y), 'var(--soft)', 1.8, { 'stroke-dasharray': '5 4' }); text(svg, X(134), Y(900 + 1300 * nox(134)) - 8, w[4])
     line(svg, curve(v => m(v).C, 20, 160, X, Y), 'var(--ink)', 3); text(svg, W - RIGHT, Y(m(114).C) - 9, w[3], 'end', '')
-    if (low > 26) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), H - FOOT - 7, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 7, w[2], 'end')
+    if (low > 26) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), H - FOOT - 16, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 16, w[2], 'end')
     dot(svg, X(100 * r.fuel), Y(r.C), r.state === 'out' ? 'var(--soft)' : colour(r.C))
   }
 
@@ -132,12 +132,14 @@ const Figures = (() => {
     dot(svg, X(r.C), Y(r.ms), colour(r.C))
   }
 
-  function cooling(svg, W, H, r, w, { id }) {
-    const { X, Y } = frame(svg, W, H, [3, 12], [0, 32], [3, 6, 9, 12], [0, 10, 20, 30], 'bar'), bar = s => Details.bleed(s).bar
-    add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: Y(r.gas), height: Y(0) - Y(r.gas), fill: 'var(--hot)', opacity: .12 })
-    line(svg, P([LEFT, Y(r.gas)], [W - RIGHT, Y(r.gas)]), 'var(--hot)', 2); text(svg, r.gas < 8 ? W - RIGHT - 4 : LEFT + 6, Y(r.gas) - 6, w[0] + ' ' + r.gas.toFixed(1), r.gas < 8 ? 'end' : 'start', '')
-    line(svg, curve(bar, 3, 12, X, Y), 'var(--ink)', 3)
-    for (const s of [6, 9, 12]) add(svg, 'circle', { cx: X(s), cy: Y(bar(s)), r: 4.5, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2 })
+  function bleed(svg, W, H, r, w) {                        // the pressure of the air along the compressor, and how strong the gas is at the three places that need it
+    const { X, Y } = frame(svg, W, H, [0, 12], [0, 34], [0, 3, 6, 9, 12], [0, 10, 20, 30], 'bar'), bar = s => Details.bleed(s).bar
+    for (const [i, place] of ['hpvane', 'lpvane', 'wheels'].entries()) {
+      const { bar: gas, stage } = Details.PLACES[place], on = stage === r.stage
+      line(svg, P([LEFT, Y(gas)], [X(stage), Y(gas)]), on ? colour(r.C) : 'var(--soft)', on ? 5 : 1.5, on ? {} : { 'stroke-dasharray': '3 4' }); text(svg, LEFT + 6, Y(gas) - 7, w[i + 1], 'start', on ? '' : 'soft')
+    }
+    line(svg, curve(bar, 0, 12, X, Y), 'var(--ink)', 3)
+    for (const s of [6, 9, 12]) if (s !== r.stage) add(svg, 'circle', { cx: X(s), cy: Y(bar(s)), r: 4.5, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2 })
     dot(svg, X(r.stage), Y(r.bar), colour(r.C))
   }
 
@@ -206,12 +208,13 @@ const Figures = (() => {
     box(at.spare, tank - step * .75, w[2], r.cut, W * .27, 'emergency pump'); box(at.lift, tank - step * .75, w[3], r.lift, W * .25, 'lift pump')
     const t = button(w[0], () => Stage.focus('oil tank')); add(t, 'rect', { x: 4, y: tank, width: W - 8, height: 28, rx: 4, fill: oil, opacity: .4 }); text(t, W / 2, tank + 19, w[0], 'middle', 'link')
     for (const x of [at.lift, at.main, at.spare]) add(svg, 'circle', { cx: x, cy: top, r: 9, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2.5 })
-    const b = button(w[6], () => go('oil', 'journal')); add(b, 'rect', { x: 0, y: 0, width: W * .3, height: 40, fill: 'transparent' }); text(b, at.lift - 12, 13, w[6], 'start', 'link')
+    const b = button(w[6], () => go('journal')); add(b, 'rect', { x: 0, y: 0, width: W * .3, height: 40, fill: 'transparent' }); text(b, at.lift - 12, 13, w[6], 'start', 'link')
   }
 
   return {
-    vanes, swirl, mix, back, hum, time, cost, cooling, shapes, tip, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
-    pulls: ['mix', 'time', 'cost', 'cooling', 'hpvane', 'hpblade', 'shapes', 'tip'], moves: ['vanes', 'swirl', 'journal', 'back', 'hum'],
+    LEFT, RIGHT, FOOT,
+    vanes, swirl, mix, back, hum, time, cost, bleed, shapes, tip, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
+    pulls: ['mix', 'time', 'cost', 'hpvane', 'hpblade', 'shapes', 'tip'], moves: ['vanes', 'swirl', 'journal', 'back', 'hum'],
     along: (x, W = $('figure').viewBox.baseVal.width) => (x * W - LEFT) / (W - LEFT - RIGHT),
     height: (id, W) => Math.round({ swirl: W * .375 + 32, journal: Math.min(W * .84, 290), system: Math.min(W * .72, 250), hpblade: Math.min(W * .54, 180), hpvane: Math.min(W * .54, 180), cold: Math.min(W * .6, 210), last: Math.min(W * .6, 210) }[id] || Math.min(W * .62, 215))
   }

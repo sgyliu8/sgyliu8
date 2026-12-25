@@ -16,41 +16,36 @@
 </head>
 <body>
 <header>
-  <a id="back" href="https://github.com/sgyliu8" data-t="back">Dr Yang Liu on GitHub</a>
+  <a id="back" href="https://github.com/sgyliu8"><span data-t="back">Dr Yang Liu</span></a>
+  <h1 data-t="title">An engine that burns fuel twice</h1>
+  <div class="tabs" id="modes" role="group">
+    <button type="button" id="mode-learn"></button><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button>
+  </div>
   <button type="button" id="lang" lang="zh">中文</button>
 </header>
 <main>
   <noscript><p>This page needs JavaScript. The drawing without it is on <a href="https://github.com/sgyliu8">the profile page</a>.</p></noscript>
-  <div id="top">
-    <h1 data-t="title">An engine that burns fuel twice</h1>
-    <div class="tabs" id="modes" role="group">
-      <button type="button" id="mode-learn"></button><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button>
-    </div>
-  </div>
-  <div id="topics" role="group" data-in="learn"></div>
   <p class="lead" id="lead"></p>
+  <nav data-in="learn">
+    <div id="map"></div>
+    <div id="which" role="group"></div>
+  </nav>
 
   <div id="stage">
-    <div id="places" class="chips" role="group" data-in="run"></div>
     <div class="bar" id="acting" data-in="run">
-      <div id="who" class="tabs" role="group"></div>
+      <select id="places"></select><select id="who"></select>
       <div class="go"><button type="button" id="restart" hidden></button><button type="button" id="start" class="primary"></button></div>
     </div>
     <p id="news" aria-live="polite" data-in="run"></p>
-    <div class="bar" id="card" data-in="find"><strong id="round"></strong><span id="scores" aria-hidden="true"></span><strong id="points"></strong><span id="load"></span></div>
+    <div class="bar" id="card" data-in="find"><span id="round" class="sr"></span><span id="scores" aria-hidden="true"></span><strong id="points"></strong></div>
 
-    <div id="now" data-in="learn">
-      <p id="reading"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
-      <p id="about" aria-live="polite"></p><button type="button" id="more"></button>
-    </div>
     <div id="view" hidden>
       <div id="canvas"></div>
       <picture><source media="(max-width: 720px)" srcset="engine-small.webp"><img id="poster" src="engine.webp" alt=""></picture>
-      <svg id="tag-lines" aria-hidden="true"><path/></svg>
-      <div id="tags"></div>
       <div id="pins" hidden></div>
       <span id="tip" hidden></span>
       <div id="poses" class="tabs" role="group"><button type="button" value="closed"></button><button type="button" value="cut"></button><button type="button" value="apart"></button></div>
+      <div id="lid" class="tabs" role="group" hidden><button type="button" value="closed"></button><button type="button" value="open"></button></div>
       <div id="tools">
         <button type="button" id="tool-play"><svg viewBox="0 0 16 16"><path class="stop" d="M5 3v10M11 3v10"/><path class="go-on" d="M5 3l8 5-8 5z"/></svg></button><button type="button" id="tool-out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" id="tool-in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button><button type="button" id="tool-home"><svg viewBox="0 0 16 16"><path d="M3.5 6A5 5 0 1 1 3 9M3 2.5V6h3.5"/></svg></button><button type="button" id="tool-full"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
       </div>
@@ -58,15 +53,19 @@
     <svg id="engine" role="group"></svg>
 
     <div data-in="learn" id="aside">
-      <div id="which" class="chips" role="group"></div>
-      <div id="picks" class="tabs" role="group" hidden></div>
-      <label id="dial-row" for="dial"><span id="dial-name"></span><output id="dial-value"></output><input id="dial" type="range"></label>
-      <label class="switch" id="flip-row"><input id="flip" type="checkbox" role="switch"><span id="flip-name"></span></label>
-      <svg id="figure" role="img"></svg>
-      <button type="button" id="listen" hidden></button>
       <p id="finding" aria-live="polite"></p>
-      <dl id="facts"></dl>
-      <p class="note" id="aside-note"></p>
+      <div id="picks" class="tabs" role="group" hidden></div>
+      <div id="dial-row"><label for="dial" id="dial-name"></label><output for="dial" id="dial-value"></output></div>
+      <div id="chartlet"><input id="dial" type="range" class="slide"><svg id="figure" role="img"></svg></div>
+      <label class="switch" id="flip-row"><input id="flip" type="checkbox" role="switch"><span id="flip-name"></span></label>
+      <button type="button" id="listen" hidden></button>
+      <dl id="key"></dl>
+      <button type="button" id="next" class="onward"></button>
+      <details class="deep"><summary></summary><p id="reason"></p><dl id="facts"></dl><p class="note" id="aside-note"></p></details>
+    </div>
+    <div id="now" data-in="learn">
+      <p id="reading"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
+      <p id="about" aria-live="polite"></p><button type="button" id="more" class="onward"></button>
     </div>
     <div data-in="learn" id="graph">
       <svg id="chart" role="img"></svg>
@@ -76,16 +75,13 @@
 
     <div data-in="run" id="playing">
       <form id="levers">
-        <label for="vanes"><span><span data-t="vanes"></span><kbd>Q A</kbd></span><output id="o-vanes"></output><span class="slot"><input id="vanes" type="range"><i class="aim" id="aim-vanes" hidden></i></span></label>
-        <label for="first"><span><span data-t="first"></span><kbd>W S</kbd></span><output id="o-first"></output><span class="slot"><input id="first" type="range"><i class="aim" id="aim-first" hidden></i></span></label>
-        <label for="second-lever"><span><span data-t="second"></span><kbd>E D</kbd></span><output id="o-second"></output><span class="slot"><input id="second-lever" type="range"><i class="aim" id="aim-second" hidden></i></span></label>
+        <label for="vanes"><span><span data-t="vanes"></span><kbd>Q A</kbd></span><output id="o-vanes"></output><span class="slot"><input id="vanes" type="range" class="slide"><i class="aim" id="aim-vanes" hidden></i></span></label>
+        <label for="first"><span><span data-t="first"></span><kbd>W S</kbd></span><output id="o-first"></output><span class="slot"><input id="first" type="range" class="slide"><i class="aim" id="aim-first" hidden></i></span></label>
+        <label for="second-lever"><span><span data-t="second"></span><kbd>E D</kbd></span><output id="o-second"></output><span class="slot"><input id="second-lever" type="range" class="slide"><i class="aim" id="aim-second" hidden></i></span></label>
       </form>
       <dl id="readouts">
         <div id="g-power"><dt data-t="power"></dt><dd class="state" id="s-power"></dd><dd id="v-power"></dd><dd class="gauge" aria-hidden="true"></dd></div>
         <div id="g-tat"><dt data-t="exhaust"></dt><dd class="state" id="s-tat"></dd><dd id="v-tat"></dd><dd class="gauge" aria-hidden="true"></dd></div>
-        <div><dt data-t="followed"></dt><dd id="v-followed"></dd></div>
-        <div><dt data-t="eff"></dt><dd id="v-run"></dd></div>
-        <div><dt data-t="split"></dt><dd id="v-split"></dd><dd class="state" id="s-split"></dd></div>
       </dl>
       <svg id="day" role="img"></svg>
       <div id="outcome"><p id="said" aria-live="polite"></p><table id="result" hidden></table></div>
@@ -95,28 +91,33 @@
   <div data-in="learn" id="cycle">
     <div id="panel">
       <form id="controls">
-        <label for="ratio"><span data-t="ratio"></span><output id="o-ratio"></output>
-          <input id="ratio" type="range" min="10" max="40" step="1"></label>
-        <label for="fire"><span data-t="fire"></span><output id="o-fire"></output>
-          <input id="fire" type="range" min="1000" max="1500" step="10"></label>
+        <label for="ratio" class="only-cycle"><span data-t="ratio"></span><output id="o-ratio"></output>
+          <input id="ratio" type="range" class="slide" min="10" max="40" step="1"></label>
+        <label for="fire" class="only-cycle"><span data-t="fire"></span><output id="o-fire"></output>
+          <input id="fire" type="range" class="slide" min="1000" max="1500" step="10"></label>
         <div class="row">
           <label class="switch"><input id="second" type="checkbox" role="switch"><span data-t="second"></span></label>
-          <button type="reset" id="reset" data-t="reset"></button>
+          <button type="reset" id="reset" data-t="reset" class="only-cycle"></button>
         </div>
       </form>
-      <dl>
+      <dl class="only-cycle">
         <div><dt data-t="work"></dt><dd id="v-work"></dd></div>
         <div><dt data-t="eff"></dt><dd id="v-eff"></dd></div>
         <div><dt data-t="exhaust"></dt><dd id="v-exh"></dd></div>
       </dl>
     </div>
-    <p class="say" id="compare" aria-live="polite"></p>
-    <p class="note"><span data-t="note"></span> <a href="https://github.com/sgyliu8/sgyliu8/blob/main/scripts/cycle.py" data-t="code"></a></p>
+    <p id="compare" aria-live="polite"></p>
+    <details class="deep"><summary></summary><p class="note"><span data-t="note"></span> <a href="https://github.com/sgyliu8/sgyliu8/blob/main/scripts/cycle.py" data-t="code"></a></p></details>
   </div>
 
-  <div data-in="run">
+  <details class="deep" data-in="run"><summary></summary>
+    <dl>
+      <div><dt data-t="followed"></dt><dd id="v-followed"></dd></div>
+      <div><dt data-t="eff"></dt><dd id="v-run"></dd></div>
+      <div><dt><span data-t="split"></span>, <span id="s-split"></span></dt><dd id="v-split"></dd></div>
+    </dl>
     <p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1177/09576509251327695" data-t="paper"></a></p>
-  </div>
+  </details>
 
   <div data-in="find">
     <ul id="gauges-list"></ul>
@@ -126,7 +127,7 @@
       <div id="faults" role="group"></div>
       <div class="go" id="after" hidden><button type="button" id="share"></button><button type="button" id="confirm" class="primary"></button></div>
     </div>
-    <p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1115/GT2020-15740" data-t="paper"></a></p>
+    <details class="deep"><summary></summary><p id="load"></p><p id="legend" data-t="legend"></p><p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1115/GT2020-15740" data-t="paper"></a></p></details>
   </div>
 </main>
 <script src="engine.js"></script>

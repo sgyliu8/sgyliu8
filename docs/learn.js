@@ -4,7 +4,7 @@ MODES.learn = (() => {
   const WORDS = {
     en: {
       name: 'How it works',
-      lead: 'Drag to turn it. Tap a part to go closer.', flat: 'Move along the engine to follow the gas. Click the second burner to put it out or light it again.',
+      lead: 'Drag to turn it. Tap a part to go closer.', flat: 'Move along the engine to follow the gas. Click the second burner to put it out or light it again.', cycle: 'Squeeze, heat, expand, heat again, expand again. Press a number to see where it happens.',
       about: {
         inlet: () => 'Air comes in.', compressor: c => `Twelve rows of blades squeeze the air to ${c.bar} bar. That alone heats it to ${c.at(1)} °C.`,
         burner1: () => 'Fuel burns here for the first time.', hp: () => 'One row of high-pressure (HP) blades takes out energy and halves the pressure.',
@@ -16,7 +16,7 @@ MODES.learn = (() => {
       note: 'A textbook design-point cycle, not a real engine or a part-load prediction. Cooling air, pressure losses and fuel mass are left out.',
       code: 'See the calculation', probe: 'Position along the engine', chart: 'Gas temperature along the engine',
       tschart: 'Temperature against entropy: the cycle, lines of equal pressure, and the six states between the steps', entropy: 'Entropy, kJ/(kg K)', ideal: 'ideal', added: 'Shaded: heating',
-      more: { inlet: 'How the vanes turn', compressor: 'See one blade', burner1: 'How the flame holds', hp: 'Look inside a blade', burner2: 'Why it lights by itself', lp: 'See the longest blade', exhaust: 'What carries the shaft' },
+      more: { inlet: 'How the vanes turn', compressor: 'Thin blades, thick blades', burner1: 'How the flame holds', hp: 'Look inside a blade', burner2: 'Why it lights by itself', lp: 'See the longest blade', exhaust: 'What carries the shaft' },
       states: ['Air comes in', 'Compressed', 'After the first burner', 'After the HP turbine', 'After the second burner', 'Exhaust'],
       put: 'Put out the second burner', light: 'Light the second burner', out: 'Second burner, off',
       on: (w, e, t) => `The second burner adds ${w}% more work, ${e} and makes the exhaust ${t} °C hotter.`,
@@ -26,7 +26,7 @@ MODES.learn = (() => {
     },
     zh: {
       name: '看原理',
-      lead: '拖动可以转动，点一个部件可以靠近看。', flat: '沿着发动机移动，跟着气流走。点击第二燃烧室，可以熄火或重新点燃。',
+      lead: '拖动可以转动，点一个部件可以靠近看。', flat: '沿着发动机移动，跟着气流走。点击第二燃烧室，可以熄火或重新点燃。', cycle: '压缩、加热、膨胀、再加热、再膨胀。点数字，看它发生在哪里。',
       about: {
         inlet: () => '空气从这里进来。', compressor: c => `十二级叶片把空气压到 ${c.bar} bar，光是压缩就让它升到 ${c.at(1)} °C。`,
         burner1: () => '燃料在这里第一次燃烧。', hp: () => '一级叶片取走能量，压力降到一半。',
@@ -37,7 +37,7 @@ MODES.learn = (() => {
       work: '每千克空气做功', eff: '效率', exhaust: '排气温度',
       note: '教科书式的设计点循环，不是真实机型，也不是部分负荷预测。忽略冷却空气、压力损失和燃料质量。',
       code: '查看计算代码', probe: '在发动机中的位置', chart: '气流温度沿发动机的变化', tschart: '温度与熵：循环、等压线和各步骤之间的六个状态', entropy: '熵，kJ/(kg·K)', ideal: '理想', added: '阴影：加热过程',
-      more: { inlet: '导叶怎么转', compressor: '看一片叶片', burner1: '火焰怎么稳住', hp: '看叶片内部', burner2: '为什么自己点燃', lp: '看最长的叶片', exhaust: '什么托住转子' },
+      more: { inlet: '导叶怎么转', compressor: '薄叶片和厚叶片', burner1: '火焰怎么稳住', hp: '看叶片内部', burner2: '为什么自己点燃', lp: '看最长的叶片', exhaust: '什么托住转子' },
       states: ['空气进来', '压缩后', '第一燃烧室后', '高压涡轮后', '第二燃烧室后', '排气'],
       put: '熄灭第二燃烧室', light: '点燃第二燃烧室', out: '第二燃烧室（熄火）',
       on: (w, e, t) => `第二燃烧室让做功增加 ${w}%，${e}，排气温度升高 ${t} °C。`,
@@ -47,8 +47,8 @@ MODES.learn = (() => {
   }
   const START = { ratio: 30, fire: 1250, second: 1 }
   const target = { ...START }
-  let shown = { ...START }, x = still.matches ? .5 : 0, touring = !still.matches, cw = 0, ch = 0, pins = null
-  const flowing = () => Topics.id !== 'cycle'             // the chart runs along the engine, or is the T–s diagram
+  let shown = { ...START }, x = still.matches ? .5 : 0, touring = !still.matches, fresh = true, cw = 0, ch = 0, pins = null
+  const flowing = () => Topics.pick !== 'cycle'             // the chart runs along the engine, or is the T–s diagram
   const AT = [0, .415, .54, .6, .712, 1]                 // where the six states are
   const say = () => WORDS[lang]
 
@@ -180,7 +180,7 @@ MODES.learn = (() => {
         n.style.display = i === 4 && !lit ? 'none' : ''
       })
       el.line2.setAttribute('transform', `translate(${p2[0]} 0)`)
-      for (const id in el.parts) { el.parts[id].classList.toggle('here', id === part); el.parts[id].style.display = W >= 900 || id === part ? '' : 'none' }
+      for (const id in el.parts) { el.parts[id].classList.toggle('here', id === part); el.parts[id].style.display = id === part ? '' : 'none' }
     } else {
       diagram(c, lit)
       const near = AT.findIndex(s => Math.abs(s - x) < .012)
@@ -190,12 +190,12 @@ MODES.learn = (() => {
     el.line.setAttribute('transform', `translate(${X(x)} 0)`)
     el.dot.setAttribute('cx', X(x)); el.dot.setAttribute('cy', cy - R * (hub(x) + casing(x)) / 2); el.dot.setAttribute('fill', tint)
     el.dot2.setAttribute('cx', p2[0]); el.dot2.setAttribute('cy', p2[1]); el.dot2.setAttribute('fill', tint)
+    $('now').classList.toggle('fresh', fresh)
+    if (fresh) { $('more').hidden = true; put('about', say()[!flowing() ? 'cycle' : Stage.flat ? 'flat' : 'lead']) }
+    else { $('more').hidden = !flowing(); $('more').textContent = say().more[part]; $('more').value = part; put('about', about(part, c, lit)) }
     $('r-part').textContent = parts[part]
     $('r-temp').textContent = Math.round(here.C) + ' °C'
     $('r-bar').textContent = here.p.toFixed(1) + ' bar'
-    $('about').ariaLive = touring ? 'off' : 'polite'
-    $('more').hidden = !flowing(); $('more').textContent = say().more[part]; $('more').value = part
-    put('about', about(part, c, lit))
     $('probe').value = Math.round(x * 1000)
     $('probe').setAttribute('aria-valuetext', `${parts[part]}, ${Math.round(here.C)} °C, ${here.p.toFixed(1)} bar`)
     $('v-work').textContent = Math.round(c.work) + ' kJ'
@@ -206,6 +206,7 @@ MODES.learn = (() => {
   // Things that change with a setting, not with every frame.
   function settle() {
     const words = say(), on = solve({ ...target, second: 1 }), off = solve({ ...target, second: 0 }), lit = !!target.second
+    for (const [k, lo, hi] of [['ratio', 10, 40], ['fire', 1000, 1500]]) $(k).style.setProperty('--at', (target[k] - lo) / (hi - lo))
     $('ratio').value = target.ratio; $('o-ratio').textContent = target.ratio
     $('fire').value = target.fire; $('o-fire').textContent = target.fire + ' °C'
     $('second').checked = lit
@@ -232,8 +233,8 @@ MODES.learn = (() => {
   }
 
   function set(change) { Object.assign(target, change); settle(); remember(); wake() }
-  function moveTo(s) { touring = false; x = s; wake() }
-  function rest() { if (touring) moveTo(x) }                     // the stop button also ends the ride along the engine
+  function moveTo(s) { touring = fresh = false; x = s; wake() }
+  function rest() { touring = false }                             // the stop button also ends the ride along the engine
   const toggle = () => set({ second: target.second ? 0 : 1 })
 
   for (const id of ['engine', 'chart']) {
@@ -255,8 +256,8 @@ MODES.learn = (() => {
   $('second').addEventListener('change', toggle)
   $('controls').addEventListener('submit', e => e.preventDefault())
   $('controls').addEventListener('reset', e => { e.preventDefault(); set({ ...START }) })
-  const MORE = { inlet: ['vanes'], compressor: ['blades', 'cold'], burner1: ['flame', 'swirl'], hp: ['blades', 'hpblade'], burner2: ['flame', 'time'], lp: ['blades', 'last'], exhaust: ['oil', 'journal'] }
-  $('more').addEventListener('click', () => Topics.go(...MORE[$('more').value]))
+  const MORE = { inlet: 'vanes', compressor: 'shapes', burner1: 'swirl', hp: 'hpblade', burner2: 'time', lp: 'last', exhaust: 'journal' }
+  $('more').addEventListener('click', () => Topics.go(MORE[$('more').value]))
 
   return { WORDS, touch: moveTo, rest, spots: () => [{ id: 'burner2', label: '', press: toggle }], read, write, build, settle, tick }
 })()

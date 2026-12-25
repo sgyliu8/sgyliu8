@@ -32,15 +32,15 @@ const Stage = (() => {
       }
     }
   }
-  // Where the name of each part hangs, how far out its casing reaches there, where the gas leaves the part, and its close-up.
-  const TAGS = {
-    inlet: [.025, 1.86, 0, { s: .1, zoom: .45, yaw: -52, pitch: 12 }], compressor: [.23, 1.5, .412, { zoom: .44, y: .1, yaw: -24, pitch: 14 }],
-    burner1: [.48, 1.95, .532, { zoom: .22, y: .98, yaw: -22, pitch: 8 }], hp: [.572, 1.8, .59, { zoom: .22, y: .7, yaw: -30, pitch: 12 }],
-    burner2: [.66, 1.95, .708, { s: .645, zoom: .22, y: .98, yaw: -16, pitch: 8 }], lp: [.81, 1.72, .906, { zoom: .4, y: .1, yaw: 12, pitch: 12 }],
-    exhaust: [.95, 1.9, 1, { s: .87, zoom: .46, yaw: 48, pitch: 12 }]
+  // Where each part is, where the gas leaves it, and its close-up.
+  const PARTS = {
+    inlet: [.025, 0, { s: .1, zoom: .45, yaw: -52, pitch: 12 }], compressor: [.23, .412, { zoom: .44, y: .1, yaw: -24, pitch: 14 }],
+    burner1: [.48, .532, { zoom: .22, y: .98, yaw: -22, pitch: 8 }], hp: [.572, .59, { zoom: .22, y: .7, yaw: -30, pitch: 12 }],
+    burner2: [.66, .708, { s: .645, zoom: .22, y: .98, yaw: -16, pitch: 8 }], lp: [.81, .906, { zoom: .4, y: .1, yaw: 12, pitch: 12 }],
+    exhaust: [.95, 1, { s: .87, zoom: .46, yaw: 48, pitch: 12 }]
   }
-  const host = $('view'), box = $('tags'), layer = $('pins'), tip = $('tip'), lines = $('tag-lines')
-  let view = null, asked = false, flat = false, pose = 'cut', start = null, shown = '', seen = '', last = null, tags = {}, widths = {}, at = null, opened = [1, 1], pins = [], marked = null
+  const host = $('view'), layer = $('pins'), tip = $('tip')
+  let view = null, asked = false, flat = false, pose = 'cut', start = null, shown = '', seen = '', last = null, at = null, opened = [1, 1], pins = [], marked = null
   const say = () => WORDS[lang]
 
   const able = () => { try { return !!document.createElement('canvas').getContext('webgl2') } catch { return false } }
@@ -51,7 +51,7 @@ const Stage = (() => {
     host.dataset.state = 'loading'
     try {
       const { openView } = await import('./view.js')
-      view = await openView({ host: $('canvas'), model: 'engine.glb', casing, hub, still: still.matches, room: () => shown === 'run' ? [6, 6] : shown === 'find' ? [24, 22] : host.clientWidth < 460 ? [4, 4] : scene ? [14, 50] : host.clientWidth >= 720 ? [54, pose === 'apart' ? 10 : 46] : [4, 46], on: { pick, hover, move: hang, slow: tools, lost, back: load, home } })
+      view = await openView({ host: $('canvas'), model: 'engine.glb', casing, hub, still: still.matches, room: () => shown === 'run' ? [6, 6] : shown === 'find' ? [24, 22] : host.clientWidth < 460 ? [4, 4] : scene ? [14, 50] : [8, 46], on: { pick, hover, move: hang, slow: tools, lost, back: load, home } })
     } catch (e) { console.warn('3D view:', e); return fail() }
     if (last) paint(...last)
     settle(); seen = shown
@@ -60,7 +60,7 @@ const Stage = (() => {
     view.settle(); view.show(!!shown); translate(); host.dataset.state = 'live'
   }
   function lost() { host.dataset.state = 'loading'; delete host.dataset.busy; view = null; asked = false; ready = {} }   // the browser took the graphics away, and will say when they are back
-  function visit(id) { const [s, , exit, close] = TAGS[id]; view.look(close.s ?? s, close); MODES.learn.touch(exit) }
+  function visit(id) { const [s, exit, close] = PARTS[id]; view.look(close.s ?? s, close); MODES.learn.touch(exit) }
   function fail() { host.dataset.state = 'none'; flat = true; $('engine').toggleAttribute('hidden', false); host.hidden = true; view?.show(false); view = null; page.lead() }
 
   // The same engine serves every mode: to look around in, as a small running engine above the levers, and to carry the gauges.
@@ -111,26 +111,12 @@ const Stage = (() => {
   const KINDS = { run: { vanes: /vane|lever/, burner1: /burner|liner|lance/, burner2: /burner|liner|lance|mixer/ }, find: { compressor: /blade|^vane/, hp: /blade|vane|disc/, lp: /blade|vane/ } }
   function mark() { const kind = KINDS[shown]?.[marked]; view?.mark(kind ? SPANS[marked] : null, kind) }
 
-  // ---- names and numbered gauges ----
+  // ---- numbered gauges, and what is under the pointer ----
   function hang() {
     if (!view || !shown) return
     layer.hidden = !pins.length || shown === 'learn' && view.away()
     for (const p of pins) { const [x, y] = view.screen(p.s, -p.side * p.r); p.button.style.transform = `translate(${x.toFixed(1)}px, ${(y + p.side * 14).toFixed(1)}px) translate(-50%, -50%)` }
-    const show = shown === 'learn' && !scene && host.clientWidth >= 720 && !view.away()
-    box.hidden = !show; lines.style.display = show ? '' : 'none'
-    if (!show) return
-    // The names stand in one row, each as close to its part as the others allow. Its line goes straight up from the part and
-    // then across, in a band where all lines keep their order, so they never meet.
-    const names = Object.entries(TAGS).map(([id, [s, r]]) => { const [x, y] = view.screen(s, r + (pose === 'apart' ? view.lift : 0)); return { id, x, y, half: (widths[id] ||= tags[id].offsetWidth) / 2 } })
-    const groups = []
-    let used = 0
-    for (const n of names) {                                       // names that would touch share a group, centred on their parts
-      n.from = used + n.half; used += 2 * n.half; groups.push({ sum: n.x - n.from, of: [n] })
-      for (let a; (a = groups.at(-2)) && a.sum / a.of.length > groups.at(-1).sum / groups.at(-1).of.length;) { const b = groups.pop(); a.sum += b.sum; a.of.push(...b.of) }
-    }
-    for (const g of groups) for (const n of g.of) n.to = n.from + Math.min(Math.max(g.sum / g.of.length, -8), host.clientWidth - used + 8)
-    for (const { id, to } of names) tags[id].style.transform = `translate(${to.toFixed(1)}px, 0) translate(-50%, 0)`
-    lines.firstElementChild.setAttribute('d', names.map(({ x, y, to }) => `M${x.toFixed(1)} ${y.toFixed(1)}V44L${to.toFixed(1)} 28`).join(''))
+    $('tool-home').hidden = !view.away()
   }
   const COUNTED = ['blade', 'vane', 'inlet vane', 'variable vane', 'burner', 'lance', 'bearing pad', 'thrust pad']
   function name(found) {
@@ -165,12 +151,6 @@ const Stage = (() => {
     for (const b of $('poses').children) { b.textContent = w[b.value]; b.setAttribute('aria-pressed', b.value === pose) }
     for (const id of ['out', 'in', 'home', 'full']) { $('tool-' + id).setAttribute('aria-label', w[id]); $('tool-' + id).title = w[id] }
     if (view) view.canvas.setAttribute('aria-label', w.canvas), view.canvas.setAttribute('role', 'application')
-    widths = {}
-    box.replaceChildren(...Object.keys(TAGS).map(id => {
-      const b = tags[id] = document.createElement('button'); b.type = 'button'; b.textContent = TEXT[lang].parts[id]
-      b.addEventListener('click', () => { visit(id); view.canvas.focus({ preventScroll: true }) })
-      return b
-    }))
     tip.hidden = true; tools(); hang()
   }
   for (const b of $('poses').children) b.addEventListener('click', () => setPose(b.value))
@@ -187,7 +167,7 @@ const Stage = (() => {
     read(query) {
       const p = query.get('view'), part = query.get('part')
       if (['closed', 'apart'].includes(p)) pose = p
-      if (Object.hasOwn(TAGS, part)) start = part
+      if (Object.hasOwn(PARTS, part)) start = part
     },
     write(query) { if (pose !== 'cut') query.set('view', pose) },
     show(next) {

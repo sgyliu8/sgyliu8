@@ -4,8 +4,7 @@ MODES.run = (() => {
   const WORDS = {
     en: {
       name: 'Run it',
-      lead: 'Three levers, one day in 90 seconds. Keep the power inside the grey band and the exhaust under its limit.',
-      who: 'Who works the levers', me: 'By hand', hint: 'Hints', auto: 'Auto',
+      who: 'Who works the levers', me: 'By hand', hint: 'With hints', auto: 'Automatic',
       start: 'Start', pause: 'Pause', on: 'Go on', again: 'Another day', restart: 'Restart', space: 'Space', pull: 'Drag up or down', places: 'Where the engine runs',
       vanes: 'Inlet vanes', first: 'First burner', second: 'Second burner', off: 'off',
       power: 'Power', exhaust: 'Exhaust', followed: 'Time on target', eff: 'Efficiency', split: 'HP turbine share',
@@ -13,12 +12,11 @@ MODES.run = (() => {
       day: 'Power through the day against what the grid needs', demand: 'Grid demand', full: n => `Full load ${n} MW`, hour: h => `${h}:00`,
       place: { standard: ['Standard day', '15 °C'], cold: ['Cold snap', '−20 °C'], desert: ['Desert', '40 °C'], lapaz: ['La Paz', '3650 m'] },
       fact: {
-        standard: mw => `Standard day at sea level: the engine makes ${mw} MW at full load.`,
+        standard: () => 'Three levers, one day in 90 seconds. Keep the power inside the grey band.',
         cold: (mw, d) => `Cold air is dense. The same engine makes ${mw} MW, ${d}% more than on a standard day.`,
         desert: (mw, d) => `Hot air is thin, and the exhaust reaches its limit first. The same engine makes ${mw} MW, ${d}% less.`,
         lapaz: (mw, d) => `At 3650 m the air pressure is 30% lower. The same engine makes ${mw} MW, ${d}% less.`
       },
-      tryit: 'Try the levers first if you like.',
       tipMe: 'Closing the vanes makes the exhaust hotter. Turn the second burner down with them.',
       tipHint: 'Keep every knob inside its blue ring. The ring that is furthest off comes first.',
       tipAuto: 'Vanes first, while the second burner holds the exhaust at its limit. Move a lever to take over.',
@@ -32,21 +30,19 @@ MODES.run = (() => {
     },
     zh: {
       name: '开机',
-      lead: '三根拉杆，90 秒过完一天。让功率留在灰色带子里，排气不要超过上限。',
       who: '谁来操作', me: '手动', hint: '带提示', auto: '自动',
-      start: '开始这一天', pause: '暂停', on: '继续', again: '再来一天', restart: '重来', space: '空格', pull: '上下拖动', places: '发动机在哪里运行',
+      start: '开始', pause: '暂停', on: '继续', again: '再来一天', restart: '重来', space: '空格', pull: '上下拖动', places: '发动机在哪里运行',
       vanes: '进气导叶', first: '第一燃烧室', second: '第二燃烧室', off: '熄火',
       power: '功率', exhaust: '排气温度', followed: '跟上需求', eff: '效率', split: '高压涡轮分担',
       onTrack: '跟上了', short: n => `还差 ${n} MW`, extra: n => `多了 ${n} MW`, limit: n => `上限 ${n} °C`, hot: n => `超过上限 ${n} °C`, cut: '保护动作', design: n => `设计值 ${n}%`,
       day: '一天里的功率和电网需求', demand: '电网需求', full: n => `满负荷 ${n} MW`, hour: h => `${h} 时`,
       place: { standard: ['标准日', '15 °C'], cold: ['寒潮', '−20 °C'], desert: ['沙漠', '40 °C'], lapaz: ['拉巴斯', '3650 米'] },
       fact: {
-        standard: mw => `海平面的标准日，满负荷发 ${mw} MW。`,
+        standard: () => '三根拉杆，90 秒过完一天。让功率留在灰色带子里。',
         cold: (mw, d) => `冷空气更密。同一台机器能发 ${mw} MW，比标准日多 ${d}%。`,
         desert: (mw, d) => `热空气稀薄，排气温度又先到上限。同一台机器只能发 ${mw} MW，少了 ${d}%。`,
         lapaz: (mw, d) => `海拔 3650 米，气压低三成。同一台机器只能发 ${mw} MW，少了 ${d}%。`
       },
-      tryit: '可以先随便试试拉杆。',
       tipMe: '关小导叶，排气会变热。要同时把第二燃烧室调低。',
       tipHint: '让每个圆钮都留在蓝圈里。先追离得最远的那个圈。',
       tipAuto: '先关小导叶，同时用第二燃烧室把排气压在上限。拖动拉杆就由你接管。',
@@ -73,7 +69,7 @@ MODES.run = (() => {
   const write = query => { if (place !== 'standard') query.set('place', place) }
 
   function reset(where) {
-    place = where; day = Plant.day(place); trace = []; stage = 'ready'; helped = who; news = place === 'standard' ? ['fact', 'tryit'] : ['fact']; said = []; look = null
+    place = where; day = Plant.day(place); trace = []; stage = 'ready'; helped = who; news = ['fact']; said = []; look = null
   }
   function begin() {
     reset(place); stage = 'playing'; news = [TIP[who]]; Stage.view?.home()
@@ -225,14 +221,9 @@ MODES.run = (() => {
 
   function settle() {
     const words = say(), full = Math.round(Plant.full(place)), base = Plant.full('standard')
-    for (const b of $('places').children) {
-      const [name, sub] = words.place[b.value]
-      b.replaceChildren(name, Object.assign(document.createElement('small'), { textContent: sub }))
-      b.setAttribute('aria-pressed', b.value === place)
-    }
-    $('places').setAttribute('aria-label', words.places)
-    for (const b of $('who').children) { b.textContent = words[b.value]; b.setAttribute('aria-pressed', b.value === who) }
-    $('who').setAttribute('aria-label', words.who)
+    for (const o of $('places').options) o.textContent = words.place[o.value].join(', ')
+    for (const o of $('who').options) o.textContent = words[o.value]
+    for (const [id, value, name] of [['places', place, words.places], ['who', who, words.who]]) { $(id).value = value; $(id).setAttribute('aria-label', name) }
     const moving = stage === 'playing' || stage === 'paused'
     $('start').replaceChildren(words[{ ready: 'start', playing: 'pause', paused: 'on', done: 'again' }[stage]])
     if (moving) $('start').append(Object.assign(document.createElement('kbd'), { textContent: words.space }))
@@ -285,11 +276,10 @@ MODES.run = (() => {
     for (const on of ['focus', 'pointerenter']) lever(k).addEventListener(on, () => pointAt(PART[k]))
     for (const off of ['blur', 'pointerleave']) lever(k).addEventListener(off, () => { const here = LEVERS.find(l => lever(l) === document.activeElement); pointAt(here ? PART[here] : null) })
   }
-  const button = value => Object.assign(document.createElement('button'), { type: 'button', value })
-  $('places').append(...Object.keys(Plant.DATA.places).map(button))
-  $('who').append(...HELP.map(button))
-  $('places').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { reset(b.value); buildDay(); settle(); remember(); wake() } })
-  $('who').addEventListener('click', e => { const b = e.target.closest('button'); if (b) operate(b.value) })
+  $('places').append(...Object.keys(Plant.DATA.places).map(id => new Option('', id)))
+  $('who').append(...HELP.map(id => new Option('', id)))
+  $('places').addEventListener('change', e => { reset(e.target.value); buildDay(); settle(); remember(); wake() })
+  $('who').addEventListener('change', e => operate(e.target.value))
   $('start').addEventListener('click', main)
   $('restart').addEventListener('click', begin)
   $('levers').addEventListener('submit', e => e.preventDefault())

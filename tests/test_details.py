@@ -212,6 +212,21 @@ class Topics(unittest.TestCase):
             self.assertGreater(len(reached), 2, view)
             self.assertEqual(set(reached), set(said) - {"safe"}, f"{view}, {lang}")
 
+    def test_every_view_has_a_place_words_and_a_drawing(self):
+        script = f"""
+        const read = f => require('fs').readFileSync({json.dumps(str(DOCS))} + '/' + f, 'utf8'), W = new Function(read('words.js') + ';return TOPIC_WORDS')(), code = read('topics.js')
+        const PLACES = new Function('return ' + code.match(/PLACES = (\\{{.*\\}})/)[1])(), OLD = new Function('return ' + code.match(/OLD = (\\{{.*?\\}})/)[1])()
+        const drawn = read('figures.js').match(/FOOT,\\n([^\\]]*?)pulls/)[1].match(/\\w+(?=[,:])/g)
+        console.log(JSON.stringify([PLACES, OLD, Object.fromEntries(Object.entries(W).map(([l, w]) => [l, [Object.keys(w), Object.keys(w.places)]])), drawn]))"""
+        places, old, words, drawn = json.loads(subprocess.check_output(["node", "-e", script.replace("\\\\", "\\")], text=True))
+        views = [v for row in places.values() for v in row]
+        self.assertEqual(len(views), len(set(views)))
+        self.assertLessEqual(set(old.values()), set(views))
+        for lang, (known, named) in words.items():
+            self.assertEqual(named, list(places), lang)
+            self.assertLessEqual(set(views), set(known), lang)
+        self.assertLessEqual(set(views) - {"flow", "cycle"}, set(drawn))
+
     def test_more_swirl_brings_the_flame_closer(self):
         weak, strong, over = json.loads(subprocess.check_output(["node", "-e", f"const D = require({json.dumps(str(DOCS / 'details.js'))}); console.log(JSON.stringify(Object.values(D.SWIRL)))"], text=True))
         self.assertGreater(weak["tip"], .2)
