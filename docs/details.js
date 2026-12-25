@@ -2,7 +2,7 @@
    Textbook formulas for a generic engine. Sources and limits: docs/design.md. */
 (function (root) {
   'use strict'
-  const RAD = Math.PI / 180, K = 273.15
+  const Engine = root.Engine || require('./engine.js'), RAD = Math.PI / 180, K = 273.15
   const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
   const tan = d => Math.tan(d * RAD), atan = v => Math.atan(v) / RAD
 
@@ -40,11 +40,11 @@
     return { C: t1 + rise - K, bar: 1.013 * ((t1 + rise) / t1) ** (1 / COMPRESS), work: CP * rise }
   }
   const PLACES = {                                           // where the air must get in: the gas pressure there, and the slot that is just strong enough
-    hpvane: { bar: 30.39 * .97, stage: 12 }, lpvane: { bar: 15.2, stage: 9 }, wheels: { bar: 4.8, stage: 6 }
+    hpvane: { bar: 30.39 * .97, stage: 12 }, lpvane: { bar: 15.2, stage: 9 }, wheels: { bar: 5, stage: 6 }
   }
   function feed(place, stage) {
     const air = bleed(stage), { bar, stage: best } = PLACES[place]
-    return { ...air, gas: bar, best, extra: Math.max(air.work - bleed(best).work, 0), verdict: air.bar < bar * (place === 'hpvane' ? 1 : 1.05) ? 'back' : stage > best ? 'waste' : stage < best ? 'between' : 'right' }
+    return { ...air, gas: bar, best, extra: Math.max(air.work - bleed(best).work, 0), verdict: air.bar < bar ? 'back' : ![6, 9, 12].includes(stage) ? 'between' : stage > best ? 'waste' : 'right' }
   }
   // Metal temperature of a cooled aerofoil. share: air for this row, 1 = as designed. All in °C.
   const PARTS = { hpvane: { gas: 1250, air: 575, need: .043, film: .4 }, hpblade: { gas: 1170, air: 545, need: .029, film: .4 } }
@@ -53,6 +53,85 @@
     return cooled(gas, air, need * share, film * Math.min(1, share))
   }
   const cooled = (gas, air, w, film, coat = .15) => air + (gas - air) * (1 - film) / (1 + w * (1 + coat) * .7 / .045 - film * .7)
+
+  // What the cooling air costs the whole engine, against the same engine without any. share: part of the inlet air. lost: blown out instead of led back into the turbine.
+  const FULL = Engine.COOLING.reduce((all, [, share]) => all + share, 0), BARE = Engine.cooled([])
+  function cost(share, lost = false) {
+    const r = Engine.cooled(Engine.COOLING.map(([stage, part, place]) => [stage, part * share / FULL, lost ? 'out' : place]))
+    return { share, lost, power: r.work / BARE.work, points: 100 * (r.efficiency - BARE.efficiency), efficiency: r.efficiency, exhaust: r.exhaust, back: share && !lost ? 1 : 0 }
+  }
+  // One per cent of the air more for one place, taken behind a stage: power in per cent, efficiency in points. In an engine that is cooled already.
+  const ROW = { hpvane: 'hp vane', lpvane: 'lp vane 1', wheels: 'lp vane 3' }, AIR = Engine.cooled()
+  function each(place, stage) {
+    const r = Engine.cooled([...Engine.COOLING, [stage, .01, ROW[place] || 'out']])
+    return { power: 100 * (r.work / AIR.work - 1), points: 100 * (r.efficiency - AIR.efficiency) }
+  }
+
+  // ---- the flow of one burner, calculated for three strengths of swirl (scripts/flame) ----
+  // tip: where the flame crosses the middle, in m behind the mouth. back: the fastest flow back near the middle, in m/s. twist: how much the drawn air turns.
+  const SWIRL = { weak: { tip: .45, back: 0, twist: .35 }, strong: { tip: 0, back: 20, twist: 1 }, over: { tip: -.09, back: 20, twist: 1.3 } }
+
+  // ---- the first flame: lean to rich ----
+  // Air at 575 °C and 29.5 bar, methane or hydrogen: flame in °C, NOx in ppm (dry, 15 % oxygen) after 3 ms of flame and 15 ms of chamber. Calculated with GRI-Mech 3.0 by scripts/flame/mixture.py.
+  const MIX = {
+    methane: [[.25, .3, .34, .38, .42, .46, .5, .55, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6], [1162, 1267, 1348, 1426, 1503, 1577, 1650, 1737, 1821, 1981, 2125, 2249, 2330, 2329, 2268, 2194, 2119, 2045, 1974], [.1, .28, .63, 1.6, 4.7, 14, 39, 130, 400, 1900, 3000, 2500, 1500, 550, 180, 65, 25, 11, 6.2]],
+    hydrogen: [[.2, .25, .3, .34, .38, .42, .46, .5, .55, .6, .7, .8, .9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6], [1151, 1277, 1397, 1488, 1577, 1661, 1743, 1821, 1914, 2003, 2167, 2313, 2436, 2519, 2537, 2517, 2483, 2447, 2409, 2372], [.23, .68, 2, 6.2, 21, 71, 220, 610, 1700, 3500, 5100, 4600, 3500, 2100, 1000, 520, 300, 180, 110, 75]]
+  }
+  // A smooth curve through the points of a table that never swings beyond them.
+  function smooth(xs, ys, x) {
+    const n = xs.length - 1, d = i => (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]), at = i => i === 0 ? d(0) : i === n ? d(n - 1) : d(i - 1) * d(i) <= 0 ? 0 : 2 / (1 / d(i - 1) + 1 / d(i))
+    let i = 0; while (i < n - 1 && x > xs[i + 1]) i++
+    const h = xs[i + 1] - xs[i], u = clamp((x - xs[i]) / h, 0, 1), v = 1 - u
+    return (1 + 2 * u) * v * v * ys[i] + u * v * v * h * at(i) + u * u * (3 - 2 * u) * ys[i + 1] - u * u * v * h * at(i + 1)
+  }
+  // Fuel is 1 when it could use up all the air. out: below this the flame goes out; home: above this it moves up into the burner; much: from here on too much NOx.
+  const LIMITS = { methane: { out: .39, much: .47 }, hydrogen: { out: .20, home: .33 } }
+  function mix(fuel, hydrogen = false) {
+    const kind = hydrogen ? 'hydrogen' : 'methane', [x, T, N] = MIX[kind], { out, home, much } = LIMITS[kind], C = smooth(x, T, fuel), nox = Math.exp(smooth(x, N.map(Math.log), fuel))
+    return { fuel, hydrogen, C, nox, out, home, much, state: fuel < out ? 'out' : fuel > 1.05 ? 'rich' : home && fuel > home ? 'home' : much && fuel > much ? 'much' : 'clean' }
+  }
+
+  // ---- a flame that hums ----
+  // One wave in the chamber and a flame that answers the air a little later: s2 + 2 a s + w2 = 2 b w exp(-s t). The real part of s is the growth, the other one the tone.
+  const HUM = { f: 150, drive: 70.034, loss: 30, damper: 50 }
+  function wave(ms, loss, drive) {
+    const w = 2 * Math.PI * HUM.f, t = ms / 1000; let a = -loss, b = w
+    for (let i = 0; i < 40; i++) {
+      const k = 2 * drive * w * Math.exp(-a * t), c = k * Math.cos(b * t), d = k * Math.sin(b * t)
+      const x = a * a - b * b + 2 * loss * a + w * w - c, y = 2 * a * b + 2 * loss * b + d, p = 2 * a + 2 * loss + t * c, q = 2 * b - t * d, n = p * p + q * q
+      a -= (x * p + y * q) / n; b -= (y * p - x * q) / n
+    }
+    return { growth: a, tone: b / 2 / Math.PI }
+  }
+  function hum(ms, damper = false) {                         // size: how loud it gets before the flame can no longer follow, 1 = the flame does not answer at all
+    const loss = HUM.loss + (damper ? HUM.damper : 0), start = wave(ms, loss, HUM.drive); let size = 0
+    if (start.growth > 0) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (wave(ms, loss, HUM.drive * (1 - m * m)).growth > 0) lo = m; else hi = m } size = lo }
+    // The heat follows the flow, and the flow follows the pressure a quarter of a beat later. late: how much of a beat the heat comes after the pressure.
+    const late = (ms * start.tone / 1000 + .25) % 1
+    return { ms, damper, ...start, size, late, push: Math.cos(2 * Math.PI * late), state: size ? 'hums' : damper ? 'damped' : 'quiet' }
+  }
+
+  // ---- the gap over the first turbine blade ----
+  // Minutes after the start and mm, after a design example published for large machines on land. The ring follows its temperature there; the blade is what the gap leaves.
+  // hot: started again soon after a stop, when the ring has cooled and the heart of the disc has not. Only the course is known for that, not the millimetres.
+  const TALL = 110                                           // mm, a usual height for a first blade; a gap larger by 1 % of it costs the stage up to 2 % of its work
+  const GAPS = {
+    cold: { min: [0, 1.2, 2.2, 3.7, 5.4, 7, 8.5, 12, 13.6, 15.3, 17.6, 19.7, 24, 30, 60], gap: [4.4, 4, 3, 2, 1.45, 1.1, 1, 1, 1.15, 1.35, 1.65, 1.8, 1.95, 2, 1.95], at: [0, 10, 20, 30, 38, 60], ring: [0, 1.05, 3.65, 6.1, 7.1, 7.4] },
+    hot: { min: [0, 1.5, 3, 5, 7, 8.5, 10, 13, 17, 22, 30, 60], gap: [2.8, 2.4, 1.7, .9, .4, .3, .35, .6, 1.1, 1.5, 1.8, 1.95], at: [0, 10, 20, 30, 60], ring: [4.4, 4.7, 6, 6.9, 7.4] }
+  }
+  function tip(min, hot = false) {
+    const g = GAPS[hot ? 'hot' : 'cold'], gap = smooth(g.min, g.gap, min), ring = smooth(g.at, g.ring, min)
+    return { min, hot, gap, ring, blade: 4.4 + ring - gap, loss: 200 * gap / TALL, state: hot && min < 22 ? 'again' : gap < 1.5 ? 'close' : min < 8 ? 'cold' : 'steady' }
+  }
+
+  // ---- a compressor row and a turbine row when the flow comes in at the wrong angle ----
+  // Loss as a multiple of the best value of the same row, from wind-tunnel tests: a compressor row (camber 25 degrees, 0.6 times the speed of sound) and a round-nosed turbine row.
+  const TESTED = { compressor: [[-12, -10, -7.1, -5.25, -2.3, 0, 4.25, 7.2, 9.75, 12, 15], [8.5, 6.4, 3.3, 1.04, 1.04, 1.02, 1, 1.11, 1.56, 4.8, 11]], turbine: [[-15, -10, -5, 0, 5, 10, 15], [1.17, 1.12, 1.16, 1, 1.06, 1.13, 1.22]] }
+  const loss = (row, off) => smooth(...TESTED[row], off)
+  function shapes(off) {
+    const compressor = loss('compressor', off), turbine = loss('turbine', off)
+    return { off, compressor, turbine, state: compressor > 2 ? 'stall' : compressor > 1.15 ? 'off' : 'right' }
+  }
 
   // Sections of two blades from foot (0) to tip (1): how it is set, where its nose and tail point, how thick and how long it is. Degrees from the axis; the turning is in minus out.
   const SECTIONS = {
@@ -66,27 +145,28 @@
   }
 
   // ---- oil ----
-  const nu = T => 10 ** (10 ** (9.5308 - 3.7466 * Math.log10(T + K))) - .7             // ISO VG 32, cSt
-  const rho = T => 865 * (1 - .00074 * (T - 15)), mu = T => nu(T) * 1e-6 * rho(T)
-  const D = .45, WIDTH = .7 * D, GAP = .0015 * D / 2, LOAD = 400e3
-  function film(rpm) {                                       // a journal bearing 450 mm across that carries 40 tonnes
-    const n = Math.max(rpm, 1) / 60, inside = 50, warm = 20 * (rpm / 3000) ** 1.5, T = inside + warm, u = Math.PI * D * n
-    const S = mu(T) * n * D * WIDTH / LOAD * (D / 2 / GAP) ** 2, x = Math.log(S), low = Math.log(.0085)
-    const open = x < low ? Math.exp(-.0339 * low * low + .4448 * low - .1285) * (S / .0085) ** (-.0678 * low + .4448) : Math.min(Math.exp(-.0339 * x * x + .4448 * x - .1285), 1)
-    const off = 1 - open, still = 2 * Math.PI * mu(T) * u * u * (D / 2) * WIDTH / GAP, re = rho(T) * u * GAP / mu(T)
-    const watt = still * (1 + (.56 * .7 + 1.93) * off ** 4) * (1 + .0012 * re ** .94)
-    return { rpm, thin: GAP * open * 1e6, off, warm, hot: T, kW: watt / 1000, litres: 60 * watt / 1.70e6 / Math.max(warm, .5) * 1000 }
+  // A bearing 450 mm across and 315 mm wide with five tilting pads that carries 40 tonnes. Results of scripts/bearing/pads.py over the speed (rpm):
+  // thinnest film (µm), gap where the oil enters a loaded pad (µm), heat (kW), oil leaving the housing and hottest spot of the metal (°C; the solver was 6 to 14 K
+  // below the thermometers of a published test, so 10 K are added), how far the shaft hangs below the middle (µm).
+  const PADS = {
+    rpm: [0, 350, 500, 700, 1000, 1500, 2000, 2500, 3000], thin: [0, 3.6, 6.1, 10.4, 15.3, 22.1, 27.4, 33.3, 37.9], open: [160, 185, 200, 213, 227, 243, 262, 289, 316],
+    kW: [0, 4, 7, 11, 20, 38, 64, 97, 140], hot: [50, 50.5, 50.8, 51.3, 52.3, 54.5, 57.6, 61.5, 66.5], metal: [50, 98.6, 98.6, 97.3, 97.5, 98.2, 99.6, 100.8, 105], low: [410, 397, 389, 379, 369, 357, 347, 334, 321]
   }
-  const THIN = 20                                            // µm: below this, oil under high pressure lifts the shaft
+  const HILL = [0, .06, .13, .21, .30, .40, .50, .61, .72, .83, .93, .99, .98, .85, .61, .30, 0]      // oil pressure along a loaded pad at full speed, 1 = the peak
+  function film(rpm) {
+    const at = key => smooth(PADS.rpm, PADS[key], rpm), hot = at('hot')
+    return { rpm, thin: at('thin'), open: at('open'), low: at('low'), kW: at('kW'), hot, metal: at('metal'), warm: hot - 50, litres: 310 }
+  }
+  const THIN = 9                                             // µm: below this, oil under high pressure lifts the shaft
   // Thrust pads: the film gets thinner with the load, as the root. Both sides share a fixed play.
-  const PLAY = 400, side = load => 35 / Math.sqrt(Math.max(load, .01))
+  const PLAY = 500, side = load => 35 / Math.sqrt(Math.max(load, .01))
   function thrust(load) {                                    // load: 1 = full power, below 0 the other way. Film on both sides, µm.
     let lo = 5, hi = PLAY - 5
     for (let i = 0; i < 40; i++) { const h = (lo + hi) / 2; if ((35 / h) ** 2 - (35 / (PLAY - h)) ** 2 > load) lo = h; else hi = h }
     return { near: lo, far: PLAY - lo }
   }
 
-  const api = { ROWS, vaneFlow, vaneAngle, triangle, vaneRatio, delay, ignition, SPEED, bleed, feed, PLACES, metal, cooled, PARTS, section, film, THIN, thrust, side, nu }
+  const api = { cost, each, FULL, mix, MIX, LIMITS, hum, wave, HUM, tip, shapes, loss, smooth, SWIRL, ROWS, vaneFlow, vaneAngle, triangle, vaneRatio, delay, ignition, SPEED, bleed, feed, PLACES, metal, cooled, PARTS, section, film, THIN, HILL, thrust, side }
   if (typeof module !== 'undefined') module.exports = api
   else root.Details = api
 })(this)

@@ -45,22 +45,84 @@ const Figures = (() => {
     text(svg, xv, 12, w[0], 'middle'); text(svg, W - 4, 12, w[1], 'end'); arrow(svg, [W - 8, H * .40], [W - 8, H * .62], 'var(--soft)', 1.6, 7)
   }
 
-  function swirl(svg, W, H, r, w) {
-    const y = H * .5, mouth = W * .36, tip = W * .07, wide = H * .20, room = H * .43, b = r.back, end = W - 6
-    line(svg, P([tip, y - 9], [mouth, y - wide], [mouth, y - room], [end, y - room]), 'var(--ink)', 2.5); line(svg, P([tip, y + 9], [mouth, y + wide], [mouth, y + room], [end, y + room]), 'var(--ink)', 2.5)
-    const cx = mouth + W * (.05 + .10 * b), rx = W * .115 * b, ry = H * .13 * b
-    for (const side of [-1, 1]) for (const f of [.35, .7]) {
-      const out = side * (wide * f + b * H * (.09 + .10 * f))
-      line(svg, `M${tip + 6} ${y + side * 7 * f}L${mouth} ${y + side * wide * f}C${mouth + W * .10} ${y + out * .95} ${mouth + W * .16} ${y + out * 1.25} ${end - 6} ${y + side * room * (.28 + .5 * f)}`, 'var(--soft)', 1.6, { 'stroke-dasharray': '9 6' })
-    }
-    const front = b > .1 ? mouth + 4 : mouth + W * .40, tall = b > .1 ? ry + 9 : H * .10, deep = b > .1 ? W * .30 : W * .16
-    add(svg, 'path', { d: `M${front} ${y}C${front + 4} ${y - tall * 1.35} ${front + deep * .6} ${y - tall * 1.5} ${front + deep} ${y}C${front + deep * .6} ${y + tall * 1.5} ${front + 4} ${y + tall * 1.35} ${front} ${y}Z`, fill: 'var(--h3)', opacity: b > .1 ? .45 : .22 })
-    if (b > .1) {
-      for (const side of [-1, 1]) line(svg, `M${cx + rx} ${y + side * 3}C${cx + rx} ${y + side * ry * 1.4} ${cx - rx} ${y + side * ry * 1.4} ${cx - rx} ${y + side * 3}`, 'var(--hot)', 1.8)
-      arrow(svg, [cx + rx * .8, y], [cx - rx * .75, y], 'var(--hot)', 2.4, 8)
-      text(svg, end - 6, y + room - 9, w[1], 'end', 'back')
-    } else text(svg, front + deep / 2, y - tall * 1.5 - 4, w[2], 'middle', '')
-    text(svg, tip - 4, y - wide - 10, w[0])
+  function swirl(svg, W, H, r, w, { phase }) {
+    if (!Field.ready) return
+    const s = (W - 4) / (Field.TO - Field.FROM), y = Field.WALL * s + 6, X = x => 2 + (x - Field.FROM) * s, at = ([x, v]) => [X(x), y - v * s], cone = [Field.FROM, -.0001], room = [0, .6, Field.TO]
+    add(svg, 'image', { href: (Field.picture(r.name).url ||= Field.picture(r.name).toDataURL()), x: 2, y: 6, width: W - 4, height: 2 * Field.WALL * s, preserveAspectRatio: 'none' })
+    for (const p of Field.tracks(r.name)) line(svg, P(...p.filter((_, i) => i % 2 === 0).map(at)), '#fff', 1.5, { 'stroke-dasharray': '10 15', 'stroke-dashoffset': -(still.matches ? 0 : phase * 26 % 25), opacity: .85 })
+    for (const side of [1, -1]) line(svg, P(...[...cone, ...room].map(x => at([x, side * Field.edge(x)]))), 'var(--ink)', 2.5)
+    // the scale of the temperature
+    const foot = H - 6; for (let i = 0; i < 40; i++) add(svg, 'rect', { x: W - 172 + i * 2.6, y: foot - 9, width: 3, height: 9, fill: `rgb(${rgb(575 + i / 39 * 945).map(Math.round)})` })
+    text(svg, W - 178, foot, '575', 'end'); text(svg, W - 62, foot, '1520 °C'); text(svg, 2, foot, w[0])
+  }
+
+  // Flame temperature against the fuel in the air; the ground shows where the flame holds and where it does not.
+  function mix(svg, W, H, r, w) {
+    const { X, Y } = frame(svg, W, H, [20, 160], [900, 2700], [20, 60, 100, 160], [1000, 1500, 2000, 2500], '°C'), m = v => Details.mix(v / 100, r.hydrogen), low = 100 * r.out, high = 100 * (r.home || r.much)
+    const zone = (a, b, fill, opacity) => add(svg, 'rect', { x: X(a), width: Math.max(X(b) - X(a), 0), y: TOP, height: H - FOOT - TOP, fill, opacity })
+    zone(20, Math.max(low, 20), 'var(--soft)', .28); zone(Math.max(low, 20), high, 'var(--good)', .30); zone(high, 105, 'var(--hot)', .13); zone(105, 160, 'var(--soft)', .16)
+    const nox = v => Math.max(Math.log10(m(v).nox), 0) / 4                                 // no scale of its own: it rises a thousandfold
+    line(svg, curve(v => 900 + 1300 * nox(v), 20, 160, X, Y), 'var(--soft)', 1.8, { 'stroke-dasharray': '5 4' }); text(svg, X(134), Y(900 + 1300 * nox(134)) - 8, w[4])
+    line(svg, curve(v => m(v).C, 20, 160, X, Y), 'var(--ink)', 3); text(svg, W - RIGHT, Y(m(114).C) - 9, w[3], 'end', '')
+    if (low > 26) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), H - FOOT - 7, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 7, w[2], 'end')
+    dot(svg, X(100 * r.fuel), Y(r.C), r.state === 'out' ? 'var(--soft)' : colour(r.C))
+  }
+
+  // The four ways a flame gets into the burner: its front bulges upstream where the flow is weakest.
+  function back(svg, W, H, r, w, { phase }) {
+    const y = H * .5, wide = H * .25, room = H * .43, mouth = W * .56, end = W - 6, beat = still.matches ? .8 : phase * .32 % 1, safe = r.safe, neck = r.way === 'core' && safe ? .66 : 1, R = wide * neck
+    const creep = r.way === 'pulse' ? .5 - .5 * Math.cos(beat * 2 * Math.PI) : Math.min(beat * 1.5, 1), deep = safe ? .05 * Math.sin(phase * 5) : creep, far = W * .40
+    const bulge = { core: u => 1 - u ** 4, wall: u => Math.exp(-(((u - 1) / .20) ** 2)), vortex: u => Math.exp(-((u / .24) ** 2)), pulse: u => 1 - .3 * u * u }[r.way]
+    const front = Array.from({ length: 41 }, (_, i) => { const u = i / 20 - 1; return [mouth + 5 - far * deep * bulge(u), y + u * R] })
+    add(svg, 'path', { d: P(...front, [mouth + W * .10, y + room * .78], [end, y + room * .94], [end, y - room * .94], [mouth + W * .10, y - room * .78]) + 'Z', fill: 'var(--h3)', opacity: .5 })
+    line(svg, P(...front), 'var(--hot)', 3)
+    for (const s of [-1, 1]) line(svg, P([4, y + s * wide], [mouth - W * .16, y + s * wide], [mouth, y + s * R], [mouth, y + s * room], [end, y + s * room]), 'var(--ink)', 2.5)
+    // how fast the mixture moves, from wall to wall
+    const pace = r.way === 'pulse' && !safe ? .25 + .75 * (.5 + .5 * Math.cos(beat * 2 * Math.PI)) : r.way === 'core' && !safe ? .42 : 1
+    for (const u of [-.86, -.45, 0, .45, .86]) { const v = pace * (1 - Math.abs(u) ** 5) * (r.way === 'vortex' && u === 0 ? safe ? 1.5 : .3 : 1); arrow(svg, [14, y + u * wide * .94], [14 + Math.max(W * .20 * v, 12), y + u * wide * .94], 'var(--soft)', 1.8, 7) }
+    if (r.way === 'vortex' && !safe) for (const s of [-1, 1]) { const x = mouth + 5 - far * deep * .7; line(svg, `M${x + 34} ${y + s * 3}C${x + 34} ${y + s * 24} ${x - 6} ${y + s * 24} ${x - 6} ${y + s * 3}`, 'var(--hot)', 1.6) }
+    if (safe && r.way === 'wall') for (const s of [-1, 1]) for (const x of [.36, .43]) arrow(svg, [W * x, y + s * (wide + 26)], [W * (x + .07), y + s * (wide - 4)], 'var(--good)', 2.6, 8)
+    if (safe && r.way === 'vortex') arrow(svg, [14, y], [mouth - W * .12, y], 'var(--good)', 3.4, 10)
+    if (safe && r.way === 'pulse') { line(svg, P([mouth + W * .19, y - room], [mouth + W * .19, y - room + 1]), 'var(--paper)', 7); add(svg, 'rect', { x: mouth + W * .13, y: y - room + 7, width: W * .12, height: H * .15, rx: 4, fill: 'var(--paper)', stroke: 'var(--good)', 'stroke-width': 2.6 }); line(svg, P([mouth + W * .19, y - room + 6], [mouth + W * .19, y - room]), 'var(--good)', 7) }
+    text(svg, 6, 13, w[0]); text(svg, end - 6, y + 5, w[1], 'end', '')
+  }
+
+  // Pressure and heat over two beats. Where both are up or both are down, the heat pushes the wave.
+  function hum(svg, W, H, r, w, { phase }) {
+    const left = 6, y = H * .47, tall = H * .34, run = still.matches ? 0 : phase * .45, X = u => left + (W - 2 * left) * u / 2, size = .34 + .66 * Math.min(r.size / .75, 1), wave = (u, late) => Math.sin(2 * Math.PI * (u - run - late))
+    const p = u => size * wave(u, 0), q = u => .8 * size * wave(u, r.late), n = 80
+    for (const sign of [1, -1]) add(svg, 'path', { d: P([left, y], ...Array.from({ length: n + 1 }, (_, i) => { const u = 2 * i / n, both = p(u) * q(u) * sign; return [X(u), y - (both > 0 ? 1.15 * sign * both / size * tall : 0)] }), [W - left, y]) + 'Z', fill: sign > 0 ? 'var(--hot)' : 'var(--soft)', opacity: sign > 0 ? .28 : .34 })
+    line(svg, P([left, y], [W - left, y]), 'var(--line)', 1)
+    line(svg, P(...Array.from({ length: n + 1 }, (_, i) => [X(2 * i / n), y - tall * p(2 * i / n)])), 'var(--ink)', 3); line(svg, P(...Array.from({ length: n + 1 }, (_, i) => [X(2 * i / n), y - tall * q(2 * i / n)])), 'var(--hot)', 2.4)
+    const foot = H - 8, key = (x, stroke, label) => { line(svg, P([x, foot - 5], [x + 18, foot - 5]), stroke, 3); text(svg, x + 24, foot, label, 'start', '') }
+    key(left, 'var(--ink)', w[0]); key(W * .30, 'var(--hot)', w[1]); text(svg, W - left, foot, r.push > 0 ? w[2] : w[3], 'end', r.push > 0 ? 'back' : 'soft')
+  }
+
+  // Power left against the share of the air that cools.
+  function cost(svg, W, H, r, w) {
+    const { X, Y } = frame(svg, W, H, [0, 25], [40, 104], [0, 5, 10, 15, 20, 25], [40, 60, 80, 100], '%'), power = lost => v => 100 * Details.cost(v / 100, lost).power
+    add(svg, 'rect', { x: X(14), width: X(23) - X(14), y: TOP, height: H - FOOT - TOP, fill: 'var(--soft)', opacity: .16 })
+    for (const lost of [true, false]) line(svg, curve(power(lost), 0, 25, X, Y, 10), lost === r.lost ? 'var(--ink)' : 'var(--soft)', lost === r.lost ? 3 : 1.8)
+    text(svg, X(6), Y(power(false)(6)) - 9, w[0], 'start', r.lost ? 'soft' : ''); text(svg, X(9), Y(power(true)(9)) + 17, w[1], 'end', r.lost ? '' : 'soft')
+    dot(svg, X(100 * r.share), Y(100 * r.power), 'var(--hot)')
+  }
+
+  // Loss of two rows as a multiple of their best value.
+  function shapes(svg, W, H, r, w) {
+    const { X, Y } = frame(svg, W, H, [-10, 14], [0, 6], [-10, 0, 10, 14], [1, 3, 5], '×'), f = row => v => Math.min(Details.loss(row, v), 6)
+    line(svg, curve(f('turbine'), -10, 14, X, Y), 'var(--hot)', 3); line(svg, curve(f('compressor'), -10, 12.55, X, Y), 'var(--h0)', 3)
+    text(svg, X(9.6), Y(3.6), w[0], 'end', ''); text(svg, X(5.5), Y(1) + 20, w[1], 'middle', '')
+    add(svg, 'circle', { cx: X(r.off), cy: Y(Math.min(r.compressor, 6)), r: 6, fill: 'var(--h0)', stroke: 'var(--paper)', 'stroke-width': 2 }); dot(svg, X(r.off), Y(r.turbine), 'var(--hot)')
+  }
+
+  // Where the ring and the tip of the blade stand while the engine warms up; the gap lies between them.
+  function tip(svg, W, H, r, w) {
+    const { X, Y } = frame(svg, W, H, [0, 60], [-.6, 13], [0, 20, 40, 60], [0, 5, 10], 'mm'), at = v => Details.tip(v, r.hot), ring = v => 4.4 + at(v).ring, blade = v => at(v).blade
+    const pts = Array.from({ length: 61 }, (_, i) => i)
+    add(svg, 'path', { d: P(...pts.map(v => [X(v), Y(ring(v))]), ...pts.reverse().map(v => [X(v), Y(blade(v))])) + 'Z', fill: 'var(--hot)', opacity: .24 })
+    line(svg, curve(ring, 0, 60, X, Y, 120), 'var(--soft)', 2.6); line(svg, curve(blade, 0, 60, X, Y, 120), 'var(--ink)', 3)
+    text(svg, X(34), Y(ring(34)) - 9, w[0], 'end'); text(svg, X(47), Y(blade(47)) + 19, w[1], 'start', '')
+    line(svg, P([X(r.min), Y(ring(r.min))], [X(r.min), Y(blade(r.min))]), 'var(--hot)', 3); dot(svg, X(r.min), Y(blade(r.min)), 'var(--hot)'); if (r.min < 40) text(svg, X(r.min) + 12, Y(blade(r.min)) + 18 - 34 * (r.gap > 3), w[2], 'start', '')
   }
 
   function time(svg, W, H, r, w) {
@@ -71,10 +133,10 @@ const Figures = (() => {
   }
 
   function cooling(svg, W, H, r, w, { id }) {
-    const { X, Y } = frame(svg, W, H, [4, 12], [0, 32], [4, 6, 8, 10, 12], [0, 10, 20, 30], 'bar'), bar = s => Details.bleed(s).bar
+    const { X, Y } = frame(svg, W, H, [3, 12], [0, 32], [3, 6, 9, 12], [0, 10, 20, 30], 'bar'), bar = s => Details.bleed(s).bar
     add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: Y(r.gas), height: Y(0) - Y(r.gas), fill: 'var(--hot)', opacity: .12 })
     line(svg, P([LEFT, Y(r.gas)], [W - RIGHT, Y(r.gas)]), 'var(--hot)', 2); text(svg, r.gas < 8 ? W - RIGHT - 4 : LEFT + 6, Y(r.gas) - 6, w[0] + ' ' + r.gas.toFixed(1), r.gas < 8 ? 'end' : 'start', '')
-    line(svg, curve(bar, 4, 12, X, Y), 'var(--ink)', 3)
+    line(svg, curve(bar, 3, 12, X, Y), 'var(--ink)', 3)
     for (const s of [6, 9, 12]) add(svg, 'circle', { cx: X(s), cy: Y(bar(s)), r: 4.5, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2 })
     dot(svg, X(r.stage), Y(r.bar), colour(r.C))
   }
@@ -98,25 +160,29 @@ const Figures = (() => {
     arrow(svg, b, a, 'var(--ink)', 2.6); text(svg, Math.max(b[0] - 5, 28), Math.min(b[1] + 4, H - 5), w[2], 'end', '')
   }
 
+  // Five pads that lean, the shaft low between the two lowest, and the oil pressure under it. Gaps 170 times too large.
   function journal(svg, W, H, r, w, { phase }) {
-    const hole = H * .375, shaft = hole / 1.75, c = [W * .42, H * .46], s = [c[0], c[1] + (hole - shaft) * (r.lift ? .86 : Math.min(r.off, .97))]
-    const ring = (r, d) => [c[0] - r * Math.sin(d * RAD), c[1] + r * Math.cos(d * RAD)], arc = (r, a, b) => Array.from({ length: 25 }, (_, i) => ring(r, a + (b - a) * i / 24))      // degrees from the bottom, the way the shaft turns
-    add(svg, 'circle', { cx: c[0], cy: c[1], r: hole, fill: OIL, opacity: .5 })
-    for (let k = 0; k < 5; k++) metal(svg, P(...arc(hole, 8 + 72 * k, 64 + 72 * k), ...arc(hole + 13, 64 + 72 * k, 8 + 72 * k)) + 'Z')                     // five pads; the shaft lies between the two lowest
+    const c = [W * .44, H * .44], R = H * .235, um = R / 1300, sag = r.lift ? 480 : r.low, s = [c[0], c[1] + sag * um], back = R + 640 * um + H * .085
+    const at = (from, r, d) => [from[0] - r * Math.sin(d * RAD), from[1] + r * Math.cos(d * RAD)], arc = (from, r, a, b, n = 24) => Array.from({ length: n + 1 }, (_, i) => at(from, typeof r === 'function' ? r(i / n) : r, a + (b - a) * i / n))      // degrees from the bottom, the way the shaft turns
+    add(svg, 'circle', { cx: c[0], cy: c[1], r: back + 1, fill: OIL, opacity: .22 })
+    for (let k = 0; k < 5; k++) {
+      const a = 2 + 72 * k, loaded = k === 0 || k === 4, face = loaded ? arc(s, u => R + um * (r.lift ? 30 : r.open * (1 - u) ** 1.6 + r.thin), a, a + 56) : arc(c, u => R + um * (640 - 160 * u), a, a + 56)
+      metal(svg, P(...face, ...arc(c, back, a + 56, a)) + 'Z', { fill: 'var(--core)' }); const p = at(c, back + 3, a + 34); add(svg, 'circle', { cx: p[0], cy: p[1], r: 4, fill: 'var(--ink)' })
+    }
     if (!r.lift) {
-      const hill = u => Math.sin(Math.PI * u ** 1.35) * H * .09
-      for (const a of [-64, 8]) add(svg, 'path', { d: P(...Array.from({ length: 25 }, (_, i) => ring(hole + 16 + hill(i / 24), a + 56 * i / 24)), ...arc(hole + 16, a + 56, a)) + 'Z', fill: OIL, opacity: .85 })
-      const at = ring(hole + 24 + H * .09, -44); text(svg, at[0], at[1] + 4, w[1], 'start', '')
-    } else { for (const d of [-36, 36]) arrow(svg, ring(hole + 34, d), ring(hole - 3, d), OIL, 2.6, 8); const at = ring(hole + 38, -42); text(svg, at[0], at[1] + 4, w[2], 'start', '') }
-    add(svg, 'circle', { cx: s[0], cy: s[1], r: shaft, fill: 'var(--drum)', stroke: 'var(--ink)', 'stroke-width': 1.5 })
+      const hill = u => { const x = u * (Details.HILL.length - 1), i = Math.min(Math.floor(x), Details.HILL.length - 2); return H * .13 * (Details.HILL[i] + (Details.HILL[i + 1] - Details.HILL[i]) * (x - i)) }
+      for (const a of [-70, 2]) add(svg, 'path', { d: P(...arc(c, u => back + 8 + hill(u), a, a + 56), ...arc(c, back + 8, a + 56, a)) + 'Z', fill: OIL, opacity: .9 })
+      const p = at(c, back + 18 + H * .13, -44); text(svg, p[0], p[1] + 6, w[1], 'start', '')
+    } else { for (const d of [-36, 36]) arrow(svg, at(c, back + 26, d), at(s, R + 3, d), OIL, 3, 9); const p = at(c, back + 30, -42); text(svg, p[0], p[1] + 4, w[2], 'start', '') }
+    add(svg, 'circle', { cx: s[0], cy: s[1], r: R, fill: 'var(--drum)', stroke: 'var(--ink)', 'stroke-width': 1.5 })
     const turn = still.matches ? .6 : phase * Math.min(r.rpm / 3000 * 3 + .1, 3)
-    for (const k of [0, 1, 2]) line(svg, P([s[0] + shaft * .74 * Math.cos(turn + k * 2.094), s[1] + shaft * .74 * Math.sin(turn + k * 2.094)], [s[0] + shaft * .92 * Math.cos(turn + k * 2.094), s[1] + shaft * .92 * Math.sin(turn + k * 2.094)]), 'var(--soft)', 3)
+    if (r.rpm) for (const k of [0, 1, 2]) line(svg, P(...[.78, .92].map(f => [s[0] + R * f * Math.cos(turn + k * 2.094), s[1] + R * f * Math.sin(turn + k * 2.094)])), 'var(--soft)', 3)
     arrow(svg, [s[0] - 2, s[1] - 14], [s[0] - 2, s[1] + 16], 'var(--ink)', 2.4); text(svg, s[0] + 7, s[1] + 5, '40 t', 'start', '')
-    text(svg, c[0] + hole + 24, c[1] - hole * .55, w[0], 'start', ''); line(svg, P([c[0] + hole + 21, c[1] - hole * .55 - 4], [c[0] + hole * .72, c[1] - hole * .42]), 'var(--soft)', 1)
+    const o = at(c, R + 330 * um, -78); text(svg, c[0] + back + 14, o[1] - 14, w[0], 'start', ''); line(svg, P([c[0] + back + 11, o[1] - 17], o), 'var(--soft)', 1)
   }
 
   function thrust(svg, W, H, r, w) {
-    const x = W / 2, y = H * .5, full = 17, slide = -full * (r.far - r.near) / 400, thick = 13, shaft = H * .13, high = H * .42
+    const x = W / 2, y = H * .5, full = 17, slide = -full * (r.far - r.near) / 500, thick = 13, shaft = H * .13, high = H * .42
     const c = x + slide                                        // pushed forwards (to the left) the collar leans on the front pads
     for (const side of [-1, 1]) for (const up of [-1, 1]) {
       const px = x + side * (thick + full + 6), a = y + up * (shaft + 8), b = y + up * (high - 2)
@@ -144,9 +210,9 @@ const Figures = (() => {
   }
 
   return {
-    vanes, swirl, time, cooling, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
-    pulls: ['time', 'cooling', 'hpvane', 'hpblade'], moves: ['vanes', 'journal'],
+    vanes, swirl, mix, back, hum, time, cost, cooling, shapes, tip, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
+    pulls: ['mix', 'time', 'cost', 'cooling', 'hpvane', 'hpblade', 'shapes', 'tip'], moves: ['vanes', 'swirl', 'journal', 'back', 'hum'],
     along: (x, W = $('figure').viewBox.baseVal.width) => (x * W - LEFT) / (W - LEFT - RIGHT),
-    height: (id, W) => Math.round({ journal: Math.min(W * .74, 260), system: Math.min(W * .72, 250), hpblade: Math.min(W * .54, 180), hpvane: Math.min(W * .54, 180), cold: Math.min(W * .6, 210), last: Math.min(W * .6, 210) }[id] || Math.min(W * .62, 215))
+    height: (id, W) => Math.round({ swirl: W * .375 + 32, journal: Math.min(W * .84, 290), system: Math.min(W * .72, 250), hpblade: Math.min(W * .54, 180), hpvane: Math.min(W * .54, 180), cold: Math.min(W * .6, 210), last: Math.min(W * .6, 210) }[id] || Math.min(W * .62, 215))
   }
 })()

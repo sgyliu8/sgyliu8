@@ -7,9 +7,9 @@ MODES.learn = (() => {
       lead: 'Drag to turn it. Tap a part to go closer.', flat: 'Move along the engine to follow the gas. Click the second burner to put it out or light it again.',
       about: {
         inlet: () => 'Air comes in.', compressor: c => `Twelve rows of blades squeeze the air to ${c.bar} bar. That alone heats it to ${c.at(1)} °C.`,
-        burner1: () => 'Fuel burns here for the first time.', hp: () => 'The high-pressure (HP) turbine: one row of blades takes out energy and halves the pressure.',
-        burner2: c => c.lit ? c.at(3) < 960 ? `In a real engine, ${c.at(3)} °C is too cool to light the fuel.` : c.at(3) > 1110 ? `In a real engine, ${c.at(3)} °C lights the fuel too early.` : `Fuel burns again and brings the gas back to ${c.at(4)} °C.` : `Switched off. The gas passes through at ${c.at(3)} °C.`,
-        lp: () => 'The low-pressure (LP) turbine: four rows of blades take out most of the remaining energy.', exhaust: c => `Still ${c.at(5)} °C, hot enough to make steam.`
+        burner1: () => 'Fuel burns here for the first time.', hp: () => 'One row of high-pressure (HP) blades takes out energy and halves the pressure.',
+        burner2: c => c.lit ? c.lights === 'late' ? `In a real engine, ${c.at(3)} °C is too cool to light the fuel in time.` : c.lights === 'early' ? `In a real engine, ${c.at(3)} °C lights the fuel too early.` : `Fuel burns again and brings the gas back to ${c.at(4)} °C.` : `Switched off. The gas passes through at ${c.at(3)} °C.`,
+        lp: () => 'Four rows of low-pressure (LP) blades take out most of the remaining energy.', exhaust: c => `Still ${c.at(5)} °C, hot enough to make steam.`
       },
       ratio: 'Pressure ratio', fire: 'Burner temperature',
       ghost: 'Dashed line: starting settings', second: 'Second burner', reset: 'Reset', work: 'Work per kg of air', eff: 'Efficiency', exhaust: 'Exhaust',
@@ -30,7 +30,7 @@ MODES.learn = (() => {
       about: {
         inlet: () => '空气从这里进来。', compressor: c => `十二级叶片把空气压到 ${c.bar} bar，光是压缩就让它升到 ${c.at(1)} °C。`,
         burner1: () => '燃料在这里第一次燃烧。', hp: () => '一级叶片取走能量，压力降到一半。',
-        burner2: c => c.lit ? c.at(3) < 960 ? `真实机组里，${c.at(3)} °C 的气流点不着燃料。` : c.at(3) > 1110 ? `真实机组里，${c.at(3)} °C 的气流会让燃料过早点燃。` : `燃料再烧一次，气流回到 ${c.at(4)} °C。` : `已熄火，气流以 ${c.at(3)} °C 直接通过。`,
+        burner2: c => c.lit ? c.lights === 'late' ? `真实机组里，${c.at(3)} °C 的气流来不及点燃燃料。` : c.lights === 'early' ? `真实机组里，${c.at(3)} °C 的气流会让燃料过早点燃。` : `燃料再烧一次，气流回到 ${c.at(4)} °C。` : `已熄火，气流以 ${c.at(3)} °C 直接通过。`,
         lp: () => '四级叶片取走剩下的大部分能量。', exhaust: c => `还有 ${c.at(5)} °C，足够产生蒸汽。`
       },
       ratio: '压比', fire: '燃烧室温度', ghost: '虚线：初始设置', second: '第二燃烧室', reset: '重置',
@@ -70,9 +70,9 @@ MODES.learn = (() => {
   function build() {
     const { wide, cy, X } = geo, svg = $('engine')
     if (el.names.burner2) el.names.burner2.setAttribute('x', X(.658))
+    if (!Topics.plain) { Stage.pin([]); paintGas(solve(START)); return Topics.build() }       // the topics show the engine as designed, whatever was set here
     el.line = add(svg, 'path', { d: `M0 0V${cy * 2}`, stroke: 'var(--ink)', opacity: .45, 'pointer-events': 'none' })
     el.dot = add(svg, 'circle', { r: wide ? 7 : 6, stroke: 'var(--paper)', 'stroke-width': 2, 'pointer-events': 'none' })
-    if (!Topics.plain) { Stage.pin([]); return Topics.build() }
     buildChart()
     pins = null
     if (!flowing()) pins = Stage.pin(AT.map((s, i) => ({ id: i, n: i + 1, s: [.03, .43, .535, .6, .705, .95][i], side: -1, r: [1.5, .8, 1.1, .95, 1.15, 1.5][i], press: () => moveTo(s), near: () => {} }))); else Stage.pin([])
@@ -80,7 +80,7 @@ MODES.learn = (() => {
   }
 
   // The T–s diagram: fixed axes, so that changes are visible.
-  const S = [-.06, 1.62], TOP = 1600, side = { left: 44, right: 14, top: 14, foot: 42 }
+  const S = [-.06, 1.62], TOP = 1720, side = { left: 44, right: 14, top: 14, foot: 42 }
   const sx = v => side.left + (cw - side.left - side.right) * (v - S[0]) / (S[1] - S[0]), sy = C => ch - side.foot - (ch - side.foot - side.top) * C / TOP
   const K = 273.15, { CP_AIR, CP_GAS, R_AIR, R_GAS } = Engine
   // Entropy at temperature T and pressure p; the gas has one heat capacity below the compressor exit and another above.
@@ -149,10 +149,14 @@ MODES.learn = (() => {
     // Without losses the steps would be straight up and straight down.
     const up = t1 * c.ratio ** (R_AIR / CP_AIR), down = t5 * (2 / c.ratio) ** (R_GAS / CP_GAS)
     el.ideal[0].setAttribute('d', path([[sx(0), sy(t1 - K)], [sx(0), sy(up - K)]])); el.ideal[1].setAttribute('d', path([[sx(s5), sy(t5 - K)], [sx(s5), sy(down - K)]]))
-    el.idealName.setAttribute('x', sx(s5) - 6); el.idealName.setAttribute('y', sy((t5 + down) / 2 - K) + 30); el.idealName.setAttribute('text-anchor', 'end')
+    el.idealName.setAttribute('x', sx(s5) - 6); el.idealName.setAttribute('y', sy((t5 + down) / 2 - K) + 46); el.idealName.setAttribute('text-anchor', 'end')
     el.close.setAttribute('d', path(range(0, 1, 30, k => { const T = t1 + (t6 - t1) * k; return [sx(exhaust(T)), sy(T - K)] })))
   }
 
+  function about(part, c, lit) {
+    const at = i => Math.round(c.t[i] - K)
+    return say().about[part]({ at, lights: Details.ignition(at(3)).where, lit, bar: Math.round(1.013 * c.ratio) })
+  }
   function render() {
     const c = solve(shown), { X, cy, R, wide, W } = geo, parts = TEXT[lang].parts, lit = shown.second > .5
     paintGas(c)
@@ -180,7 +184,7 @@ MODES.learn = (() => {
     } else {
       diagram(c, lit)
       const near = AT.findIndex(s => Math.abs(s - x) < .012)
-      el.states.forEach((g, i) => { const p = place(c, AT[i]), d = [[-4, 18], [-18, 0], [0, -19], [-18, 6], [14, -14], [17, 8]][i]; g.setAttribute('transform', `translate(${p[0] + d[0]} ${p[1] + d[1]})`); g.classList.toggle('open', i === near); g.style.display = i === 4 && !lit ? 'none' : ''; pins?.[i]?.classList.toggle('open', i === near) })
+      el.states.forEach((g, i) => { const p = place(c, AT[i]), d = [[-4, 18], [-18, 0], [0, -19], [-18, 6], [14, -14], [17, 8]][i]; g.setAttribute('transform', `translate(${Math.min(p[0] + d[0], cw - 13)} ${p[1] + d[1]})`); g.classList.toggle('open', i === near); g.style.display = i === 4 && !lit ? 'none' : ''; pins?.[i]?.classList.toggle('open', i === near) })
     }
 
     el.line.setAttribute('transform', `translate(${X(x)} 0)`)
@@ -189,10 +193,9 @@ MODES.learn = (() => {
     $('r-part').textContent = parts[part]
     $('r-temp').textContent = Math.round(here.C) + ' °C'
     $('r-bar').textContent = here.p.toFixed(1) + ' bar'
-    const words1 = say().about[part], after = i => Math.round(c.t[i] - 273.15)
     $('about').ariaLive = touring ? 'off' : 'polite'
     $('more').hidden = !flowing(); $('more').textContent = say().more[part]; $('more').value = part
-    put('about', words1({ at: after, lit, bar: Math.round(1.013 * c.ratio) }))
+    put('about', about(part, c, lit))
     $('probe').value = Math.round(x * 1000)
     $('probe').setAttribute('aria-valuetext', `${parts[part]}, ${Math.round(here.C)} °C, ${here.p.toFixed(1)} bar`)
     $('v-work').textContent = Math.round(c.work) + ' kJ'

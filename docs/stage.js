@@ -13,7 +13,8 @@ const Stage = (() => {
         flame: 'Flame', casing: 'Casing', flange: 'Flange', bolt: 'Bolts', diffuser: 'Diffuser', port: 'Inspection port', support: 'Support', 'lifting eye': 'Lifting eye',
         'air pipe': 'Cooling air pipe', 'bearing pad': 'Bearing pads', 'thrust pad': 'Thrust pads', 'oil line': 'Oil pipe', 'oil tank': 'Oil tank', oil: 'Oil', 'oil pump': 'Main pump and its spare', 'emergency pump': 'Battery pump',
         'lift pump': 'Lift pumps', 'mist fan': 'Fan for oil mist', 'oil cooler': 'Oil coolers', 'oil filter': 'Oil filters', 'oil valve': 'Valve', 'oil supply': 'Oil to the bearings', 'oil return': 'Oil coming back', 'lift line': 'Lift oil pipe',
-        airfoil: 'Blade', 'film holes': 'Cooling holes', 'pins and ribs': 'Pins and ribs', root: 'Root', platform: 'Platform', insert: 'Sleeve with small holes', shroud: 'Shroud', 'squealer tip': 'Rim around the tip'
+        airfoil: 'Blade', 'film holes': 'Cooling holes', 'pins and ribs': 'Pins and ribs', root: 'Root', platform: 'Platform', insert: 'Sleeve with small holes', shroud: 'Shroud', 'squealer tip': 'Rim around the tip',
+        'bearing housing': 'Bearing housing', 'dowel pin': 'Dowel pins', 'end plate': 'End plates', 'joint bolt': 'Joint bolts', 'lift oil hose': 'Lift oil hoses', 'oil seal': 'Oil seals', 'oil spray bar': 'Oil spray bars', 'oil supply pipe': 'Oil supply', pivot: 'Pivots', 'pivot seat': 'Pivot seats', 'plate bolt': 'Bolts', 'thermocouple wire': 'Temperature wires', 'white metal': 'White metal', 'wire clamp': 'Clamps', 'wire gland': 'Cable glands', 'abradable coat': 'Soft coat', 'dust holes': 'Dust holes', 'impingement plate': 'Plate with jets', 'locking pin': 'Locking pins', 'ring carrier': 'Ring carrier', 'ring segment': 'Ring segments', 'strip seal': 'Strip seals', 'base plate': 'Base', 'ceramic coat': 'Ceramic coat', 'compressor blade': 'Compressor blades', screw: 'Screws', 'turbine blade': 'Turbine blades', 'carrier ring': 'Carrier ring', 'end cover': 'End cover', housing: 'Housing', 'lower levelling plate': 'Lower levelling plates', 'upper levelling plate': 'Upper levelling plates', 'oil drain': 'Oil drain', 'oil inlet': 'Oil inlet', 'shaft and collar': 'Shaft with its collar', 'shaft seal': 'Shaft seal', 'temperature sensor': 'Temperature sensors', 'gas tube': 'Gas tubes', 'half cone': 'Two half cones', 'burner head': 'Burner head', 'hot wall': 'Chamber wall', damper: 'Damper', 'flame monitor': 'Flame monitor', 'front plate': 'Front plate', 'gas pipe': 'Gas pipe', 'air hood': 'Air hood', igniter: 'Igniter', 'cooling jacket': 'Cooling jacket', bolts: 'Bolts', 'pilot lance': 'Pilot lance', 'perforated plate': 'Plate with holes', 'cooling ribs': 'Cooling ribs', 'impingement sheet': 'Sheet with jets', spacer: 'Spacers'
       }
     },
     zh: {
@@ -26,7 +27,8 @@ const Stage = (() => {
         flame: '火焰', casing: '外壳', flange: '法兰', bolt: '螺栓', diffuser: '扩压段', port: '检查孔', support: '支座', 'lifting eye': '吊耳',
         'air pipe': '冷却空气管', 'bearing pad': '轴承瓦块', 'thrust pad': '推力瓦块', 'oil line': '油管', 'oil tank': '油箱', oil: '滑油', 'oil pump': '主油泵和备用泵', 'emergency pump': '应急油泵',
         'lift pump': '顶轴油泵', 'mist fan': '油雾风机', 'oil cooler': '冷却器', 'oil filter': '过滤器', 'oil valve': '阀门', 'oil supply': '供油管', 'oil return': '回油管', 'lift line': '顶轴油管',
-        airfoil: '叶身', 'film holes': '气膜孔', 'pins and ribs': '扰流柱和肋', root: '叶根', platform: '缘板', insert: '带小孔的薄套', shroud: '叶冠', 'squealer tip': '叶顶凹槽'
+        airfoil: '叶身', 'film holes': '气膜孔', 'pins and ribs': '扰流柱和肋', root: '叶根', platform: '缘板', insert: '带小孔的薄套', shroud: '叶冠', 'squealer tip': '叶顶凹槽',
+        'bearing housing': '轴承座', 'dowel pin': '定位销', 'end plate': '端板', 'joint bolt': '中分面螺栓', 'lift oil hose': '顶轴油软管', 'oil seal': '油封', 'oil spray bar': '喷油杆', 'oil supply pipe': '供油管', pivot: '支点', 'pivot seat': '支点座', 'plate bolt': '螺栓', 'thermocouple wire': '测温线', 'white metal': '巴氏合金', 'wire clamp': '线卡', 'wire gland': '引线密封', 'abradable coat': '可磨涂层', 'dust holes': '排尘孔', 'impingement plate': '冲击冷却板', 'locking pin': '定位销', 'ring carrier': '外环支座', 'ring segment': '外环块', 'strip seal': '密封片', 'base plate': '底板', 'ceramic coat': '陶瓷涂层', 'compressor blade': '压气机叶片', screw: '螺钉', 'turbine blade': '涡轮叶片', 'carrier ring': '承载环', 'end cover': '端盖', housing: '轴承壳', 'lower levelling plate': '下平衡块', 'upper levelling plate': '上平衡块', 'oil drain': '回油口', 'oil inlet': '进油口', 'shaft and collar': '轴和推力盘', 'shaft seal': '轴封', 'temperature sensor': '温度探头', 'gas tube': '燃气管', 'half cone': '两个半锥', 'burner head': '燃烧器头部', 'hot wall': '燃烧室壁', damper: '消声器', 'flame monitor': '火焰监测器', 'front plate': '前面板', 'gas pipe': '燃气总管', 'air hood': '进气罩', igniter: '点火器', 'cooling jacket': '冷却夹套', bolts: '螺栓', 'pilot lance': '值班喷枪', 'perforated plate': '多孔板', 'cooling ribs': '冷却肋', 'impingement sheet': '冲击冷却板', spacer: '定距柱'
       }
     }
   }
@@ -69,11 +71,13 @@ const Stage = (() => {
   }
 
   // ---- what a topic asks for: what is on the stage, from where it is seen, what moves in it ----
-  const FILES = { oil: 'oil.glb', blades: 'blades.glb' }
-  const FACE = { hpblade: { yaw: 14, pitch: 12, aside: -1.45 }, hpvane: { yaw: 140, pitch: 12, aside: 2.12 }, compressor: { yaw: -28, pitch: 10 }, lpblade: { yaw: 42, pitch: 8 } }
+  const FILES = { oil: 'oil.glb', blades: 'blades.glb', journal: 'journal.glb', thrust: 'thrust.glb', tip: 'tip.glb', rows: 'rows.glb', burner1: 'burner.glb' }
+  const WITH = { hpblade: 'blades', hpvane: 'blades', compressor: 'blades', lpblade: 'blades' }      // four exhibits share one file, the others have their own
+  const FACE = { hpblade: { yaw: 14, pitch: 12, aside: -1.45 }, hpvane: { yaw: 140, pitch: 12, aside: 2.12 }, compressor: { yaw: -28, pitch: 10 }, lpblade: { yaw: 42, pitch: 8 },
+    journal: { yaw: -62, pitch: 10 }, thrust: { yaw: -22, pitch: 30 }, tip: { yaw: -28, pitch: 4, reach: .15 }, rows: { yaw: 0, pitch: 50 }, burner1: { yaw: 8, pitch: 10 } }
   let scene = null, ready = {}
   const home = () => scene ? dress(true) : view?.home()
-  const wanted = () => shown !== 'learn' || !scene ? undefined : scene.exhibit ? 'blades' : scene.sets?.[1]
+  const wanted = () => shown !== 'learn' || !scene ? undefined : scene.exhibit ? WITH[scene.exhibit] || scene.exhibit : scene.sets?.[1]
   async function fetchPart(need) {                           // the oil system and the single blades come when they are first wanted
     const by = view
     ready[need] = 'asked'; host.dataset.busy = ''
@@ -97,7 +101,7 @@ const Stage = (() => {
     const burn = c.flames === false ? [0, 0] : [1, 0]
     view.flame(1, ...c.flame1 || burn); view.flame(2, ...c.flame2 || burn)
     if (shown === 'run') view.vanes(1 - opened[0], opened[1]); else view.vanes(c.vanes || 0, c.pace || 1)
-    view.roll(c.roll ?? 1); view.open(c.open)
+    view.roll(c.roll ?? 1); view.open(c.open); view.slide(c.slide); view.sheet(...c.sheet || [null])
     view.hide(c.hide); view.tint(c.tint); view.ring(c.exhibit, c.exhibit && c.slice)
     if (c.glow) view.mark([Engine.stageAt(c.glow - 1), Engine.stageAt(c.glow)], /blade/, .04); else if (shown === 'learn') view.mark(null)
     if (shown === 'learn') view.probe(at ?? 0, !scene)
@@ -138,8 +142,8 @@ const Stage = (() => {
   function hover(found, x, y) {
     tip.hidden = !found
     if (!found) return
-    tip.textContent = name(found)
-    tip.style.transform = `translate(${Math.min(Math.max(x, 90), host.clientWidth - 90)}px, ${y - 18}px) translate(-50%, -100%)`
+    tip.textContent = name(found); const why = found.found.set !== 'engine' && PART_WHY[lang][found.kind]; if (why) { const small = document.createElement('small'); small.textContent = why; tip.append(small) }
+    tip.style.transform = `translate(${Math.min(Math.max(x, tip.offsetWidth / 2), host.clientWidth - tip.offsetWidth / 2)}px, ${y - 18}px) translate(-50%, -100%)`
   }
   function pick(found, x, y, above) {
     hover(found, x, y)

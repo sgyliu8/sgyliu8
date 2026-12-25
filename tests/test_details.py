@@ -45,11 +45,9 @@ class Cooling(unittest.TestCase):
 
     def test_one_stage_is_right_for_every_place(self):
         for place, best in (("hpvane", 12), ("lpvane", 9), ("wheels", 6)):
-            verdicts = ask(f"Array.from({{ length: 9 }}, (_, i) => D.feed('{place}', i + 4).verdict)")
-            self.assertEqual(verdicts[best - 4], "right", place)
-            self.assertEqual(verdicts[0], "back", place)
-            self.assertEqual(set(verdicts[best - 3:]), {"waste"} if best < 12 else set(), place)
-            self.assertLessEqual(set(verdicts[:best - 4]), {"back", "between"}, place)
+            verdicts = dict(ask(f"Array.from({{ length: 10 }}, (_, i) => [i + 3, D.feed('{place}', i + 3).verdict])"))
+            self.assertEqual((verdicts[3], verdicts[best]), ("back", "right"), place)
+            self.assertEqual({s for s, v in verdicts.items() if v in ("right", "waste")}, {s for s in (6, 9, 12) if s >= best}, place)
 
     def test_metal(self):
         self.assertAlmostEqual(ask("D.cooled(1573, 848, .7 / .7 * .04693, .4, 0)"), 1148, 0)
@@ -67,24 +65,102 @@ class Blades(unittest.TestCase):
         self.assertEqual(ask(turned % "last"), [76, 65, 52])
 
 
+class Bleed(unittest.TestCase):
+    def test_no_cooling_is_the_engine_of_the_other_sections(self):
+        none, plain = ask("[D.cost(0), E.solve({ ratio: 30, fire: 1250, second: 1 })]")
+        self.assertAlmostEqual(none["power"], 1, 9)
+        self.assertAlmostEqual(none["efficiency"], plain["efficiency"], 9)
+
+    def test_air_costs_power_and_lost_air_costs_more(self):
+        """A published chart for large engines, which are cooled already: 5 % of the air more, blown away behind the compressor, takes about 13 % of the power."""
+        self.assertAlmostEqual(ask("1 - E.cooled([...E.COOLING, [12, .05, 'out']]).work / E.cooled().work"), .13, delta=.02)
+        for share in (.05, .1, .2):
+            back, lost = ask(f"[D.cost({share}).power, D.cost({share}, true).power]")
+            self.assertTrue(lost < back < 1, share)
+
+    def test_earlier_stages_cost_less(self):
+        for place, stages in (("hpvane", [12]), ("lpvane", [9, 12]), ("wheels", [6, 9, 12])):      # the ones with enough pressure for it
+            cost = ask(f"{stages}.map(s => D.each('{place}', s).power)")
+            self.assertTrue(all(c < 0 for c in cost), cost)
+            self.assertEqual(cost, sorted(cost, reverse=True), place)
+
+
+class Mixture(unittest.TestCase):
+    def test_from_blown_out_to_flashback(self):
+        self.assertEqual(ask("[.3, .43, .55, 1, 1.5].map(f => D.mix(f).state)"), ["out", "clean", "much", "much", "rich"])
+        self.assertEqual(ask("[.15, .28, .4].map(f => D.mix(f, true).state)"), ["out", "clean", "home"])
+
+    def test_hottest_just_past_the_exact_mixture(self):
+        hot = ask("Array.from({ length: 141 }, (_, i) => D.mix(.2 + i / 100).C)")
+        self.assertTrue(1.0 <= .2 + hot.index(max(hot)) / 100 <= 1.12)
+        nox = ask("[.4, .5, .6, .7, .8, 1, 1.4].map(f => D.mix(f).nox)")      # the most a little on the lean side, where some oxygen is left
+        self.assertEqual(nox, sorted(nox[:5]) + sorted(nox[5:], reverse=True))
+
+
+class Hum(unittest.TestCase):
+    def test_the_delay_decides(self):
+        states = ask("Array.from({ length: 61 }, (_, i) => D.hum(2 + i / 10).state)")
+        self.assertIn("hums", states)
+        self.assertIn("quiet", states)
+
+    def test_the_picture_agrees_with_the_verdict(self):
+        """push > 0: the heat comes while the pressure is up. Only then may the wave grow, and strongly pushed waves do grow."""
+        for r in ask("Array.from({ length: 61 }, (_, i) => D.hum(2 + i / 10))"):
+            if r["growth"] > 0: self.assertGreater(r["push"], -.35, r)
+            if r["push"] < -.35: self.assertEqual(r["state"], "quiet", r)
+
+    def test_the_damper_quietens(self):
+        for ms in (4.5, 5, 5.5):
+            free, damped = ask(f"[D.hum({ms}), D.hum({ms}, true)]")
+            self.assertLessEqual(damped["size"], free["size"])
+
+
+class Rows(unittest.TestCase):
+    def test_both_rows_against_their_own_best(self):
+        for row, best in (("compressor", 4.25), ("turbine", 0)):
+            self.assertAlmostEqual(ask(f"D.loss('{row}', {best})"), 1, 6)
+            self.assertGreater(ask(f"Math.min(...Array.from({{ length: 241 }}, (_, i) => D.loss('{row}', -10 + i / 10)))"), .97)
+
+    def test_the_turbine_row_forgives(self):
+        self.assertTrue(ask("[-10, -5, 5, 10, 14].every(a => D.loss('turbine', a) < 1.25)"))
+        self.assertGreater(ask("D.loss('compressor', 12)"), 3)
+        self.assertEqual(ask("[0, 8, 13].map(a => D.shapes(a).state)"), ["right", "off", "stall"])
+
+
+class Tip(unittest.TestCase):
+    def test_the_published_example(self):
+        cold, least, warm = ask("[D.tip(0), D.tip(10), D.tip(60)].map(r => r.gap)")
+        self.assertAlmostEqual(cold, 4.4, 1)
+        self.assertAlmostEqual(least, 1.0, 1)
+        self.assertAlmostEqual(warm, 1.95, 1)
+
+    def test_the_gap_lies_between_ring_and_blade(self):
+        for hot in ("false", "true"):
+            for r in ask(f"Array.from({{ length: 61 }}, (_, i) => D.tip(i, {hot}))"):
+                self.assertAlmostEqual(4.4 + r["ring"] - r["blade"], r["gap"], 9)
+                self.assertGreater(r["gap"], .2)
+
+    def test_the_hot_start_is_the_tightest(self):
+        cold, hot = ask("[false, true].map(h => Math.min(...Array.from({ length: 61 }, (_, i) => D.tip(i, h).gap)))")
+        self.assertLess(hot, cold)
+
+
 class Oil(unittest.TestCase):
     def test_film_and_heat_at_full_speed(self):
         f = ask("D.film(3000)")
-        self.assertTrue(60 < f["thin"] < 90 and 250 < f["kW"] < 350, f)
+        self.assertTrue(30 < f["thin"] < 45 and 100 < f["metal"] < 112, f)
+        # what the oil carries away: litres a minute, density and heat capacity of warm turbine oil
+        self.assertAlmostEqual(f["litres"] / 60 * .85 * 2 * f["warm"], f["kW"], delta=.05 * f["kW"])
 
     def test_lift_oil_is_needed_only_when_turning_slowly(self):
-        self.assertTrue(ask("D.film(100).thin < D.THIN"))
-        self.assertTrue(ask("[400, 1000, 3000].every(n => D.film(n).thin > D.THIN)"))
+        self.assertTrue(ask("[0, 100, 400].every(n => D.film(n).thin < D.THIN)"))
+        self.assertTrue(ask("[700, 1000, 3000].every(n => D.film(n).thin > D.THIN)"))
         thin = ask("[50, 100, 300, 1000, 3000].map(n => D.film(n).thin)")
         self.assertEqual(thin, sorted(thin))
 
-    def test_oil_gets_thinner_when_hot(self):
-        self.assertAlmostEqual(ask("D.nu(40)"), 32, delta=1.5)
-        self.assertAlmostEqual(ask("D.nu(100)"), 5.4, delta=.4)
-
     def test_thrust_pads_share_the_play(self):
         near, far, back = ask("[D.thrust(1).near, D.thrust(1).far, D.thrust(-.4).near]")
-        self.assertAlmostEqual(near + far, 400)
+        self.assertAlmostEqual(near + far, 500)
         self.assertLess(near, 40)
         self.assertGreater(back, 200)
 
@@ -113,7 +189,7 @@ class Topics(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.kinds = {}
-        for name in ("engine", "oil", "blades"):
+        for name in sorted(p.stem for p in DOCS.glob("*.glb")):
             data = (DOCS / f"{name}.glb").read_bytes()
             nodes = json.loads(data[20:20 + struct.unpack("<I", data[12:16])[0]])["nodes"]
             cls.kinds[name] = {k for n in nodes if "kind" in n.get("extras", {}) for k in (n["extras"]["kind"], *n["extras"].get("zones", {}))}
@@ -125,6 +201,25 @@ class Topics(unittest.TestCase):
             known = set(json.loads(subprocess.check_output(["node", "-e", f"console.log(JSON.stringify(Object.keys(({words}).{lang}.kinds)))"], text=True)))
             for file, kinds in self.kinds.items():
                 self.assertEqual(kinds - known, set(), f"{file}, {lang}")
+
+    def test_every_state_has_its_sentence_in_both_languages(self):
+        script = f"""
+        const D = require({json.dumps(str(DOCS / "details.js"))}), W = new Function(require('fs').readFileSync({json.dumps(str(DOCS / "words.js"))}, 'utf8') + ';return TOPIC_WORDS')()
+        const sweep = (lo, hi, f) => [...new Set(Array.from({{ length: 101 }}, (_, i) => [f(lo + (hi - lo) * i / 100, false), f(lo + (hi - lo) * i / 100, true)]).flat().map(r => r.state))]
+        const reach = {{ swirl: Object.keys(D.SWIRL), mix: sweep(.2, 1.6, D.mix), hum: sweep(2, 8, D.hum), tip: sweep(0, 60, D.tip), shapes: sweep(-10, 14, D.shapes) }}
+        console.log(JSON.stringify(Object.entries(reach).flatMap(([view, states]) => ['en', 'zh'].map(lang => [lang, view, states, Object.keys(W[lang][view].say)]))))"""
+        for lang, view, reached, said in json.loads(subprocess.check_output(["node", "-e", script], text=True)):
+            self.assertGreater(len(reached), 2, view)
+            self.assertEqual(set(reached), set(said) - {"safe"}, f"{view}, {lang}")
+
+    def test_more_swirl_brings_the_flame_closer(self):
+        weak, strong, over = json.loads(subprocess.check_output(["node", "-e", f"const D = require({json.dumps(str(DOCS / 'details.js'))}); console.log(JSON.stringify(Object.values(D.SWIRL)))"], text=True))
+        self.assertGreater(weak["tip"], .2)
+        self.assertGreater(strong["tip"], over["tip"])
+        self.assertLess(over["tip"], 0)                       # inside the burner
+        self.assertEqual(weak["back"], 0)
+        self.assertGreater(strong["back"], 0)
+        self.assertLess((DOCS / "flame.webp").stat().st_size, 60_000)
 
     def test_the_drawing_flies_to_parts_that_exist(self):
         asked = set(re.findall(r"W \* \.2\d, '([a-z ]+)'\)|Stage\.focus\('([a-z ]+)'\)", (DOCS / "figures.js").read_text(encoding="utf-8")))

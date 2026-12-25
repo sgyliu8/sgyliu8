@@ -670,7 +670,9 @@ def lines():
     pumped = lambda i, s: [(LIFT[i], -.525, TOP + .15), (LIFT[i], -.525, HUB[2] - .10), (HUB[0] + s, HUB[1], HUB[2] - .10), (HUB[0] + s, *HUB[1:])]
     run("oil.lift.front", "oil lift", pumped(0, -.034) + LIFT_FRONT[1:-1] + [polar(-4.69, f[1], .40), polar(-4.70, 150, .30), (-4.74, 0, -.175)], RL, .05)
     run("oil.lift.rear", "oil lift", pumped(1, .034) + LIFT_REAR[1:-1] + [polar(4.345, 135, .62), polar(4.29, 150, .32), (4.29, 0, -.175)], RL, .05)
-    run("oil.emergency", "oil emergency", [(DC, ROW, FLOOR + .20), (DC, ROW, LOW), (DC, ALONG, LOW), (DC, ALONG, HEAD)], RR, .09, 45)
+    spare = [(DC, ROW, FLOOR + .20), (DC, ROW, LOW), (DC, ALONG, LOW), (DC, ALONG, HEAD)]
+    run("oil.emergency.front", "oil emergency", spare + TO_FRONT[1:-1] + [polar(*f, .36), polar(-4.74, f[1], .19)], RR)
+    run("oil.emergency.rear", "oil emergency", spare + TO_REAR[1:-1] + [polar(*r, .60), polar(4.30, 135, .19)], RR)
     x, y, _ = BASKET
     run("oil.inside.main", "oil inside", [(x, y, -3.92), (x + .02, y - .05, -4.22), (x + .30, -.40, -4.30), (BAFFLE - .10, -.66, -4.26), (BAFFLE + .30, -.62, -4.28), (-.90, -.38, -4.40), (-.20, -.12, -4.52), (MAIN - .04, ROW - .02, -4.54), (MAIN, ROW, FLOOR + .19)], .05, .25, 30)
     run("oil.inside.rear", "oil inside", [(-3.10, BACK, -3.98), (-3.04, BACK - .06, -4.28), (-2.86, .05, -4.38), (-2.62, -.42, -4.36), (BAFFLE - .08, -.76, -4.36), (BAFFLE + .4, -.72, -4.36), (-.95, -.50, -4.44), (-.30, -.20, -4.54), (MAIN - .05, ROW - .05, -4.55), (MAIN, ROW, FLOOR + .19)], .05, .25, 30)
