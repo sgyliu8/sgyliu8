@@ -1,5 +1,6 @@
 import json
 import re
+import struct
 import subprocess
 import sys
 import unittest
@@ -10,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import activity  # noqa: E402
 import cycle  # noqa: E402
+import shape  # noqa: E402
 
 READMES = {n: (ROOT / n).read_text(encoding="utf-8") for n in ("README.md", "README.zh.md")}
 RAW = "https://raw.githubusercontent.com/sgyliu8/sgyliu8/main/"
@@ -48,6 +50,19 @@ class Page(unittest.TestCase):
             self.assertAlmostEqual(js["work"], py.work, places=6)
             self.assertAlmostEqual(js["efficiency"], py.efficiency, places=9)
 
+    def test_the_numbers_on_the_profile_page_are_what_the_page_shows_for_that_part(self):
+        exits = dict(re.findall(r"(\w+): \[[\d.]+, [\d.]+, ([\d.]+), \{", (ROOT / "docs/stage.js").read_text(encoding="utf-8")))
+        for name, text in READMES.items():
+            for part, words, shown in re.findall(r"part=(\w+)\"><picture>.*?alt=\"([^\"]*?) (\d+) °C\"", text):
+                there = self.node(f"(s => [E.partAt(s), Math.round(E.state(E.solve({{ratio: 30, fire: 1250, second: 1}}), s).C)])({exits[part]})")
+                self.assertEqual(there, [part, int(shown)], f"{name}: {words}")
+        self.assertEqual(len(exits), 7)
+
+    def test_page_and_model_share_one_outline(self):
+        self.assertEqual(self.node("[E.CASING, E.HUB]"), [[list(k) for k in shape.CASING], [list(k) for k in shape.HUB]])
+        for i in range(0, 101, 5):
+            self.assertAlmostEqual(self.node(f"E.casing({i / 100})"), shape.casing(i / 100), places=9)
+
     def test_gas_state_is_continuous_and_returns_to_ambient_pressure(self):
         worst = self.node("""[10, 25, 40].flatMap(ratio => [1000, 1250, 1500].flatMap(fire => [0, 1].map(second => {
             const c = E.solve({ratio, fire, second}); let jump = 0
@@ -81,19 +96,21 @@ class Readme(unittest.TestCase):
         """GitHub rewrites such sources for visitors with a fixed theme, and then shows the phone drawings on a computer."""
         for name, text in READMES.items():
             self.assertNotIn("prefers-color-scheme", text, name)
-            self.assertEqual(set(re.findall(r'<source media="([^"]*)"', text)), 
-                             {f"(max-width: {px}px)" for px in (500, 900, 1100)}, name)
+            self.assertEqual(set(re.findall(r'<source media="([^"]*)"', text)),
+                             {"(max-width: 500px)", "(prefers-reduced-motion: reduce)", "(max-width: 500px) and (prefers-reduced-motion: reduce)"}, name)
 
-    def test_the_rotor_is_small_and_has_real_normals(self):
+    def test_the_page_stays_short(self):
         for name, text in READMES.items():
-            stl = re.search(r"(?s)<!-- rotor:start -->\s*```stl\n(.*?)\n```\s*<!-- rotor:end -->", text).group(1)
-            self.assertLess(len(stl), 120_000, name)
-            self.assertEqual(stl.count("facet normal"), stl.count("endfacet"))
-            self.assertNotIn("facet normal 0 0 0", stl)
-            points = [[float(x) for x in p.split()] for p in re.findall(r"vertex (.*)", stl)]
-            volume = sum(a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])
-                         for a, b, c in zip(points[::3], points[1::3], points[2::3])) / 6
-            self.assertGreater(volume, 0, "the drum is inside out")
+            seen = re.sub(r"(?s)<!--.*?-->|<[^>]*>|\]\([^)]*\)", " ", text)
+            self.assertLess(len(re.findall(r"[A-Za-z][\w'-]*|[\u4e00-\u9fff]", seen)), 180, name)
+
+    def test_every_part_opens_in_the_model(self):
+        tags = re.search(r"(?s)const TAGS = \{(.*?)\n  \}", (ROOT / "docs/stage.js").read_text(encoding="utf-8")).group(1)
+        for name, text in READMES.items():
+            parts = re.findall(r"&amp;part=(\w+)", text)
+            self.assertEqual(len(parts), 6, name)
+            for part in parts:
+                self.assertIn(part + ":", tags)
 
     def test_chinese_links_open_chinese_pages(self):
         links = re.findall(r'(https://sgyliu8\.github\.io/[^")\s]*)', READMES["README.zh.md"])
@@ -125,7 +142,7 @@ class Readme(unittest.TestCase):
 
 class Drawings(unittest.TestCase):
     def test_svgs_are_self_contained(self):
-        for f in sorted((ROOT / "assets").iterdir()):
+        for f in sorted((ROOT / "assets").glob("*.svg")):
             text = f.read_text(encoding="utf-8")
             ET.fromstring(text)
             self.assertIsNone(re.search(r"<(script|text|foreignObject)|@import|url\((?!#)|href=\"(?!#|data:image/(webp|png);)", text), f.name)
@@ -137,9 +154,42 @@ class Drawings(unittest.TestCase):
         used = {path for text in READMES.values() for path in re.findall(re.escape(RAW) + r"assets/([^\"]+)", text)}
         self.assertEqual(used, {f.name for f in (ROOT / "assets").iterdir()})
         for name in used:
-            text = (ROOT / "assets" / name).read_text(encoding="utf-8")
-            if not name.startswith(("light-", "scratch-")):         # a photograph is dark in both themes
-                self.assertIn("prefers-color-scheme:dark", text, name)
+            if name.endswith(".svg"):
+                self.assertIn("prefers-color-scheme:dark", (ROOT / "assets" / name).read_text(encoding="utf-8"), name)
+
+    def test_the_rendered_engine_is_light_enough_and_clear_behind(self):
+        for f in (ROOT / "assets").glob("*.webp"):
+            head = f.read_bytes()[:40]
+            self.assertEqual((head[:4], head[8:16]), (b"RIFF", b"WEBPVP8X"), f.name)
+            self.assertTrue(head[20] & 0x10, f"{f.name} has no transparency")
+            self.assertEqual(bool(head[20] & 2), not f.stem.endswith("still"), f"{f.name}: only the still pictures stand still")
+            self.assertLess(f.stat().st_size, 1_600_000, f.name)
+
+
+class Model(unittest.TestCase):
+    """docs/engine.glb is what scripts/blender exports: each part once, with the angles at which it stands."""
+    @classmethod
+    def setUpClass(cls):
+        data = (ROOT / "docs/engine.glb").read_bytes()
+        size, kind = struct.unpack("<II", data[12:20])
+        cls.size, cls.model = len(data), json.loads(data[20:20 + size])
+        cls.parts = [n for n in cls.model["nodes"] if "part" in n.get("extras", {})]
+
+    def test_it_is_small_and_complete(self):
+        self.assertLess(self.size, 2_500_000)
+        self.assertEqual({n["extras"]["part"] for n in self.parts}, {"rotor", "casing.top", "casing.low"})
+        self.assertTrue(all(n["extras"].get("kind") for n in self.parts), "a part without a name")
+        for name in ("flame1", "flame2"):
+            self.assertTrue(any(n["name"].startswith(name) for n in self.parts), name)
+        self.assertTrue(any(m["name"].startswith("gas") for m in self.model["materials"]))
+
+    def test_the_page_can_name_every_part(self):
+        code = (ROOT / "docs/stage.js").read_text(encoding="utf-8")
+        kinds = re.findall(r"kinds: \{(.*?)\}", code, re.S)
+        self.assertEqual(len(kinds), 2)
+        for words in kinds:
+            known = {a or b for a, b in re.findall(r"(?:'([^']+)'|(\b[a-z]+)): '", words)}
+            self.assertEqual({n["extras"]["kind"] for n in self.parts} - known, set())
 
 
 def commit(message, name="Yang", login="sgyliu8", date="2026-12-07"):
@@ -153,10 +203,10 @@ class Activity(unittest.TestCase):
         self.assertEqual(found, "2026-12-07")
         self.assertIsNone(activity.newest([]))
 
-    def test_one_line_newest_first(self):
-        dates = {"Hyper": "2026-09-12", "sgyliu8.github.io": "2026-12-07"}
-        self.assertEqual(activity.render(dates, "en"), "Last updated: website 7 December 2026, HyperLab 12 September 2026.")
-        self.assertEqual(activity.render(dates, "zh"), "最近更新：网站 2026 年 12 月 7 日，HyperLab 2026 年 9 月 12 日。")
+    def test_only_the_newest_date_is_shown(self):
+        dates = ["2026-09-12", "2026-12-07"]
+        self.assertEqual(activity.render(dates, "en"), "<sub>Last updated 7 December 2026.</sub>")
+        self.assertEqual(activity.render(dates, "zh"), "<sub>最近更新：2026 年 12 月 7 日。</sub>")
 
     def test_replace_is_stable(self):
         body = "- new"

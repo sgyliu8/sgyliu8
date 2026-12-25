@@ -60,8 +60,8 @@ MODES.find = (() => {
     }
   }
   const UNITS = { cdp: ['bar', 2], cdt: ['°C', 1], tat: ['°C', 1], fuel: ['kg/s', 2], sevT: ['°C', 1], sevP: ['bar', 2], flow: ['kg/s', 1] }
-  // Where each gauge sits: position along the engine, and above or below it.
-  const PINS = { cdp: [.417, -1], cdt: [.417, 1], tat: [.95, -1], fuel: [.675, -1], sevT: [.607, 1], sevP: [.607, -1], flow: [.02, -1] }
+  // Where each gauge sits: position along the engine, above or below it, and how far out in the 3D model.
+  const PINS = { cdp: [.417, -1, 1.25], cdt: [.417, 1, 1.25], tat: [.95, -1, 1.85], fuel: [.695, -1, 1.8], sevT: [.603, 1, 1.75], sevP: [.603, -1, 1.75], flow: [.02, -1, 1.85] }
   const SPREAD = [-8.2, 11.8], ROUNDS = 5, { SENSORS, CASES, FAULTS } = Plant
   const say = () => WORDS[lang], left = z => Math.min(Math.max((z - SPREAD[0]) / (SPREAD[1] - SPREAD[0]) * 100, 0), 100)
   // stage: play, answered or summary. opened: gauges in the order they were opened.
@@ -207,6 +207,7 @@ MODES.find = (() => {
         .map((row, i) => node('tr', {}, ...row.map((text, j) => node(i && j ? 'td' : 'th', { textContent: text, scope: i ? 'row' : 'col' })))))
     }
     put('confirm', end ? words.again : card.length === ROUNDS ? words.result : words.next); put('share', words[shared])
+    Stage.point(play ? over || choice : stage === 'answered' ? trouble.fault : null)
     for (const id in el.spots) {
       el.spots[id].setAttribute('aria-pressed', play && choice === id)
       el.spots[id].classList.toggle('truth', stage === 'answered' && trouble.fault === id)
@@ -222,13 +223,15 @@ MODES.find = (() => {
     paintGas({ t: gas.t, ratio: 35 })
     for (const id in el.spots) hover(el.spots[id], id)
     const { X, cy, R, wide } = geo, r = wide ? 10 : 8.5
+    const near = (id, yes) => rows[id].button.classList.toggle('near', yes)
     pins = {}
+    if (!Stage.flat) { pins = Stage.pin(SENSORS.map((id, i) => ({ id, n: i + 1, s: PINS[id][0], side: PINS[id][1], r: PINS[id][2], press: () => open(id), near: yes => near(id, yes) }))); return }
     for (const id of SENSORS) { // the numbered gauges on the engine; the list has the same buttons for the keyboard
       const [s, side] = PINS[id], y = Math.min(Math.max(cy + side * (R * casing(s) + r + 3), r + 1), cy * 2 - r - 1), pin = pins[id] = add($('engine'), 'g', { class: 'pin', 'aria-hidden': true })
       add(pin, 'circle', { cx: X(s), cy: y, r: r + 5, fill: 'transparent' }); add(pin, 'circle', { class: 'face', cx: X(s), cy: y, r })
       add(pin, 'text', { x: X(s), y: y + (wide ? 4.5 : 4), 'text-anchor': 'middle' }, SENSORS.indexOf(id) + 1)
       pin.addEventListener('click', () => open(id))
-      pin.addEventListener('pointerenter', () => rows[id].button.classList.add('near')); pin.addEventListener('pointerleave', () => rows[id].button.classList.remove('near'))
+      pin.addEventListener('pointerenter', () => near(id, true)); pin.addEventListener('pointerleave', () => near(id, false))
     }
   }
 
@@ -243,6 +246,7 @@ MODES.find = (() => {
   game()
   return {
     WORDS, slim: true, spots: () => FAULTS.map(id => ({ id, label: say().fault[id][1], press: () => choose(id) })),
+    touch(s) { const id = FAULTS.find(f => s >= SPANS[f][0] && s <= SPANS[f][1]); if (id) choose(id) },
     read, write: address, build, settle, tick() { paintGas({ t: gas.t, ratio: 35 }); return false }
   }
 })()

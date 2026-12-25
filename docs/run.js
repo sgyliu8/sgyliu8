@@ -76,7 +76,7 @@ MODES.run = (() => {
     place = where; day = Plant.day(place); trace = []; stage = 'ready'; helped = who; news = place === 'standard' ? ['fact', 'tryit'] : ['fact']; said = []; look = null
   }
   function begin() {
-    reset(place); stage = 'playing'; news = [TIP[who]]
+    reset(place); stage = 'playing'; news = [TIP[who]]; Stage.view?.home()
     settle(); wake()
     // Bring the engine, the demand and the levers into view together, below the buttons.
     const top = $('news').getBoundingClientRect().top - $('acting').offsetHeight - 8, spill = $('playing').getBoundingClientRect().bottom + 8 - innerHeight
@@ -313,5 +313,5 @@ MODES.run = (() => {
   })
 
   reset(place)
-  return { WORDS, spots: () => [], read, write, build, settle, tick }
+  return { WORDS, touch(s) { const k = LEVERS.find(l => s >= SPANS[PART[l]][0] - .02 && s <= SPANS[PART[l]][1] + .02); if (k) { lever(k).focus(); pointAt(PART[k]) } }, spots: () => [], read, write, build, settle, tick }
 })()

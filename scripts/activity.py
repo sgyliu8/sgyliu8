@@ -1,4 +1,4 @@
-"""Write the date of the newest change of each project into both READMEs.
+"""Write the date of the newest change to any of the projects into both READMEs.
 
 Runs daily in GitHub Actions. Files change only when there is something new;
 if GitHub cannot be read the script fails and leaves the files as they are.
@@ -11,13 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OWNER = "sgyliu8"
-# Repository, with a folder when only that counts: its name in English and Chinese.
-PROJECTS = {
-    "sgyliu8.github.io": ("website", "网站"),
-    "sgyliu8/docs": ("engine page", "发动机页面"),
-    "Hyper": ("HyperLab", "HyperLab"),
-    "LeRobot": ("SO101 learning lab", "SO101 学习实验台"),
-}
+PROJECTS = ["sgyliu8.github.io", "sgyliu8/docs", "Hyper", "LeRobot"]      # with a folder when only that counts
 START, END = "<!-- activity:start -->", "<!-- activity:end -->"
 
 
@@ -41,11 +35,8 @@ def newest(commits):
 
 
 def render(dates, lang):
-    parts = []
-    for project, date in sorted(dates.items(), key=lambda d: d[1], reverse=True):
-        day, name = datetime.strptime(date, "%Y-%m-%d"), PROJECTS[project][lang == "zh"]
-        parts.append(f"{name} {day.year} 年 {day.month} 月 {day.day} 日" if lang == "zh" else f"{name} {day.day} {day:%B %Y}")
-    return "最近更新：" + "，".join(parts) + "。" if lang == "zh" else "Last updated: " + ", ".join(parts) + "."
+    day = datetime.strptime(max(dates), "%Y-%m-%d")
+    return f"<sub>最近更新：{day.year} 年 {day.month} 月 {day.day} 日。</sub>" if lang == "zh" else f"<sub>Last updated {day.day} {day:%B %Y}.</sub>"
 
 
 def replace(text, body):
@@ -65,5 +56,4 @@ def update(dates):
 
 
 if __name__ == "__main__":
-    found = {project: newest(fetch(project)) for project in PROJECTS}
-    update({project: date for project, date in found.items() if date})
+    update([date for project in PROJECTS if (date := newest(fetch(project)))])

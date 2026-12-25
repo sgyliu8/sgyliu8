@@ -1,4 +1,4 @@
-"""What every drawing on the profile page shares: colours, type, buttons and the file itself.
+"""What every drawing on the profile page shares: colours, type and the file itself.
 
 One file serves the light and the dark theme. One unit is one pixel of the README column:
 846 wide on a computer, 308 on a phone. Text is converted to outlines because GitHub serves
@@ -18,7 +18,6 @@ LIGHT = dict(paper="#ffffff", ink="#1f2328", soft="#59636e", drum="#f0f2f4", lin
              button="#0969da", t15="#4a8fd4", t575="#9a72b0", t1030="#e0542c", t1250="#f59a0c")
 DARK = dict(paper="#0d1117", ink="#e6edf3", soft="#9198a1", drum="#1b212a", line="#3d444d", link="#4493f8",
             button="#1f6feb", t15="#3f7fc4", t575="#8d68a6", t1030="#e0552d", t1250="#ffa91f")
-STATE = {"en": ("Tested: ", "Not yet: "), "zh": ("已验证：", "尚未做到：")}
 
 
 class Type:
@@ -73,7 +72,6 @@ def line(points):
 
 def page(w, h, title, body, desc="", css="", ground="var(--paper)"):
     """One file for both themes, on a solid ground. Motion only for visitors who have not turned it off."""
-    desc = desc.replace("|", "")
     used = set(re.findall(r"var\(--(\w+)\)", body + ground))
     tone = lambda theme: "".join(f"--{k}:{v};" for k, v in theme.items() if k in used)
     css = f"@media (prefers-reduced-motion:no-preference){{{css}}}" if css else ""
@@ -88,19 +86,6 @@ def text(pen, words, x, y, room, size=15, fill="ink", weight=400):
     rows = [row for part in words.split("|") for row in pen.wrap(part, size, room, weight)]
     step = round(size * 1.4)
     return "".join(pen.draw(row, x, y + step * i, size, fill, weight) for i, row in enumerate(rows)), y + step * len(rows)
-
-
-def button(pen, word, x, y, edge="var(--link)", ink="link", face="var(--paper)"):
-    """Outlined. The whole picture is the link; the button says where it goes."""
-    w = pen.width(word, 14.5, 600) + 30
-    return (f'<rect x="{x + .75:.2f}" y="{y + .75}" width="{w - 1.5:.1f}" height="36" rx="6" fill="{face}" stroke="{edge}" stroke-width="1.5"/>'
-            + pen.draw(word, x + 15, y + 24, 14.5, ink, 600))
-
-
-def fact(pen, lang, done, words, x, y, room):
-    """A filled dot is tested, a hollow one is not; the words say the same."""
-    drawn, after = text(pen, STATE[lang][not done] + words, x + 15, y, room - 15, 13.5, "soft", 450)
-    return (f'<circle cx="{x + 4.5}" cy="{y - 4.5}" r="3.7" fill="var(--{"ink" if done else "paper"})" stroke="var(--ink)" stroke-width="1.6"/>' + drawn), after
 
 
 def save(name, drawing):

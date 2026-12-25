@@ -28,6 +28,7 @@ function remember() {
   try { history.replaceState(null, '', '#' + query) } catch { /* a sandboxed preview may refuse */ }
 }
 
+const page = { lead() { const w = MODES[mode].WORDS[lang]; $('lead').textContent = mode === 'learn' && Stage.flat ? w.flat : w.lead } }
 function translate() {
   document.documentElement.lang = lang
   document.title = TEXT[lang].page
@@ -37,7 +38,7 @@ function translate() {
   })
   for (const name in MODES) $('mode-' + name).textContent = MODES[name].WORDS[lang].name
   $('modes').setAttribute('aria-label', TEXT[lang].modes)
-  $('lead').textContent = MODES[mode].WORDS[lang].lead
+  page.lead()
   $('back').href = 'https://github.com/sgyliu8' + (lang === 'zh' ? '/sgyliu8/blob/main/README.zh.md' : '')
   $('lang').textContent = lang === 'zh' ? 'English' : '中文'; $('lang').lang = lang === 'zh' ? 'en' : 'zh'
 }
@@ -48,6 +49,7 @@ function build() {
 function show() {
   document.querySelectorAll('[data-in]').forEach(n => { n.hidden = n.dataset.in !== mode })
   for (const name in MODES) $('mode-' + name).setAttribute('aria-pressed', name === mode)
+  Stage.show(mode)
   translate(); build(); remember()
 }
 
@@ -62,7 +64,7 @@ function wake() { if (!frame) { last = performance.now(); frame = requestAnimati
 
 for (const name in MODES) $('mode-' + name).addEventListener('click', () => { if (name !== mode) { mode = name; show() } })
 $('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; show() })
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readPalette(); wake() })
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readPalette(); build() })
 still.addEventListener('change', wake)
 addEventListener('hashchange', () => location.reload())      // a shared link pasted into an open tab
 let width = 0
