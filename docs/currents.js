@@ -82,6 +82,25 @@ export function makeCurrents(lines) {
     if (behind) mesh.material.depthFunc = T.GreaterDepth         // seen through the metal: faint
     mesh.frustumCulled = false; mesh.renderOrder = behind ? 5 : 6; object.add(mesh)
   }
+  // The air of the first burner can be unwound: slots 0 and 1 lie opposite each other, so the middle of both is the burner's axis.
+  const wound = path.slice(), pairs = lines.map((l, i) => l.flow === 'swirl' ? lines.findIndex(o => o.name === l.name.replace(/(\d)(\d)$/, (_, a, b) => (1 - a) + b)) : -1)
+  let twisted = 1
+  function twist(k) {
+    if (k === twisted) return
+    twisted = k
+    const at = (row, i) => new T.Vector3().fromArray(wound, (row * POINTS + i) * 4)
+    pairs.forEach((other, row) => {
+      if (other < 0) return
+      const mid = i => at(row, i).add(at(other, i)).multiplyScalar(.5), axis = mid(POINTS - 1).sub(mid(0)).normalize()
+      let turned = 0, last = null
+      for (let i = 0; i < POINTS; i++) {
+        const m = mid(i), off = at(row, i).sub(m), flat = off.clone().addScaledVector(axis, -off.dot(axis))
+        if (last) turned += Math.atan2(last.clone().cross(flat).dot(axis), last.dot(flat))
+        last = flat; off.applyAxisAngle(axis, -turned * (1 - k)).add(m).toArray(path, (row * POINTS + i) * 4)
+      }
+    })
+    paths.needsUpdate = true
+  }
   object.visible = false
   return {
     object, lines,
@@ -91,7 +110,7 @@ export function makeCurrents(lines) {
         const how = look(l.line), k = row * 12
         l.speed = 0; state[k + 3] = 0
         if (!how) return
-        any = true; l.speed = how.speed ?? 1
+        any = true; l.speed = how.speed ?? 1; if (how.twist !== undefined) twist(how.twist)
         for (const [c, o] of [[how.from, 0], [how.to || how.from, 4]]) { colour.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, T.SRGBColorSpace); state[k + o] = colour.r; state[k + o + 1] = colour.g; state[k + o + 2] = colour.b }
         state[k + 3] = how.show ?? 1; state[k + 9] = Math.min((how.dash ?? .3) / l.long, .9); state[k + 10] = how.wide ?? .016; state[k + 11] = l.speed
       })

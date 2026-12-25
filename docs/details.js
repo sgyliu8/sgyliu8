@@ -44,20 +44,20 @@
   }
   function feed(place, stage) {
     const air = bleed(stage), { bar, stage: best } = PLACES[place]
-    return { ...air, gas: bar, best, extra: Math.max(air.work - bleed(best).work, 0), verdict: air.bar < bar * (place === 'hpvane' ? 1 : 1.05) ? 'back' : stage > best ? 'waste' : 'right' }
+    return { ...air, gas: bar, best, extra: Math.max(air.work - bleed(best).work, 0), verdict: air.bar < bar * (place === 'hpvane' ? 1 : 1.05) ? 'back' : stage > best ? 'waste' : stage < best ? 'between' : 'right' }
   }
   // Metal temperature of a cooled aerofoil. share: air for this row, 1 = as designed. All in °C.
-  const PARTS = { hpvane: { gas: 1300, air: 575, need: .048, film: .4 }, hpblade: { gas: 1170, air: 545, need: .029, film: .4 } }
+  const PARTS = { hpvane: { gas: 1250, air: 575, need: .043, film: .4 }, hpblade: { gas: 1170, air: 545, need: .029, film: .4 } }
   function metal(part, share) {
     const { gas, air, need, film } = PARTS[part]
     return cooled(gas, air, need * share, film * Math.min(1, share))
   }
   const cooled = (gas, air, w, film, coat = .15) => air + (gas - air) * (1 - film) / (1 + w * (1 + coat) * .7 / .045 - film * .7)
 
-  // Sections of two blades from foot (0) to tip (1): how it is set, where its nose and tail point, how thick and how long it is. Degrees from the axis.
+  // Sections of two blades from foot (0) to tip (1): how it is set, where its nose and tail point, how thick and how long it is. Degrees from the axis; the turning is in minus out.
   const SECTIONS = {
     cold: { stagger: [19, 27, 34, 42, 50], in: [40, 43, 46, 50, 55], out: [2, 12, 23, 34, 47], thick: [.09, .07, .055, .043, .037], chord: [1, 1.01, 1.02, 1.03, 1.03] },
-    last: { stagger: [11, 20, 29, 38, 46], in: [32, 22, 12, 1, -9], out: [44, 49, 53, 57, 61], thick: [.142, .12, .10, .085, .074], chord: [1.05, .99, .95, .95, 1] }
+    last: { stagger: [11, 20, 29, 38, 46], in: [-32, -22, -12, -1, 9], out: [44, 49, 53, 57, 61], thick: [.142, .12, .10, .085, .074], chord: [1.05, .99, .95, .95, 1] }
   }
   function section(id, f) {
     const out = {}, x = clamp(f, 0, 1) * 4, i = Math.min(Math.floor(x), 3)
@@ -69,13 +69,13 @@
   const nu = T => 10 ** (10 ** (9.5308 - 3.7466 * Math.log10(T + K))) - .7             // ISO VG 32, cSt
   const rho = T => 865 * (1 - .00074 * (T - 15)), mu = T => nu(T) * 1e-6 * rho(T)
   const D = .45, WIDTH = .7 * D, GAP = .0015 * D / 2, LOAD = 400e3
-  function film(rpm) {                                       // a journal bearing 450 mm wide that carries 40 tonnes
+  function film(rpm) {                                       // a journal bearing 450 mm across that carries 40 tonnes
     const n = Math.max(rpm, 1) / 60, inside = 50, warm = 20 * (rpm / 3000) ** 1.5, T = inside + warm, u = Math.PI * D * n
     const S = mu(T) * n * D * WIDTH / LOAD * (D / 2 / GAP) ** 2, x = Math.log(S), low = Math.log(.0085)
     const open = x < low ? Math.exp(-.0339 * low * low + .4448 * low - .1285) * (S / .0085) ** (-.0678 * low + .4448) : Math.min(Math.exp(-.0339 * x * x + .4448 * x - .1285), 1)
     const off = 1 - open, still = 2 * Math.PI * mu(T) * u * u * (D / 2) * WIDTH / GAP, re = rho(T) * u * GAP / mu(T)
     const watt = still * (1 + (.56 * .7 + 1.93) * off ** 4) * (1 + .0012 * re ** .94)
-    return { rpm, thin: GAP * open * 1e6, off, side: atan(Math.PI * Math.sqrt(1 - off * off) / (4 * off)), warm, hot: T, kW: watt / 1000, litres: 60 * watt / 1.70e6 / Math.max(warm, .5) * 1000 }
+    return { rpm, thin: GAP * open * 1e6, off, warm, hot: T, kW: watt / 1000, litres: 60 * watt / 1.70e6 / Math.max(warm, .5) * 1000 }
   }
   const THIN = 20                                            // µm: below this, oil under high pressure lifts the shaft
   // Thrust pads: the film gets thinner with the load, as the root. Both sides share a fixed play.

@@ -38,7 +38,7 @@ function adapt(material, own, shared) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, own, shared)
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERTEX)
-    shader.fragmentShader = `uniform vec3 uFace; uniform float uGlow, uHeat, uFlame, uPale, uDim; uniform vec3 uClay, uRing; uniform vec4 uTint; uniform vec2 uLong; uniform sampler2D uGas;` + FRAGMENT_HEAD + shader.fragmentShader
+    shader.fragmentShader = `uniform vec3 uFace; uniform float uGlow, uHeat, uFlame, uPale, uDim; uniform vec3 uClay, uRing; uniform vec4 uTint; uniform vec2 uLong, uSpan; uniform sampler2D uGas;` + FRAGMENT_HEAD + shader.fragmentShader
       .replace('void main() {', 'void main() {\ncutHere();')
       .replace('#include <color_fragment>', `
         float shade = 1.;
@@ -48,10 +48,10 @@ function adapt(material, own, shared) {
         vec3 heat = vec3(0.);
         if (uHeat > 0.) { heat = mix(texture2D(uGas, vec2(vPlace.x / ${LENGTH.toFixed(1)} + .5, .5)).rgb, uClay, uPale * uDim) * shade; diffuseColor.rgb = vec3(0.); }
         else diffuseColor.rgb = mix(diffuseColor.rgb, uClay, uPale * uDim) * shade;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * shade, uTint.a);
-        if (abs(vPlace.y - uRing.x) < uRing.y) diffuseColor.rgb = vec3(.02, .16, .56);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * shade, uTint.a * step(abs(vPlace.x - uSpan.x), uSpan.y));
+        if (abs(vPlace.y - uRing.x) < uRing.y) diffuseColor.rgb = vec3(.012, .015, .02);`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - uPale * uDim; roughnessFactor = mix(roughnessFactor, .85, uPale * uDim);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.10, .32, .62) * uGlow;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.10, .32, .62) * uGlow * step(abs(vPlace.x - uSpan.x), uSpan.y);')
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         if (uHeat > 0. && gl_FrontFacing) gl_FragColor.rgb = heat * (uHeat + .3 * normal.y) + vec3(.10, .32, .62) * uGlow;
         if (uFlame > 0.) { // brightest where one looks through most of it
@@ -124,7 +124,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
         if (whole) wide = Math.max(wide, Math.abs(turn(Math.atan2(p.z, p.y) - rest)))
         if (i % 3 === 0 || a.count < 900) for (const t of angles) points.push(p.x, p.y * Math.cos(t * RAD) - p.z * Math.sin(t * RAD), p.y * Math.sin(t * RAD) + p.z * Math.cos(t * RAD))
       }
-      const own = { uWhole: { value: { x: middle.x, y: middle.y, z: middle.z, w: whole ? kind === 'vane' ? 2 : 1 : 0 } }, uShell: { value: shell ? 1 : 0 }, uGlow: { value: 0 }, uHeat: { value: 0 }, uPale: { value: 0 }, uTint: { value: { x: 0, y: 0, z: 0, w: 0 } }, uFlame: { value: flame ? 1 : 0 }, uLong: { value: { x: place.x, y: Math.abs(geometry.boundingBox.max.clone().applyMatrix4(node.matrixWorld).x - place.x) } } }
+      const own = { uWhole: { value: { x: middle.x, y: middle.y, z: middle.z, w: whole ? kind === 'vane' ? 2 : 1 : 0 } }, uShell: { value: shell ? 1 : 0 }, uGlow: { value: 0 }, uHeat: { value: 0 }, uPale: { value: 0 }, uTint: { value: { x: 0, y: 0, z: 0, w: 0 } }, uSpan: { value: { x: 0, y: 99 } }, uFlame: { value: flame ? 1 : 0 }, uLong: { value: { x: place.x, y: Math.abs(geometry.boundingBox.max.clone().applyMatrix4(node.matrixWorld).x - place.x) } } }
       const material = node.material.clone()
       material.side = shell && (!whole || kind === 'vane') ? T.DoubleSide : set === 'engine' ? T.FrontSide : material.side
       if (/^gas/.test(material.name)) { own.uHeat.value = .82; material.metalness = 0; material.roughness = .7; }
@@ -304,7 +304,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     // A machine that cannot keep up gets fewer pixels first, then a picture that stands still between touches.
     slow = dt > 45 ? slow + 1 : Math.max(0, slow - 1)
     if (slow > 12) { slow = 0; if (ratio > 1) { ratio = Math.max(1, ratio * .7); resize(true) } else if (motion) { motion = false; on.slow?.() } }
-    if (motion || moving || held) wake()
+    if (moving || held || motion && (whole || streams.some(c => c.object.visible))) wake()      // a blade alone needs no new picture
   }
   function wake() { if (!frame && alive && seen) { if (performance.now() - last > 200) last = performance.now() - 16; frame = requestAnimationFrame(draw) } }
   function resize(force) {
@@ -389,7 +389,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     if (step) want[step[0]] = step[0] === 'pitch' ? clamp(want.pitch + step[1], -1.35, 1.35) : want.yaw + step[1]
     else if (e.key === '+' || e.key === '=') api.zoom(.8)
     else if (e.key === '-') api.zoom(1.25)
-    else if (e.key === '0' || e.key === 'Escape') api.home()
+    else if (e.key === '0' || e.key === 'Escape') on.home ? on.home() : api.home()
     else return
     e.preventDefault(); wake()
   })
@@ -403,7 +403,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     paint(tint, burning) { for (let i = 0; i < N; i++) gas.image.data.set([...tint(i / (N - 1)), 255], i * 4); gas.needsUpdate = true; want.lit = burning; wake() },
     probe(s, show = true) { probe.material.uniforms.uS.value = s; probe.material.uniforms.uShow.value = show ? 1 : 0; wake() },
     // Light up the parts between two stations whose kind matches.
-    mark(span, kind, more = .02) { for (const q of parts) { q.marked = span && q.s >= span[0] - more && q.s <= span[1] + more && kind.test(q.kind) ? .4 : 0; if (q !== lit) q.own.uGlow.value = q.marked } wake() },
+    mark(span, kind, more = .02) { for (const q of parts) { q.marked = span && q.s >= span[0] - more && q.s <= span[1] + more && kind.test(q.kind) ? .4 : 0; if (q.marked) q.own.uSpan.value = more > .03 ? { x: X((span[0] + span[1]) / 2), y: (span[1] - span[0]) * LENGTH / 2 } : { x: 0, y: 99 }; if (q !== lit) q.own.uGlow.value = q.marked } wake() },
     // How far the vanes are closed (0 to 1); all four rows follow their linkage. pace: how fast the gas moves.
     vanes(closed, speed = 1) { want.closed = closed; pace = speed; wake() },
     // What is on the stage: 'engine', and the names in the other files. at: another place to look from, turn and pitch in degrees;
@@ -421,8 +421,8 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     // Everything whose kind does not match turns pale, so that the rest stands out.
     dim(rest) { want.dim = rest ? 1 : 0; if (rest) for (const q of parts) q.own.uPale.value = rest(q) ? 0 : 1; wake() },
     // Colour laid over parts: look(part) gives [r, g, b, how much] or nothing. ring: a bright line at one height of an exhibit (0 foot, 1 tip).
-    tint(look = () => null) { const c = new T.Color(); for (const q of parts) { const [r, g, b, much] = look(q) || [0, 0, 0, 0]; c.setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace); q.own.uTint.value = { x: c.r, y: c.g, z: c.b, w: much } } wake() },
-    ring(set, f) { const [low, high] = parts.find(q => q.set === set && q.how.span)?.how.span || [0, 1]; shared.uRing.value = f === undefined ? { x: 0, y: 0, z: 0 } : { x: low + f * (high - low), y: .012, z: 0 }; wake() },
+    tint(look = () => null) { const c = new T.Color(); for (const q of parts) { const [r, g, b, much, at = 0, wide = 99] = look(q) || [0, 0, 0, 0]; c.setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace); q.own.uTint.value = { x: c.r, y: c.g, z: c.b, w: much }; q.own.uSpan.value = { x: at, y: wide } } wake() },
+    ring(set, f) { const [low, high] = parts.find(q => q.set === set && q.how.span)?.how.span || [0, 1]; shared.uRing.value = f === undefined ? { x: 0, y: 0, z: 0 } : { x: low + (.03 + .94 * f) * (high - low), y: .012, z: 0 }; wake() },
     clay([r, g, b]) { shared.uClay.value.setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace); wake() },
     // Parts that stay in the opening although they belong to the casing.
     keep(these = () => false) { for (const q of parts) if (q.shell) { q.kept = these(q); q.own.uShell.value = q.kept ? 0 : 1 } wake() },
@@ -446,7 +446,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
       for (const q of parts) if (these(q) && sets.includes(q.set)) box.union(one.copy(q.mesh.geometry.boundingBox).applyMatrix4(q.base))
       if (box.isEmpty()) return
       const c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length(), all = now.dist / now.zoom
-      want.x = c.dot(right) / right.x; want.y = c.dot(up) - want.x * up.x; want.zoom = clamp((c.dot(back) + size * 2.1 + .8) / all, NEAREST, .54); spin.yaw = spin.pitch = 0; wake()
+      want.x = Math.abs(right.x) > .25 ? c.dot(right) / right.x : c.x; want.y = c.dot(up) - want.x * up.x; want.zoom = clamp((c.dot(back) + size * 2.1 + .8) / all, NEAREST, .54); spin.yaw = spin.pitch = 0; wake()
     },
     home() { want.yaw = now.yaw - turn(now.yaw - HOME.yaw); want.pitch = HOME.pitch; want.zoom = 1; want.x = want.y = 0; spin.yaw = spin.pitch = 0; wake() },
     zoom(by) { const z = clamp(want.zoom * by, NEAREST, 1.25); want.zoom = Math.abs(z - 1) < .03 ? 1 : z; if (want.zoom === 1) want.x = want.y = 0; wake() },

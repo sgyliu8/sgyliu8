@@ -49,7 +49,7 @@ function build() {
 function show() {
   document.querySelectorAll('[data-in]').forEach(n => { n.hidden = n.dataset.in !== mode })
   for (const name in MODES) $('mode-' + name).setAttribute('aria-pressed', name === mode)
-  Stage.show(mode); if (mode === 'learn') Topics.show(); else delete $('stage').dataset.split
+  Stage.show(mode); if (mode === 'learn') Topics.show(); else { delete $('stage').dataset.split; delete $('stage').dataset.topic }
   translate(); build(); remember()
   $('stage').dataset.ready = ''
 }

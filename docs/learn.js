@@ -7,15 +7,15 @@ MODES.learn = (() => {
       lead: 'Drag to turn it. Tap a part to go closer.', flat: 'Move along the engine to follow the gas. Click the second burner to put it out or light it again.',
       about: {
         inlet: () => 'Air comes in.', compressor: c => `Twelve rows of blades squeeze the air to ${c.bar} bar. That alone heats it to ${c.at(1)} °C.`,
-        burner1: () => 'Fuel burns here for the first time.', hp: () => 'One row of blades takes out energy and halves the pressure.',
-        burner2: c => c.lit ? `Fuel burns again and brings the gas back to ${c.at(4)} °C.` : `Switched off. The gas passes through at ${c.at(3)} °C.`,
-        lp: () => 'Four rows of blades take out most of the remaining energy.', exhaust: c => `Still ${c.at(5)} °C, hot enough to make steam.`
+        burner1: () => 'Fuel burns here for the first time.', hp: () => 'The high-pressure (HP) turbine: one row of blades takes out energy and halves the pressure.',
+        burner2: c => c.lit ? c.at(3) < 960 ? `In a real engine, ${c.at(3)} °C is too cool to light the fuel.` : c.at(3) > 1110 ? `In a real engine, ${c.at(3)} °C lights the fuel too early.` : `Fuel burns again and brings the gas back to ${c.at(4)} °C.` : `Switched off. The gas passes through at ${c.at(3)} °C.`,
+        lp: () => 'The low-pressure (LP) turbine: four rows of blades take out most of the remaining energy.', exhaust: c => `Still ${c.at(5)} °C, hot enough to make steam.`
       },
       ratio: 'Pressure ratio', fire: 'Burner temperature',
       ghost: 'Dashed line: starting settings', second: 'Second burner', reset: 'Reset', work: 'Work per kg of air', eff: 'Efficiency', exhaust: 'Exhaust',
       note: 'A textbook design-point cycle, not a real engine or a part-load prediction. Cooling air, pressure losses and fuel mass are left out.',
       code: 'See the calculation', probe: 'Position along the engine', chart: 'Gas temperature along the engine',
-      tschart: 'Temperature against entropy: the cycle, lines of equal pressure, and the six states between the steps', entropy: 'Entropy, kJ/(kg K)', ideal: 'ideal', added: 'Shaded: heat added',
+      tschart: 'Temperature against entropy: the cycle, lines of equal pressure, and the six states between the steps', entropy: 'Entropy, kJ/(kg K)', ideal: 'ideal', added: 'Shaded: heating',
       more: { inlet: 'How the vanes turn', compressor: 'See one blade', burner1: 'How the flame holds', hp: 'Look inside a blade', burner2: 'Why it lights by itself', lp: 'See the longest blade', exhaust: 'What carries the shaft' },
       states: ['Air comes in', 'Compressed', 'After the first burner', 'After the HP turbine', 'After the second burner', 'Exhaust'],
       put: 'Put out the second burner', light: 'Light the second burner', out: 'Second burner, off',
@@ -30,13 +30,13 @@ MODES.learn = (() => {
       about: {
         inlet: () => '空气从这里进来。', compressor: c => `十二级叶片把空气压到 ${c.bar} bar，光是压缩就让它升到 ${c.at(1)} °C。`,
         burner1: () => '燃料在这里第一次燃烧。', hp: () => '一级叶片取走能量，压力降到一半。',
-        burner2: c => c.lit ? `燃料再烧一次，气流回到 ${c.at(4)} °C。` : `已熄火，气流以 ${c.at(3)} °C 直接通过。`,
+        burner2: c => c.lit ? c.at(3) < 960 ? `真实机组里，${c.at(3)} °C 的气流点不着燃料。` : c.at(3) > 1110 ? `真实机组里，${c.at(3)} °C 的气流会让燃料过早点燃。` : `燃料再烧一次，气流回到 ${c.at(4)} °C。` : `已熄火，气流以 ${c.at(3)} °C 直接通过。`,
         lp: () => '四级叶片取走剩下的大部分能量。', exhaust: c => `还有 ${c.at(5)} °C，足够产生蒸汽。`
       },
       ratio: '压比', fire: '燃烧室温度', ghost: '虚线：初始设置', second: '第二燃烧室', reset: '重置',
       work: '每千克空气做功', eff: '效率', exhaust: '排气温度',
       note: '教科书式的设计点循环，不是真实机型，也不是部分负荷预测。忽略冷却空气、压力损失和燃料质量。',
-      code: '查看计算代码', probe: '在发动机中的位置', chart: '气流温度沿发动机的变化', tschart: '温度与熵：循环、等压线和各步骤之间的六个状态', entropy: '熵，kJ/(kg·K)', ideal: '理想', added: '阴影：加入的热量',
+      code: '查看计算代码', probe: '在发动机中的位置', chart: '气流温度沿发动机的变化', tschart: '温度与熵：循环、等压线和各步骤之间的六个状态', entropy: '熵，kJ/(kg·K)', ideal: '理想', added: '阴影：加热过程',
       more: { inlet: '导叶怎么转', compressor: '看一片叶片', burner1: '火焰怎么稳住', hp: '看叶片内部', burner2: '为什么自己点燃', lp: '看最长的叶片', exhaust: '什么托住转子' },
       states: ['空气进来', '压缩后', '第一燃烧室后', '高压涡轮后', '第二燃烧室后', '排气'],
       put: '熄灭第二燃烧室', light: '点燃第二燃烧室', out: '第二燃烧室（熄火）',
@@ -143,7 +143,7 @@ MODES.learn = (() => {
     const exhaust = T => T < t6 ? s6 * Math.log(T / t1) / Math.log(t6 / t1) : s6 + CP_GAS * Math.log(T / t6)          // through both 1 and 6
     const low = range(t1 - K, 1150, 48, C => [exhaust(C + K), C]).filter(([s]) => s <= S[1]).map(([s, C]) => [sx(s), sy(C)])
     const lines = [isobar(p2, from, t1 - K, Math.min(t3 - K + 170, TOP)), isobar(p2 / 2, from, t1 - K, Math.min(t3 - K + 170, TOP)), low]
-    lines.forEach((d, i) => { el.isobars[i].setAttribute('d', path(d)); const [x, y] = d.at(-1), t = el.bars[i]; t.setAttribute('x', Math.min(x + (i === 0 ? -6 : 4), cw - 4)); t.setAttribute('y', Math.max(y - 5, 12)); t.setAttribute('text-anchor', i === 0 ? 'end' : i === 2 ? 'end' : 'start'); t.textContent = [p2, p2 / 2, p1][i].toFixed(0) + ' bar' })
+    lines.forEach((d, i) => { el.isobars[i].setAttribute('d', path(d)); const [x, y] = d.at(-1), t = el.bars[i]; t.setAttribute('x', Math.min(x + (i === 0 ? -6 : 4), cw - (i === 1 ? 46 : 4))); t.setAttribute('y', Math.max(y - 5, 12)); t.setAttribute('text-anchor', i === 0 ? 'end' : i === 2 ? 'end' : 'start'); t.textContent = [p2, p2 / 2, p1][i].toFixed(0) + ' bar' })
     const under = (a, b, p) => { const d = range(a - K, b - K, 24, C => [sx(entropy(C + K, p, from)), sy(C)]); return path([[d[0][0], sy(0)], ...d, [d.at(-1)[0], sy(0)]]) + 'Z' }
     el.heat[0].setAttribute('d', under(t2, t3, p2)); el.heat[1].setAttribute('d', lit ? under(t4, t5, p2 / 2) : '')
     // Without losses the steps would be straight up and straight down.

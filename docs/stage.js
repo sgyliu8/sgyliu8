@@ -5,8 +5,8 @@ const Stage = (() => {
   const WORDS = {
     en: {
       poses: 'How to show the engine', closed: 'Closed', cut: 'Cut open', apart: 'Apart',
-      out: 'Zoom out', in: 'Zoom in', home: 'Show the whole engine', pause: 'Stop the movement', play: 'Start the movement', full: 'Full screen',
-      canvas: 'The engine in 3D. Arrow keys turn it, plus and minus zoom, 0 shows all of it.', each: n => `, ${n} in a ring`,
+      out: 'Zoom out', in: 'Zoom in', home: 'Back to the first view', pause: 'Stop the movement', play: 'Start the movement', full: 'Full screen',
+      canvas: 'The engine in 3D. Arrow keys turn it, plus and minus zoom, 0 goes back to the first view.', missing: 'This part did not load.', each: n => `, ${n} in a ring`,
       kinds: {
         blade: 'Rotor blades', vane: 'Fixed vanes', 'inlet vane': 'Vanes that can turn', 'variable vane': 'Vanes that can turn', lever: 'Vane levers', 'unison ring': 'Ring that moves the levers', actuator: 'Drive of the vanes', disc: 'Rotor disc', shaft: 'Rotor shaft', bearing: 'Bearing',
         strut: 'Struts', cone: 'Cone', seal: 'Seal ring', burner: 'Burners', lance: 'Fuel lances', pipe: 'Pipe', hood: 'Air hood', liner: 'Burner wall', mixer: 'Mixing wedges',
@@ -18,8 +18,8 @@ const Stage = (() => {
     },
     zh: {
       poses: '显示方式', closed: '闭合', cut: '剖开', apart: '拆开',
-      out: '缩小', in: '放大', home: '显示整机', pause: '停止转动', play: '继续转动', full: '全屏',
-      canvas: '发动机的三维模型。方向键转动，加减键缩放，按 0 显示整机。', each: n => `，一圈 ${n} 个`,
+      out: '缩小', in: '放大', home: '回到初始视角', pause: '停止转动', play: '继续转动', full: '全屏',
+      canvas: '发动机的三维模型。方向键转动，加减键缩放，按 0 回到初始视角。', missing: '这个部件没有加载成功。', each: n => `，一圈 ${n} 个`,
       kinds: {
         blade: '动叶', vane: '静叶', 'inlet vane': '进口可转导叶', 'variable vane': '可转静叶', lever: '导叶摇臂', 'unison ring': '联动环', actuator: '导叶驱动机构', disc: '轮盘', shaft: '转轴', bearing: '轴承',
         strut: '支撑', cone: '锥体', seal: '密封环', burner: '燃烧器', lance: '燃料喷枪', pipe: '管道', hood: '进气罩', liner: '燃烧室壁', mixer: '掺混楔块',
@@ -49,7 +49,7 @@ const Stage = (() => {
     host.dataset.state = 'loading'
     try {
       const { openView } = await import('./view.js')
-      view = await openView({ host: $('canvas'), model: 'engine.glb', casing, hub, still: still.matches, room: () => shown === 'run' ? [6, 6] : shown === 'find' ? [24, 22] : host.clientWidth < 460 ? [4, 4] : scene ? [14, 50] : host.clientWidth >= 720 ? [54, pose === 'apart' ? 10 : 46] : [4, 46], on: { pick, hover, move: hang, slow: tools, lost, back: load } })
+      view = await openView({ host: $('canvas'), model: 'engine.glb', casing, hub, still: still.matches, room: () => shown === 'run' ? [6, 6] : shown === 'find' ? [24, 22] : host.clientWidth < 460 ? [4, 4] : scene ? [14, 50] : host.clientWidth >= 720 ? [54, pose === 'apart' ? 10 : 46] : [4, 46], on: { pick, hover, move: hang, slow: tools, lost, back: load, home } })
     } catch (e) { console.warn('3D view:', e); return fail() }
     if (last) paint(...last)
     settle(); seen = shown
@@ -57,7 +57,7 @@ const Stage = (() => {
     start = null
     view.settle(); view.show(!!shown); translate(); host.dataset.state = 'live'
   }
-  function lost() { host.dataset.state = 'loading'; view = null; asked = false }   // the browser took the graphics away, and will say when they are back
+  function lost() { host.dataset.state = 'loading'; delete host.dataset.busy; view = null; asked = false; ready = {} }   // the browser took the graphics away, and will say when they are back
   function visit(id) { const [s, , exit, close] = TAGS[id]; view.look(close.s ?? s, close); MODES.learn.touch(exit) }
   function fail() { host.dataset.state = 'none'; flat = true; $('engine').toggleAttribute('hidden', false); host.hidden = true; view?.show(false); view = null; page.lead() }
 
@@ -65,21 +65,29 @@ const Stage = (() => {
   function settle() {
     if (!view) return
     if (shown !== 'learn') view.probe(0, false); else if (at !== null) view.probe(at)
-    dress(true); mark()
+    mark(); dress(true)
   }
 
   // ---- what a topic asks for: what is on the stage, from where it is seen, what moves in it ----
   const FILES = { oil: 'oil.glb', blades: 'blades.glb' }
   const FACE = { hpblade: { yaw: 14, pitch: 12, aside: -1.45 }, hpvane: { yaw: 140, pitch: 12, aside: 2.12 }, compressor: { yaw: -28, pitch: 10 }, lpblade: { yaw: 42, pitch: 8 } }
   let scene = null, ready = {}
+  const home = () => scene ? dress(true) : view?.home()
+  const wanted = () => shown !== 'learn' || !scene ? undefined : scene.exhibit ? 'blades' : scene.sets?.[1]
+  async function fetchPart(need) {                           // the oil system and the single blades come when they are first wanted
+    const by = view
+    ready[need] = 'asked'; host.dataset.busy = ''
+    const how = await by.more(FILES[need], need).then(() => 'here', e => { console.warn('3D view:', e); return 'failed' })
+    if (by !== view) return
+    ready[need] = how; if (!Object.values(ready).includes('asked')) delete host.dataset.busy
+    if (wanted() === need) dress(how === 'here')
+  }
   function dress(moved) {
     if (!view) return
-    const c = shown === 'learn' && scene || {}, need = c.exhibit ? 'blades' : c.sets?.[1]
-    if (need && !ready[need]) {
-      host.dataset.busy = ''
-      view.more(FILES[need], need).then(() => { ready[need] = true; delete host.dataset.busy; dress(true) }, e => { delete host.dataset.busy; console.warn('3D view:', e) })
-      if (c.exhibit) return
-    }
+    const c = shown === 'learn' && scene || {}, need = wanted()
+    if (need && (!ready[need] || moved && ready[need] === 'failed')) fetchPart(need)      // opening the topic again is the second try
+    if (ready[need] === 'failed') host.dataset.missing = say().missing; else delete host.dataset.missing
+    if (c.exhibit && ready[need] !== 'here') { view.stage([]); view.currents(); return }
     view.pose(shown === 'learn' && !scene ? pose : 'cut')
     const css = getComputedStyle(document.documentElement).getPropertyValue('--clay').trim()
     view.clay([1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)))
@@ -91,7 +99,7 @@ const Stage = (() => {
     if (shown === 'run') view.vanes(1 - opened[0], opened[1]); else view.vanes(c.vanes || 0, c.pace || 1)
     view.roll(c.roll ?? 1); view.open(c.open)
     view.hide(c.hide); view.tint(c.tint); view.ring(c.exhibit, c.exhibit && c.slice)
-    if (c.glow) view.mark([Engine.stageAt(c.glow - 1), Engine.stageAt(c.glow)], /blade/, 0); else if (shown === 'learn') view.mark(null)
+    if (c.glow) view.mark([Engine.stageAt(c.glow - 1), Engine.stageAt(c.glow)], /blade/, .04); else if (shown === 'learn') view.mark(null)
     if (shown === 'learn') view.probe(at ?? 0, !scene)
     if (moved) c.look ? view.look(...c.look) : view.home()
   }
@@ -135,7 +143,7 @@ const Stage = (() => {
   }
   function pick(found, x, y, above) {
     hover(found, x, y)
-    if (!found) return scene ? dress(true) : view.home()
+    if (!found) return home()
     if (shown === 'learn') { if (scene) return found.found.set === 'oil' ? view.focus(q => q === found.found) : undefined; view.look(found.s, { y: above }) }
     MODES[shown].touch(found.s)
   }
@@ -164,8 +172,8 @@ const Stage = (() => {
   for (const b of $('poses').children) b.addEventListener('click', () => setPose(b.value))
   $('tool-in').addEventListener('click', () => view?.zoom(.72))
   $('tool-out').addEventListener('click', () => view?.zoom(1.39))
-  $('tool-home').addEventListener('click', () => scene ? dress(true) : view?.home())
-  $('tool-play').addEventListener('click', () => { view?.play(!view.playing); tools() })
+  $('tool-home').addEventListener('click', home)
+  $('tool-play').addEventListener('click', () => { view?.play(!view.playing); tools(); wake() })
   still.addEventListener('change', () => { view?.calm(still.matches); tools() })
   if (!document.fullscreenEnabled) $('tool-full').hidden = true
   $('tool-full').addEventListener('click', () => document.fullscreenElement ? document.exitFullscreen() : host.requestFullscreen())

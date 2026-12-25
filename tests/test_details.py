@@ -48,8 +48,8 @@ class Cooling(unittest.TestCase):
             verdicts = ask(f"Array.from({{ length: 9 }}, (_, i) => D.feed('{place}', i + 4).verdict)")
             self.assertEqual(verdicts[best - 4], "right", place)
             self.assertEqual(verdicts[0], "back", place)
-            self.assertTrue(all(v == "waste" for v in verdicts[best - 3:]), place)
-            self.assertNotIn("waste", verdicts[:best - 4], place)
+            self.assertEqual(set(verdicts[best - 3:]), {"waste"} if best < 12 else set(), place)
+            self.assertLessEqual(set(verdicts[:best - 4]), {"back", "between"}, place)
 
     def test_metal(self):
         self.assertAlmostEqual(ask("D.cooled(1573, 848, .7 / .7 * .04693, .4, 0)"), 1148, 0)
@@ -58,6 +58,13 @@ class Cooling(unittest.TestCase):
             self.assertEqual(t, sorted(t, reverse=True))
             self.assertAlmostEqual(t[2], 845, delta=10)
             self.assertAlmostEqual(t[0], ask(f"D.PARTS.{part}.gas"), 6)
+
+
+class Blades(unittest.TestCase):
+    def test_both_blades_turn_the_flow_most_at_the_foot(self):
+        turned = "[0, .5, 1].map(f => { const s = D.section('%s', f); return Math.abs(s.in - s.out) })"
+        self.assertEqual(ask(turned % "cold"), [38, 23, 8])
+        self.assertEqual(ask(turned % "last"), [76, 65, 52])
 
 
 class Oil(unittest.TestCase):
@@ -80,6 +87,16 @@ class Oil(unittest.TestCase):
         self.assertAlmostEqual(near + far, 400)
         self.assertLess(near, 40)
         self.assertGreater(back, 200)
+
+    def test_the_collar_leans_on_the_pads_that_carry_it(self):
+        """In the drawing the front is on the left: pushed forwards, the collar must stand left of the middle."""
+        code = """(() => { globalThis.add = (svg, tag, look) => (tag === 'path' && look.fill === 'var(--drum)' && (globalThis.collar = look.d), {}); globalThis.still = {}; globalThis.Details = D
+          eval(require('fs').readFileSync('./figures.js', 'utf8').replace("'use strict'", '').replace('const Figures', 'globalThis.Figures'))
+          return [1, 0, -.4].map(load => { Figures.thrust({}, 400, 215, { load, ...D.thrust(load) }, ['', '']); const x = collar.match(/[\\d.]+(?= )/g).map(Number).slice(1, 5); return (Math.min(...x) + Math.max(...x)) / 2 - 200 }) })()"""
+        front, middle, rear = ask(code)
+        self.assertLess(front, -10)
+        self.assertAlmostEqual(middle, 0, 0)
+        self.assertGreater(rear, 10)
 
 
 class Diagram(unittest.TestCase):

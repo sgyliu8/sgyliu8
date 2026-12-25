@@ -1,7 +1,7 @@
 /* The small drawing beside each topic. Every function draws into an empty svg: (svg, width, height, result of details.js, words, more). */
 'use strict'
 const Figures = (() => {
-  const RAD = Math.PI / 180, P = (...p) => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')
+  const OIL = 'rgb(196,138,20)', RAD = Math.PI / 180, P = (...p) => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')
   const line = (svg, d, stroke = 'var(--ink)', width = 1.5, more = {}) => add(svg, 'path', { d, fill: 'none', stroke, 'stroke-width': width, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...more })
   const text = (svg, x, y, words, anchor = 'start', kind = 'soft') => add(svg, 'text', { x, y, 'text-anchor': anchor, class: kind }, words)
   function arrow(svg, a, b, stroke, width = 2.2, size = 8) {
@@ -41,7 +41,7 @@ const Figures = (() => {
     line(svg, P(wanted, at), 'var(--soft)', 1.2, { 'stroke-dasharray': '4 4' })
     line(svg, P(from(C), from(V)), 'var(--soft)', 1.2)
     arrow(svg, from(C), at, 'var(--soft)', 2.4); arrow(svg, from(V), at, r.over > 4 ? 'var(--hot)' : 'var(--ink)', 3)
-    text(svg, from(C)[0] - 4, from(C)[1] - 6, w[2], 'middle'); text(svg, from(V)[0] + 26, Math.min(from(V)[1] + 17, H - 3), w[3], 'end', '')
+    text(svg, from(C)[0] - 4, from(C)[1] - 6, w[2], 'middle'); text(svg, from(V)[0] + 40, Math.min(from(V)[1] + 17, H - 3), w[3], 'end', '')
     text(svg, xv, 12, w[0], 'middle'); text(svg, W - 4, 12, w[1], 'end'); arrow(svg, [W - 8, H * .40], [W - 8, H * .62], 'var(--soft)', 1.6, 7)
   }
 
@@ -81,31 +81,33 @@ const Figures = (() => {
 
   function warm(svg, W, H, r, w, { id }) {
     const { X, Y } = frame(svg, W, H, [0, 150], [500, 1350], [0, 50, 100, 150], [600, 800, 1000, 1200], '°C'), { gas, air } = Details.PARTS[id]
-    add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: Y(880), height: Y(820) - Y(880), fill: 'var(--soft)', opacity: .22 })
+    add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: Y(880), height: Y(820) - Y(880), fill: 'var(--soft)', opacity: .22 }); text(svg, LEFT + 6, Y(820) + 14, w[3])
     line(svg, P([LEFT, Y(gas)], [W - RIGHT, Y(gas)]), colour(gas), 2); text(svg, W - RIGHT - 4, Y(gas) - 6, w[1], 'end')
     line(svg, P([LEFT, Y(air)], [W - RIGHT, Y(air)]), colour(air), 2); text(svg, W - RIGHT - 4, Y(air) - 6, w[2], 'end')
-    line(svg, curve(v => Details.metal(id, v / 100), 0, 150, X, Y), 'var(--ink)', 3); text(svg, X(24), Y(Details.metal(id, .24)) - 8, w[0], 'start', '')
+    line(svg, curve(v => Details.metal(id, v / 100), 0, 150, X, Y), 'var(--ink)', 3); text(svg, X(56), Y(Details.metal(id, .56)) - 9, w[0], 'start', '')
     dot(svg, X(r.share * 100), Y(r.C), colour(r.C))
   }
 
   function section(svg, W, H, r, w, { id }) {
-    const size = Math.min(W * .46, H * .78), way = id === 'last' ? 1 : -1
-    const cut = f => { const s = Details.section(id, f); return foil(W * .46, H * .52, size * s.chord, way * s.in, -s.out, s.thick / 2) }
-    for (const [f, name] of [[0, w[0]], [1, w[1]]]) line(svg, cut(f), 'var(--soft)', 1.2, { 'stroke-dasharray': '4 4' })
-    metal(svg, cut(r.f)); arrow(svg, [W - 14, H * .30], [W - 14, H * .68], 'var(--soft)', 1.8)
-    const q = way * r.in * RAD, a = [W * .46 - size * .52 * r.chord * Math.cos(r.stagger * RAD) - 8, H * .52 + size * .5 * Math.sin(r.stagger * RAD) * 1]
-    arrow(svg, [6, a[1] - (a[0] - 6) * Math.tan(q)], [a[0], a[1]], 'var(--ink)', 2.6)
+    const size = Math.min(W * .46, H * .78)
+    const cut = f => { const s = Details.section(id, f); return foil(W * .46, H * .52, size * s.chord, -s.in, -s.out, s.thick / 2) }
+    const point = (f, i) => cut(f).slice(1).split('L')[i].split(' ').map(Number)      // 0: the nose, 24: the tail
+    for (const [f, name] of [[0, w[0]], [1, w[1]]]) { line(svg, cut(f), 'var(--soft)', 1.2, { 'stroke-dasharray': '4 4' }); const [x, y] = point(f, 24); text(svg, x + 9, y + 2, name) }
+    metal(svg, cut(r.f)); arrow(svg, [W - 14, H * .30], [W - 14, H * .68], 'var(--soft)', 1.8); text(svg, W - 4, H * .30 - 8, w[3], 'end')
+    const q = -r.in * RAD, [nx, ny] = point(r.f, 0), a = [nx - 8 * Math.cos(q), ny - 8 * Math.sin(q)], long = q < 0 ? Math.min(56, (H - 4 - a[1]) / -Math.sin(q)) : 32, b = [a[0] - long * Math.cos(q), a[1] - long * Math.sin(q)]
+    arrow(svg, b, a, 'var(--ink)', 2.6); text(svg, Math.max(b[0] - 5, 28), Math.min(b[1] + 4, H - 5), w[2], 'end', '')
   }
 
   function journal(svg, W, H, r, w, { phase }) {
-    const hole = H * .375, shaft = hole / 1.75, gap = hole - shaft, c = [W * .42, H * .47], off = r.lift ? .86 : Math.min(r.off, .97), side = r.lift ? 0 : r.side * RAD
-    const s = [c[0] - gap * off * Math.sin(side), c[1] + gap * off * Math.cos(side)], ring = (r, q) => [c[0] - r * Math.sin(q), c[1] + r * Math.cos(q)]      // q: from the bottom, the way the shaft turns
-    add(svg, 'circle', { cx: c[0], cy: c[1], r: hole + 9, fill: 'none', stroke: 'var(--core)', 'stroke-width': 12 }); add(svg, 'circle', { cx: c[0], cy: c[1], r: hole, fill: 'rgb(196,138,20)', opacity: .5 })
+    const hole = H * .375, shaft = hole / 1.75, c = [W * .42, H * .46], s = [c[0], c[1] + (hole - shaft) * (r.lift ? .86 : Math.min(r.off, .97))]
+    const ring = (r, d) => [c[0] - r * Math.sin(d * RAD), c[1] + r * Math.cos(d * RAD)], arc = (r, a, b) => Array.from({ length: 25 }, (_, i) => ring(r, a + (b - a) * i / 24))      // degrees from the bottom, the way the shaft turns
+    add(svg, 'circle', { cx: c[0], cy: c[1], r: hole, fill: OIL, opacity: .5 })
+    for (let k = 0; k < 5; k++) metal(svg, P(...arc(hole, 8 + 72 * k, 64 + 72 * k), ...arc(hole + 13, 64 + 72 * k, 8 + 72 * k)) + 'Z')                     // five pads; the shaft lies between the two lowest
     if (!r.lift) {
-      const p = q => { const f = q - side + Math.PI, e = Math.min(r.off, .9); return f > 0 && f < Math.PI ? Math.sin(f) * (2 + e * Math.cos(f)) / (1 + e * Math.cos(f)) ** 2 : 0 }, qs = Array.from({ length: 61 }, (_, i) => side - Math.PI + Math.PI * i / 60), top = Math.max(...qs.map(p))
-      add(svg, 'path', { d: P(...qs.map(q => ring(hole + 15 + 30 * p(q) / top, q)), ...qs.reverse().map(q => ring(hole + 15, q))) + 'Z', fill: 'rgb(196,138,20)', opacity: .85 })
-      text(svg, c[0] + hole + 30, H * .90, w[1], 'start', '')
-    } else { for (const x of [-16, 0, 16]) arrow(svg, [c[0] + x, H - 2], [c[0] + x, c[1] + hole - 3], 'rgb(196,138,20)', 2.6, 8); text(svg, c[0] + 30, H - 6, w[2], 'start', '') }
+      const hill = u => Math.sin(Math.PI * u ** 1.35) * H * .09
+      for (const a of [-64, 8]) add(svg, 'path', { d: P(...Array.from({ length: 25 }, (_, i) => ring(hole + 16 + hill(i / 24), a + 56 * i / 24)), ...arc(hole + 16, a + 56, a)) + 'Z', fill: OIL, opacity: .85 })
+      const at = ring(hole + 24 + H * .09, -44); text(svg, at[0], at[1] + 4, w[1], 'start', '')
+    } else { for (const d of [-36, 36]) arrow(svg, ring(hole + 34, d), ring(hole - 3, d), OIL, 2.6, 8); const at = ring(hole + 38, -42); text(svg, at[0], at[1] + 4, w[2], 'start', '') }
     add(svg, 'circle', { cx: s[0], cy: s[1], r: shaft, fill: 'var(--drum)', stroke: 'var(--ink)', 'stroke-width': 1.5 })
     const turn = still.matches ? .6 : phase * Math.min(r.rpm / 3000 * 3 + .1, 3)
     for (const k of [0, 1, 2]) line(svg, P([s[0] + shaft * .74 * Math.cos(turn + k * 2.094), s[1] + shaft * .74 * Math.sin(turn + k * 2.094)], [s[0] + shaft * .92 * Math.cos(turn + k * 2.094), s[1] + shaft * .92 * Math.sin(turn + k * 2.094)]), 'var(--soft)', 3)
@@ -115,11 +117,11 @@ const Figures = (() => {
 
   function thrust(svg, W, H, r, w) {
     const x = W / 2, y = H * .5, full = 17, slide = -full * (r.far - r.near) / 400, thick = 13, shaft = H * .13, high = H * .42
-    const c = x - slide                                        // pushed forwards (to the left) the collar leans on the front pads
-    for (const [side, film] of [[-1, r.load > 0 ? r.near : r.far], [1, r.load > 0 ? r.far : r.near]]) for (const up of [-1, 1]) {
+    const c = x + slide                                        // pushed forwards (to the left) the collar leans on the front pads
+    for (const side of [-1, 1]) for (const up of [-1, 1]) {
       const px = x + side * (thick + full + 6), a = y + up * (shaft + 8), b = y + up * (high - 2)
-      add(svg, 'path', { d: P([px, a], [px + side * 2.5, b], [px + side * 22, b], [px + side * 20, a]) + 'Z', fill: 'var(--h3)', opacity: .8, stroke: 'var(--ink)', 'stroke-width': 1.2 })
-      add(svg, 'rect', { x: side < 0 ? px - 34 : px + 20, width: 14, y: Math.min((a + b) / 2 - 5, (a + b) / 2 + 5), height: 10, fill: 'var(--core)' })
+      add(svg, 'path', { d: P([px, a], [px + side * 2.5, b], [px + side * 22, b], [px + side * 20, a]) + 'Z', fill: Math.abs(r.load) > .03 && side * r.load < 0 ? OIL : 'var(--core)', stroke: 'var(--ink)', 'stroke-width': 1.2 })
+      add(svg, 'rect', { x: side < 0 ? px - 34 : px + 20, width: 14, y: (a + b) / 2 - 5, height: 10, fill: 'var(--core)' })
     }
     add(svg, 'path', { d: P([20, y - shaft], [c - thick, y - shaft], [c - thick, y - high], [c + thick, y - high], [c + thick, y - shaft], [W - 20, y - shaft], [W - 20, y + shaft], [c + thick, y + shaft], [c + thick, y + high], [c - thick, y + high], [c - thick, y + shaft], [20, y + shaft]) + 'Z', fill: 'var(--drum)', stroke: 'var(--ink)', 'stroke-width': 1.5 })
     if (Math.abs(r.load) > .02) { const long = 24 + 46 * Math.abs(r.load); arrow(svg, r.load > 0 ? [W - 34, y] : [W - 34 - long, y], r.load > 0 ? [W - 34 - long, y] : [W - 34, y], 'var(--hot)', 5, 13) }
@@ -127,15 +129,15 @@ const Figures = (() => {
   }
 
   function system(svg, W, H, r, w, { go }) {
-    const oil = 'rgb(196,138,20)', back = 'rgb(150,84,10)', off = 'var(--line)', tank = H - 30, top = 30, main = !r.cut, at = { lift: W * .14, main: W * .43, spare: W * .73, home: W * .955 }
+    const oil = OIL, back = 'rgb(150,84,10)', off = 'var(--line)', tank = H - 30, top = 30, main = !r.cut, at = { lift: W * .14, main: W * .43, spare: W * .73, home: W * .955 }
     const pipe = (on, colour, ...p) => line(svg, P(...p), on ? colour : off, on ? 4 : 2)
-    pipe(r.cut, oil, [at.spare, tank], [at.spare, top]); pipe(main, oil, [at.main, tank], [at.main, top]); pipe(r.lift && !r.cut, oil, [at.lift, tank], [at.lift, top + 8]); pipe(true, oil, [at.lift - 10, top], [at.home - 24, top]); pipe(true, back, [at.home, top + 6], [at.home, tank])
+    pipe(r.cut, oil, [at.spare, tank], [at.spare, top]); pipe(main, oil, [at.main, tank], [at.main, top]); pipe(r.lift, oil, [at.lift, tank], [at.lift, top + 8]); pipe(true, oil, [at.lift - 10, top], [at.spare, top]); pipe(true, back, [at.spare, top], [at.home, top + 12], [at.home, tank]); text(svg, W, 13, w[7], 'end')
     // Each name is a button: the view flies to that machine.
     const button = (label, press) => { const g = add(svg, 'g', { class: 'to', role: 'button', tabindex: 0, 'aria-label': label }); g.addEventListener('click', press); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press() } }); return g }
     const box = (x, y, name, on, wide, kind) => { const g = button(name, () => Stage.focus(kind)); add(g, 'rect', { x: x - wide / 2, y: y - 14, width: wide, height: 28, rx: 4, fill: 'var(--paper)', stroke: on ? 'var(--ink)' : 'var(--line)', 'stroke-width': on ? 2 : 1.5 }); text(g, x, y + 5, name, 'middle', 'link') }
     const step = (tank - top) / 4
     box(at.main, tank - step * .75, w[1], main, W * .27, 'oil pump'); box(at.main, tank - step * 1.85, w[4], main, W * .27, 'oil cooler'); box(at.main, tank - step * 2.95, w[5], main, W * .27, 'oil filter')
-    box(at.spare, tank - step * .75, w[2], r.cut, W * .27, 'emergency pump'); box(at.lift, tank - step * .75, w[3], r.lift && !r.cut, W * .25, 'lift pump')
+    box(at.spare, tank - step * .75, w[2], r.cut, W * .27, 'emergency pump'); box(at.lift, tank - step * .75, w[3], r.lift, W * .25, 'lift pump')
     const t = button(w[0], () => Stage.focus('oil tank')); add(t, 'rect', { x: 4, y: tank, width: W - 8, height: 28, rx: 4, fill: oil, opacity: .4 }); text(t, W / 2, tank + 19, w[0], 'middle', 'link')
     for (const x of [at.lift, at.main, at.spare]) add(svg, 'circle', { cx: x, cy: top, r: 9, fill: 'var(--paper)', stroke: 'var(--ink)', 'stroke-width': 2.5 })
     const b = button(w[6], () => go('oil', 'journal')); add(b, 'rect', { x: 0, y: 0, width: W * .3, height: 40, fill: 'transparent' }); text(b, at.lift - 12, 13, w[6], 'start', 'link')
@@ -145,6 +147,6 @@ const Figures = (() => {
     vanes, swirl, time, cooling, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
     pulls: ['time', 'cooling', 'hpvane', 'hpblade'], moves: ['vanes', 'journal'],
     along: (x, W = $('figure').viewBox.baseVal.width) => (x * W - LEFT) / (W - LEFT - RIGHT),
-    height: (id, W) => Math.round({ journal: Math.min(W * .74, 260), system: Math.min(W * .72, 250), cold: Math.min(W * .6, 210), last: Math.min(W * .6, 210) }[id] || Math.min(W * .62, 215))
+    height: (id, W) => Math.round({ journal: Math.min(W * .74, 260), system: Math.min(W * .72, 250), hpblade: Math.min(W * .54, 180), hpvane: Math.min(W * .54, 180), cold: Math.min(W * .6, 210), last: Math.min(W * .6, 210) }[id] || Math.min(W * .62, 215))
   }
 })()
