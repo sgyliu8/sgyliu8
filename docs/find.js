@@ -4,16 +4,16 @@ MODES.find = (() => {
   const WORDS = {
     en: {
       name: 'Find the fault',
-      lead: 'One part of this engine may have worn, or nothing is wrong. Open a gauge: every band that the line misses is ruled out.',
+      lead: 'One part of this engine has worn, or nothing is wrong. Open a gauge to rule faults out.',
       engine: (n, of) => `Engine ${n} of ${of}`, versus: (you, it) => `You ${you}, algorithm ${it}`, load: n => `${n}% load, power and vanes held`,
       open: 'Open', fits: 'Fits', out: 'Ruled out', confirm: 'Confirm', next: 'Next engine', result: 'See the result', again: 'Five more engines',
       legend: 'The line is the reading of this engine. A band is where a fault puts it: most often in the dark part, sometimes in the light part.',
-      fault: { compressor: ['C', 'Compressor fouling'], hp: ['H', 'HP turbine erosion'], lp: ['L', 'LP turbine loss'], none: ['N', 'Nothing wrong'] },
+      fault: { compressor: ['C', 'Compressor fouling'], hp: ['H', 'First turbine erosion'], lp: ['L', 'Second turbine loss'], none: ['N', 'Nothing wrong'] },
       sensor: { cdp: 'Compressor exit pressure', cdt: 'Compressor exit temperature', tat: 'Exhaust temperature', fuel: 'Second burner fuel', sevT: 'Second burner inlet temperature', sevP: 'Second burner inlet pressure', flow: 'Air flow' },
       sent: 'These five were sent to you.', today: 'Today’s five engines, the same for everyone.', begin: 'Open any gauge, or choose a fault to see its bands.',
       left: (n, now, then) => n === 1 ? `Only one is left. Worth ${now}.` : now === then ? `${n} are still possible. A right answer is worth ${now}.` : `${n} are still possible. Answer now for ${now}, or open another gauge and play for ${then}.`,
       right: (is, p) => `Right, ${is}. +${p}.`, wrong: is => `No, ${is}.`,
-      is: { compressor: 'it is compressor fouling', hp: 'it is HP turbine erosion', lp: 'it is LP turbine loss', none: 'nothing is wrong' },
+      is: { compressor: 'it is compressor fouling', hp: 'it is first turbine erosion', lp: 'it is second turbine loss', none: 'nothing is wrong' },
       why: {
         compressor: 'Dirty blades pass less air and heat it more: pressure falls while the air leaving the compressor gets hotter.',
         hp: 'A worn turbine lets more gas through, so pressure falls. The compressor then works less, and its air gets cooler.',
@@ -24,7 +24,7 @@ MODES.find = (() => {
       rival: (list, p) => `The algorithm opened ${list.length > 1 ? 'gauges' : 'gauge'} ${list.join(' and ')}${p ? ` and got ${p}` : ' and was wrong'}.`,
       win: (a, b) => `You beat the algorithm, ${a} to ${b}.`, draw: a => `A draw with the algorithm, ${a} all.`, lose: (a, b) => `The algorithm wins, ${b} to ${a}.`,
       record: 'Your best round so far.', best: n => `Your best round is ${n}.`,
-      tip: 'A good start is gauge 2: it splits fouling from erosion. Gauge 4 then finds the LP turbine.',
+      tip: 'A good start is gauge 2: it splits fouling from erosion. Gauge 4 then finds the second turbine.',
       table: ['Engine', 'Fault', 'You', 'Algorithm'], cell: (p, n) => `${p}, ${n} ${n > 1 ? 'gauges' : 'gauge'}`, said: f => `0, said ${f}`, sum: 'Total',
       share: 'Copy a link to these five', copied: 'Link copied', bar: 'The link is in the address bar',
       note: 'Fault sizes and gauge errors come from my own research model, built on pyCycle with generic component maps. Synthetic faults, not data from a real engine. The algorithm weighs every fault against the readings and opens another gauge only while that pays.',
@@ -32,7 +32,7 @@ MODES.find = (() => {
     },
     zh: {
       name: '找故障',
-      lead: '这台机器可能有一个部件磨损了，也可能没坏。点开一块表：竖线碰不到的带子，就排除。',
+      lead: '这台机器有一个部件磨损了，或者根本没坏。点开一块表，排除几种可能。',
       engine: (n, of) => `第 ${n} 台，共 ${of} 台`, versus: (you, it) => `你 ${you} 分，算法 ${it} 分`, load: n => `${n}% 负荷，功率和导叶不变`,
       open: '打开', fits: '说得通', out: '已排除', confirm: '确认', next: '下一台', result: '看成绩', again: '再来五台',
       legend: '竖线是这台机器的读数。带子是某个故障会让读数落在哪里：深色处最常见，浅色处少见但可能。',
@@ -147,7 +147,6 @@ MODES.find = (() => {
     rows[id] = { i, button, name, value, lanes, needle }
     $('gauges-list').append(node('li', {}, button))
   })
-  $('gauges-list').append(node('li', { className: 'legend' }))
 
   function fill(id, possible) {
     const { i, button, name, value, lanes, needle } = rows[id], words = say(), { nominal, sigma } = Plant.DATA.faults.cases[trouble.load]
@@ -189,13 +188,12 @@ MODES.find = (() => {
     put('points', words.versus(total('you'), total('it')))
     $('scores').replaceChildren(...Array.from({ length: ROUNDS }, (_, i) => node('i', { textContent: card[i]?.you.points ?? '', className: card[i] ? card[i].you.points ? 'won' : 'lost' : play && i === card.length ? 'now' : '' })))
     SENSORS.forEach(id => fill(id, possible))
-    write($('gauges-list').lastChild, words.legend)
     for (const b of $('faults').children) {
       const f = b.value, out = !possible.includes(f), sure = choice === f && n > 0
       ;[...words.fault[f], sure ? words.confirm : out ? words.out : ''].forEach((text, i) => write(b.children[i], text))
       b.setAttribute('aria-pressed', choice === f); b.className = sure ? 'primary' : out ? 'out' : ''
     }
-    $('gauges-list').hidden = end; $('tally').hidden = !end; $('faults').hidden = !play; $('after').hidden = play; $('share').hidden = !end
+    $('gauges-list').classList.toggle('fresh', play && !n); $('gauges-list').hidden = end; $('tally').hidden = !end; $('faults').hidden = !play; $('after').hidden = play; $('share').hidden = !end
     if (play) { put('verdict', n ? words.left(possible.length, Plant.points(true, n), Plant.points(true, n + 1)) : ''); put('why', n ? '' : (linked && !card.length ? words[linked] + (lang === 'en' ? ' ' : '') : '') + words.begin) }
     else if (!end) { put('verdict', last.you.answer === last.fault ? words.right(words.is[last.fault], last.you.points) : words.wrong(words.is[last.fault])); put('why', words.why[last.fault] + (lang === 'en' ? ' ' : '') + lesson()) }
     else {

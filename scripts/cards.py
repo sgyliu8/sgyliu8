@@ -16,7 +16,7 @@ from cycle import solve
 from draw import ROOT, Type, page, save, text
 
 PARTS = {
-    "en": dict(inlet="Inlet", compressor="Compressor", burner1="First burner", hp="HP turbine", burner2="Second burner", lp="LP turbine"),
+    "en": dict(inlet="Inlet", compressor="Compressor", burner1="First burner", hp="First turbine", burner2="Second burner", lp="Second turbine"),
     "zh": dict(inlet="进气", compressor="压气机", burner1="第一燃烧室", hp="高压涡轮", burner2="第二燃烧室", lp="低压涡轮"),
 }
 COLOURS = dict(inlet=("t15", "t15"), compressor=("t15", "t575"), burner1=("t575", "t1250"), hp=("t1250", "t1030"), burner2=("t1030", "t1250"), lp=("t1250", "t575"))

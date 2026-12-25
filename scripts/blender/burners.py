@@ -469,8 +469,8 @@ def second(gas):
     turned("mixer.sheet", sheet(line(MIXO, 1.06, STEP2 - .03, n), AIR, SKIN), "alloy", "liner", segments=160)
     p = Part()
     for t in (-.25, .25):
-        wedge(p, 1.085, STEP * t, MIXO(1.17), 6.0, .150, .088, 1, "ceramic")
-        wedge(p, 1.120, STEP * t, MIXI(1.17), 7.6, .125, .070, -1, "ceramic")
+        wedge(p, 1.075, STEP * t, MIXO(1.17), 8.6, .165, .125, 1, "ceramic")
+        wedge(p, 1.115, STEP * t, MIXI(1.19), 8.8, .135, .100, -1, "ceramic")
     around(p.object("vortex", "mixer", 20, .0022), COUNT)
     seated(lance(), sawn=False)
     p = Part()                                               # the step: heat shields that look downstream

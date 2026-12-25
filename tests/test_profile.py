@@ -51,7 +51,7 @@ class Page(unittest.TestCase):
             self.assertAlmostEqual(js["efficiency"], py.efficiency, places=9)
 
     def test_the_numbers_on_the_profile_page_are_what_the_page_shows_for_that_part(self):
-        exits = dict(re.findall(r"(\w+): \[[\d.]+, [\d.]+, ([\d.]+), \{", (ROOT / "docs/stage.js").read_text(encoding="utf-8")))
+        exits = dict(re.findall(r"(\w+): \[[\d.]+, ([\d.]+), \{", (ROOT / "docs/stage.js").read_text(encoding="utf-8")))
         for name, text in READMES.items():
             for part, words, shown in re.findall(r"part=(\w+)\"><picture>.*?alt=\"([^\"]*?) (\d+) °C\"", text):
                 there = self.node(f"(s => [E.partAt(s), Math.round(E.state(E.solve({{ratio: 30, fire: 1250, second: 1}}), s).C)])({exits[part]})")
@@ -105,12 +105,12 @@ class Readme(unittest.TestCase):
             self.assertLess(len(re.findall(r"[A-Za-z][\w'-]*|[\u4e00-\u9fff]", seen)), 180, name)
 
     def test_every_part_opens_in_the_model(self):
-        tags = re.search(r"(?s)const TAGS = \{(.*?)\n  \}", (ROOT / "docs/stage.js").read_text(encoding="utf-8")).group(1)
+        known = re.search(r"(?s)const PARTS = \{(.*?)\n  \}", (ROOT / "docs/stage.js").read_text(encoding="utf-8")).group(1)
         for name, text in READMES.items():
             parts = re.findall(r"&amp;part=(\w+)", text)
             self.assertEqual(len(parts), 6, name)
             for part in parts:
-                self.assertIn(part + ":", tags)
+                self.assertIn(part + ":", known)
 
     def test_chinese_links_open_chinese_pages(self):
         links = re.findall(r'(https://sgyliu8\.github\.io/[^")\s]*)', READMES["README.zh.md"])

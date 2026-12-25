@@ -4,7 +4,7 @@ import importlib, sys, time
 import numpy as np
 import kit, bpy
 
-MODULES = ["compressor", "burners", "turbine", "housing"]
+MODULES = ["compressor", "bearings", "burners", "turbine", "housing", "air"]
 HERO = dict(eye=(-7.47, -13.48, 4.28), roll=5.5, fit=.012)
 
 

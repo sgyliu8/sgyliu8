@@ -19,9 +19,35 @@
     return { t: [t1, t2, t3, t4, t5, t6], work, heat, efficiency: work / heat, ratio }
   }
 
+  // The same cycle with air taken out of the compressor, per kg of air at the inlet; second as in solve(). Take: [behind which stage, share of the inlet air, the row it cools].
+  // The burners still reach `fire`. Air for a row of vanes joins before the row works, air for blades behind it. Any other place means that the air is lost.
+  const STAGES = 12, LP_ROWS = 4, MIXING = .07
+  const COOLING = [[12, .050, 'hp vane'], [12, .035, 'hp blade'], [9, .040, 'lp vane 1'], [9, .030, 'lp blade 1'], [9, .020, 'lp vane 2'], [6, .012, 'lp blade 2'], [6, .010, 'lp vane 3']]
+  function cooled(takes = COOLING, { ratio = 30, fire = 1250, second = 1 } = {}) {
+    const rise = T_INLET * (ratio ** COMPRESS - 1) / STAGES, left = stage => takes.reduce((all, [behind, share]) => behind < stage ? all - share : all, 1)
+    let work = 0, flow = left(STAGES + 1), p = ratio, t = fire + K
+    for (let k = 1; k <= STAGES; k++) work -= CP_AIR * rise * left(k)
+    const join = place => { for (const [behind, share, where] of takes) if (where === place) { t = (flow * t + share * (T_INLET + rise * behind)) / (flow + share); flow += share; p *= 1 - MIXING * share / flow } }
+    const row = (name, by) => { join(name.replace('*', 'vane')); const drop = by || p, after = t * drop ** -EXPAND; work += flow * CP_GAS * (t - after); p /= drop; t = after; join(name.replace('*', 'blade')) }
+    let heat = flow * CP_GAS * (t - T_INLET - rise * STAGES)
+    row('hp *', HP_EXPANSION)
+    const again = t + (fire + K - t) * second; heat += flow * CP_GAS * (again - t); t = again
+    for (let i = 1; i <= LP_ROWS; i++) row(`lp * ${i}`, i < LP_ROWS ? (ratio / HP_EXPANSION) ** (1 / LP_ROWS) : undefined)       // the last row expands to the pressure outside
+    return { work, heat, efficiency: work / heat, exhaust: t - K }
+  }
+
   // Axial positions where each part starts, matching the drawing.
   const PARTS = [[0, 'inlet'], [.05, 'compressor'], [.425, 'burner1'], [.54, 'hp'], [.605, 'burner2'], [.715, 'lp'], [.91, 'exhaust']]
   const partAt = x => PARTS.reduce((name, [from, id]) => x >= from ? id : name, 'inlet')
+
+  // How many compressor stages the air has passed at x. The stages get shorter towards the back; each does the same work.
+  const FIRST = .058, SHRINK = .052, PITCH = .352 / (STAGES - SHRINK * STAGES * (STAGES - 1) / 2)
+  function stage(x) {
+    const y = Math.min(Math.max((x - FIRST) / PITCH, 0), .352 / PITCH), b = 1 + SHRINK / 2
+    return (b - Math.sqrt(b * b - 2 * SHRINK * y)) / SHRINK
+  }
+
+  const stageAt = k => FIRST + PITCH * (k * (1 + SHRINK / 2) - SHRINK * k * k / 2)   // where stage k ends
 
   // Gas state at axial position x: temperature (K), pressure (bar), entropy (kJ/kg K).
   function state(c, x) {
@@ -33,7 +59,7 @@
     const s4 = s3 + ds(CP_GAS, R_GAS, t3, t4, p2, p4), s5 = s4 + ds(CP_GAS, R_GAS, t4, t5, 1, 1)
     let T, p, s
     if (x < .42) {
-      T = t1 + (t2 - t1) * ramp(.05, .41)
+      T = t1 + (t2 - t1) * stage(x) / STAGES
       p = p1 * (T / t1) ** (1 / COMPRESS)
       s = ds(CP_AIR, R_AIR, t1, T, p1, p)
     } else if (x < .54) {
@@ -77,7 +103,7 @@
     }
   }
 
-  const api = { solve, state, partAt, pchip, PARTS, CASING, HUB, casing: pchip(CASING), hub: pchip(HUB) }
+  const api = { solve, cooled, COOLING, state, partAt, stageAt, CP_AIR, CP_GAS, R_AIR, R_GAS, pchip, PARTS, CASING, HUB, casing: pchip(CASING), hub: pchip(HUB) }
   if (typeof module !== 'undefined') module.exports = api
   else root.Engine = api
 })(this)

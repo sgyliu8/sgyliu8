@@ -391,9 +391,19 @@ def shell_ring(o, count, phase=0., margin=1.5):
 
 def kind(o, name):
     """What the visitor taps on: blade, vane, inlet vane, lever, disc, shaft, bearing, strut, burner, lance, pipe, liner,
-    mixer, flame, casing, flange, bolt, diffuser, cone, seal. Works on one object or a list; returns it."""
+    mixer, flame, casing, flange, bolt, diffuser, cone, seal, variable vane, unison ring, actuator, pad. Works on one object or a list; returns it."""
     for one in (o if isinstance(o, (list, tuple)) else [o]):
         one["kind"] = name
+    return o
+
+
+def current(name, flow, points, ring=None, part="rotor", **more):
+    """A line along which the page lets something move: cooling air, fuel or oil. points: (x, y, z) in the model.
+    `flow` names what moves; ring: angles at which the line is repeated. It is not drawn in pictures."""
+    o = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(o)
+    o["flow"], o["path"], o["ring"], o["part"] = flow, [round(float(v), 4) for p in points for v in p], list(ring or [0]), part
+    for k, v in more.items():
+        o[k] = v
     return o
 
 
@@ -426,7 +436,13 @@ def shade_ends(distance=.3, samples=64):
 
 
 def export(path):
-    """The browser's model: every mesh once, its ring rule and part as extras. Materials called gas* are coloured there."""
+    """The browser's model: every mesh once, its ring rule and part as extras. Materials called gas* are coloured there.
+    The lines of current() travel as one text with the scene, in thousandths, already in the browser's axes."""
+    import json
+    lines = [{"name": o.name, **{k: o[k] for k in o.keys() if k not in ("ring", "path")}, "ring": list(o["ring"]), "path": [round(1000 * v) for x, y, z in zip(*[iter(o["path"])] * 3) for v in (x, z, -y)]}
+             for o in bpy.data.objects if "flow" in o]
+    if lines:
+        bpy.context.scene["currents"] = json.dumps(lines, separators=(",", ":"))
     for o in [o for o in bpy.data.objects if o.get("copy") or o.type != "MESH"]:
         bpy.data.objects.remove(o)
     for o in bpy.data.objects:

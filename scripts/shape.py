@@ -33,11 +33,21 @@ def pchip(knots):
 casing, hub = pchip(CASING), pchip(HUB)
 
 
+STAGES, FIRST, SHRINK = 12, .058, .052                       # compressor: where stage 1 starts, and how much shorter each stage is
+PITCH = .352 / (STAGES - SHRINK * STAGES * (STAGES - 1) / 2)
+
+
+def stage(x):
+    """How many compressor stages the air has passed at x: 0 to 12, with fractions."""
+    y, b = min(max((x - FIRST) / PITCH, 0), .352 / PITCH), 1 + SHRINK / 2
+    return (b - (b * b - 2 * SHRINK * y) ** .5) / SHRINK
+
+
 def temperature(cycle):
-    """Gas temperature in °C along the axis. Equal work per stage makes the
-    blade rows straight lines; heat release is drawn as a smooth rise."""
+    """Gas temperature in °C along the axis. Every stage does the same work, and the stages get shorter towards the
+    back, so the compressor's line gets steeper; heat release is drawn as a smooth rise."""
     c = cycle.celsius()
-    pts = [(0, c["inlet"]), (.05, c["inlet"]), (.41, c["compressor"]), (.435, c["compressor"]),
+    pts = [(0, c["inlet"]), (FIRST, c["inlet"]), (.41, c["compressor"]), (.435, c["compressor"]),
            (.53, c["burner1"]), (.55, c["burner1"]), (.585, c["hp_turbine"]),
            (.61, c["hp_turbine"]), (.705, c["burner2"]), (.72, c["burner2"]),
            (.905, c["lp_turbine"]), (1, c["lp_turbine"])]
@@ -45,7 +55,7 @@ def temperature(cycle):
     def f(x):
         for (x0, a), (x1, b) in zip(pts, pts[1:]):
             if x <= x1:
-                t = (x - x0) / (x1 - x0)
+                t = stage(x) / STAGES if x0 == FIRST else (x - x0) / (x1 - x0)
                 if b > a and x0 > .42:
                     t = t * t * (3 - 2 * t)
                 return a + (b - a) * t
