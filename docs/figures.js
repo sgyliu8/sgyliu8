@@ -63,8 +63,8 @@ const Figures = (() => {
     zone(20, Math.max(low, 20), 'var(--soft)', .28); zone(Math.max(low, 20), high, 'var(--good)', .30); zone(high, 105, 'var(--hot)', .13); zone(105, 160, 'var(--soft)', .16)
     const nox = v => Math.max(Math.log10(m(v).nox), 0) / 4                                 // no scale of its own: it rises a thousandfold
     line(svg, curve(v => 900 + 1300 * nox(v), 20, 160, X, Y), 'var(--soft)', 1.8, { 'stroke-dasharray': '5 4' }); text(svg, X(134), Y(900 + 1300 * nox(134)) - 8, w[4])
-    line(svg, curve(v => m(v).C, 20, 160, X, Y), 'var(--ink)', 3); if (W > 310) text(svg, W - RIGHT, Y(m(114).C) - 9, w[3], 'end', '')
-    if (low > 26) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), TOP + 13, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 16, w[2], 'end')
+    line(svg, curve(v => m(v).C, 20, 160, X, Y), 'var(--ink)', 3); text(svg, W - RIGHT, Y(m(114).C) - 9, w[3], 'end', '')
+    if (low > 26 && W > 300) text(svg, X(20) + 4, TOP + 13, w[0]); text(svg, X((Math.max(low, 20) + high) / 2) + (r.hydrogen ? 14 : 0), TOP + 13, w[1], r.hydrogen ? 'start' : 'middle', ''); text(svg, W - RIGHT - 4, H - FOOT - 16, w[2], 'end')
     dot(svg, X(100 * r.fuel), Y(r.C), r.state === 'out' ? 'var(--soft)' : colour(r.C))
   }
 
