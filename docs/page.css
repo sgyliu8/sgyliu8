@@ -11,6 +11,7 @@
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
+#stage:not([data-ready]) { visibility: hidden } /* until one mode is chosen, or the controls of all three would flash up */
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums }
 header, main { max-width: 1080px; margin: 0 auto; padding: 0 24px }
 header { display: flex; justify-content: space-between; align-items: center; padding-block: 12px }
@@ -25,15 +26,41 @@ svg text { font: 500 14px Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJ
 #engine text { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round }
 svg text.soft { fill: var(--soft) }
 svg text.value { font-weight: 650; paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round }
-#ghost-note { color: var(--soft); font-size: 14px; margin-left: 16px }
+#ghost-note { color: var(--soft); font-size: 14px }
 #engine, #chart { touch-action: pan-y }
 #stage:has(#chart:not([hidden] *)) #engine, #chart { cursor: ew-resize }
 
-#reading { display: grid; grid-template-columns: minmax(9em, auto) 6em 1fr; gap: 16px; align-items: baseline; justify-content: start; margin: 0 0 8px; font-size: 20px }
-#r-part { font-weight: 650 }
-#probe { display: block; width: 100%; margin: 0 0 10px }
+#view { position: relative; margin: 0 0 6px; touch-action: pan-y }
+#canvas, #poster { display: block; width: 100%; aspect-ratio: 2.5 }
+#canvas canvas { display: block; width: 100%; height: 100%; cursor: grab; outline-offset: -3px; opacity: 0; transition: opacity .5s; touch-action: pan-y }
+#view[data-state=live] canvas { opacity: 1 }
+.slim #canvas, .slim #poster { aspect-ratio: 3.7 } .slim :is(#poses, #tools) { display: none }
+#poster { position: absolute; inset: auto 0 0; object-fit: contain; pointer-events: none; transition: opacity .5s }
+#view[data-state=live] #poster { opacity: 0 } #view:not([data-state=live]) :is(#tags, #tag-lines, #pins, #tools) { display: none }
+#tags button { position: absolute; left: 0; top: 0; min-height: 28px; padding: 2px 8px; border: 0; font-weight: 550; font-size: 15px; white-space: nowrap; border-radius: 6px }
+#tags button:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px }
+#tag-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible }
+#tag-lines path { stroke: var(--soft); fill: none; opacity: .6 }
+#tip { position: absolute; left: 0; top: 0; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 4px 10px; font-size: 14px; white-space: nowrap; pointer-events: none; z-index: 2 }
+#poses, #tools { position: absolute; bottom: 0 }
+#poses { left: 0 } #poses button, #tools { background: var(--paper) } #poses button[aria-pressed=true] { background: var(--ink) }
+#tools { right: 0; display: flex; border-radius: 8px 0 0 0 }
+#tools button { width: 40px; padding: 0; border-color: transparent; display: grid; place-items: center }
+#tools button:hover { border-color: var(--line) }
+#tools svg { width: 16px; height: 16px } #tools path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+#tool-play .go-on, #tool-play[data-on=true] .stop { display: none } #tool-play[data-on=true] .stop, #tool-play[data-on=false] .go-on { display: inline } #tool-play[data-on=false] .stop { display: none }
+#view:fullscreen { background: var(--paper); margin: 0 } #view:fullscreen #canvas, #view:fullscreen #poster { aspect-ratio: auto; height: 100% } #view:fullscreen :is(#poses, #tools) { bottom: 24px } #view:fullscreen #poses { left: 24px } #view:fullscreen #tools { right: 24px }
+
+#now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 28px; margin: 4px 0 6px }
+#reading { display: flex; gap: 0 18px; align-items: baseline; margin: 0; font-size: 20px }
+#reading strong { min-width: 8em; font-weight: 650 } #reading span { min-width: 4.4em } #reading span + span { min-width: 3.9em }
+#about { flex: 1 1 24em; margin: 0; min-height: 1.5em; color: var(--soft) }
+#probe { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none }
+#chart:has(~ #probe:focus-visible) { outline: 3px solid var(--h0); outline-offset: 2px; border-radius: 4px }
+#chart .part { fill: var(--soft) } #chart .part.here { fill: var(--ink); font-weight: 650 }
 input[type=range] { accent-color: var(--ink); height: 28px }
 .tabs { display: inline-flex }
+#graph { position: relative } #graph .tabs { position: absolute; left: 0; top: 14px; z-index: 1; background: var(--paper) } #ghost-note { position: absolute; left: 0; top: 62px; margin: 0 }
 .tabs button { border-radius: 0; color: var(--soft) }
 .tabs button:first-child { border-radius: 6px 0 0 6px }
 .tabs button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px }
@@ -73,7 +100,8 @@ dd { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.02em; white
 .say { font-size: 18px; margin: 20px 0 0; min-height: 1.5em; max-width: 72ch }
 .say:empty { display: none }
 
-#modes { margin: 6px 0 12px }
+#top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-bottom: 10px }
+#top h1 { margin: 6px 0 }
 #modes button { min-width: 7.5em }
 .primary { background: var(--go); border-color: var(--go); color: #fff; font-weight: 600 }
 .primary:hover { border-color: var(--ink) }
@@ -173,6 +201,10 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 .pin { cursor: pointer }
 .pin .face { fill: var(--paper); stroke: var(--link); stroke-width: 1.5 }
 #engine .pin text { font-size: 12px; font-weight: 650; stroke: none; fill: var(--link) }
+button.pin { position: absolute; left: 0; top: 0; min-height: 0; width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--link); border-radius: 50%; background: var(--paper); color: var(--link); font-size: 13px; font-weight: 650; line-height: 1 }
+button.pin::before { content: ""; position: absolute; inset: -9px }
+button.pin:is(:hover, .near) { border-color: var(--link); box-shadow: 0 0 0 2px var(--link) }
+button.pin.open { background: var(--ink); border-color: var(--ink); color: var(--paper) }
 .pin:hover .face, .pin.near .face { stroke-width: 3 }
 .pin.open { cursor: default } .pin.open .face { fill: var(--ink); stroke: var(--ink) } #engine .pin.open text { fill: var(--paper) }
 .spot.out rect { opacity: .25 }
@@ -189,10 +221,13 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 }
 @media (max-width: 720px) {
   header, main { padding-inline: 16px }
+  button.pin { width: 21px; height: 21px; font-size: 12px }
+  #canvas, #poster { aspect-ratio: 1.7 } .slim #canvas, .slim #poster { aspect-ratio: 2.5 } [data-mode=find] #canvas, [data-mode=find] #poster { aspect-ratio: 2 } #tools button { width: 36px } #tools :is(#tool-out, #tool-in) { display: none } #poses button { padding-inline: 12px; white-space: nowrap }
   #panel { grid-template-columns: 1fr }
-  #reading { grid-template-columns: minmax(7.4em, auto) 5em 1fr; gap: 10px; font-size: 17px }
-  .tabs { display: flex }
-  #ghost-note { display: block; margin: 8px 0 0 }
+  #reading { font-size: 18px } #reading strong { min-width: 7em } #about { flex-basis: 100%; min-height: 3em }
+  #poses, #tools { position: static } #view:not(.slim) { display: flex; flex-wrap: wrap; justify-content: space-between } #canvas { flex: 0 0 100% } #poster { inset: 0 0 auto; height: auto }
+  .tabs { display: flex } #modes { flex: 1 0 100% }
+  #graph .tabs { position: static; margin-top: 10px } #ghost-note { position: static; display: block; margin: 8px 0 0 }
   .tabs button { flex: 1; padding-inline: 6px }
   #modes button { min-width: 0 }
   .bar { gap: 8px 16px }
@@ -231,6 +266,10 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
   #after button { flex: 1 }
   #tally th, #tally td { padding: 7px 8px 7px 0; font-size: 14px; line-height: 1.35 }
 }
+@media (max-height: 480px) and (orientation: landscape) {
+  header { padding-block: 4px } .lead { display: none } #top { margin-bottom: 0 } #top h1 { font-size: 22px } #modes { flex: none }
+  #canvas, #poster { aspect-ratio: auto; height: calc(100vh - 130px); min-height: 200px } #view.slim :is(#canvas, #poster) { aspect-ratio: auto; height: 46vh; min-height: 0 }
+}
 @media (max-width: 350px) {
   #readouts div { grid-column: 1 / -1; grid-template-columns: 1fr auto; padding: 4px 0 } #readouts dt { white-space: normal } #s-split { grid-column: 1 / -1 }
 }
@@ -238,6 +277,7 @@ kbd { font: inherit; font-size: 13px; color: var(--soft); margin-left: 8px }
 @media (forced-colors: active) { #levers input { appearance: auto } .aim { display: none } }
 @media (prefers-reduced-motion: reduce) {
   .flow, .row-blade { animation: none }
+  #canvas canvas, #poster { transition: none }
   .needle.shown, .lane { transition: none }
   .switch input, .switch input::after { transition: none }
 }

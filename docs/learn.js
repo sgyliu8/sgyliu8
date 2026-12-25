@@ -4,7 +4,13 @@ MODES.learn = (() => {
   const WORDS = {
     en: {
       name: 'How it works',
-      lead: 'Move along the engine to follow the gas. Click the second burner to put it out or light it again.',
+      lead: 'Drag to turn it. Tap a part to go closer.', flat: 'Move along the engine to follow the gas. Click the second burner to put it out or light it again.',
+      about: {
+        inlet: () => 'Air comes in.', compressor: c => `Twelve rows of blades squeeze the air to ${c.bar} bar. That alone heats it to ${c.at(1)} °C.`,
+        burner1: () => 'Fuel burns here for the first time.', hp: () => 'One row of blades takes out energy and halves the pressure.',
+        burner2: c => c.lit ? `Fuel burns again and brings the gas back to ${c.at(4)} °C.` : `Switched off. The gas passes through at ${c.at(3)} °C.`,
+        lp: () => 'Four rows of blades take out most of the remaining energy.', exhaust: c => `Still ${c.at(5)} °C, hot enough to make steam.`
+      },
       axis: 'Along the engine', ts: 'T–s diagram', ratio: 'Pressure ratio', fire: 'Burner temperature',
       ghost: 'Dashed line: starting settings', second: 'Second burner', reset: 'Reset', work: 'Work per kg of air', eff: 'Efficiency', exhaust: 'Exhaust',
       note: 'A textbook design-point cycle, not a real engine or a part-load prediction. Cooling air, pressure losses and fuel mass are left out.',
@@ -18,7 +24,13 @@ MODES.learn = (() => {
     },
     zh: {
       name: '看原理',
-      lead: '沿着发动机移动，跟着气流走。点击第二燃烧室，可以熄火或重新点燃。',
+      lead: '拖动可以转动，点一个部件可以靠近看。', flat: '沿着发动机移动，跟着气流走。点击第二燃烧室，可以熄火或重新点燃。',
+      about: {
+        inlet: () => '空气从这里进来。', compressor: c => `十二级叶片把空气压到 ${c.bar} bar，光是压缩就让它升到 ${c.at(1)} °C。`,
+        burner1: () => '燃料在这里第一次燃烧。', hp: () => '一级叶片取走能量，压力降到一半。',
+        burner2: c => c.lit ? `燃料再烧一次，气流回到 ${c.at(4)} °C。` : `已熄火，气流以 ${c.at(3)} °C 直接通过。`,
+        lp: () => '四级叶片取走剩下的大部分能量。', exhaust: c => `还有 ${c.at(5)} °C，足够产生蒸汽。`
+      },
       axis: '沿发动机', ts: '温熵图', ratio: '压比', fire: '燃烧室温度', ghost: '虚线：初始设置', second: '第二燃烧室', reset: '重置',
       work: '每千克空气做功', eff: '效率', exhaust: '排气温度',
       note: '教科书式的设计点循环，不是真实机型，也不是部分负荷预测。忽略冷却空气、压力损失和燃料质量。',
@@ -39,12 +51,14 @@ MODES.learn = (() => {
     target.ratio = Math.round(within(query.get('ratio'), 10, 40, START.ratio))
     target.fire = Math.round(within(query.get('fire'), 1000, 1500, START.fire) / 10) * 10
     target.second = query.get('second') === 'off' ? 0 : 1
+    Stage.read(query)
     shown = { ...target }
   }
   function write(query) {
     if (target.ratio !== START.ratio) query.set('ratio', target.ratio)
     if (target.fire !== START.fire) query.set('fire', target.fire)
     if (!target.second) query.set('second', 'off')
+    Stage.write(query)
   }
 
   function build() {
@@ -66,13 +80,22 @@ MODES.learn = (() => {
     el.segments = STEPS.slice(1).map(() => add(el.trace, 'path'))
     el.marks = [0, 1, 2, 3, 4, 5].map(() => add(svg, 'text', { class: 'value' }))
     if (view === 'ts') add(svg, 'text', { class: 'soft', x: W - 6, y: chartH - 6, 'text-anchor': 'end' }, say().entropy)
-    el.line2 = add(svg, 'path', { d: `M0 0V${chartH}`, stroke: 'var(--ink)', opacity: view === 'axis' ? .45 : 0 })
+    // Under the curve: where each part begins, and its name. A narrow screen has room only for the name of the part in view.
+    el.parts = {}
+    const { PARTS } = Engine, foot = chartH - 25
+    if (view === 'axis') PARTS.forEach(([from, id], i) => {
+      const to = PARTS[i + 1]?.[0] ?? 1, x = geo.X((from + to) / 2)
+      if (i) add(svg, 'path', { d: `M${geo.X(from)} ${foot}v8`, stroke: 'var(--soft)' })
+      el.parts[id] = add(svg, 'text', { class: 'part', y: chartH - 4, x: i === 0 ? 2 : i === 6 ? W - 2 : x, 'text-anchor': i === 0 ? 'start' : i === 6 ? 'end' : 'middle' }, TEXT[lang].parts[id])
+    })
+    if (view === 'axis') add(svg, 'path', { d: `M${geo.X(0)} ${foot}H${geo.X(1)}`, stroke: 'var(--line)' })
+    el.line2 = add(svg, 'path', { d: `M0 0V${foot}`, stroke: 'var(--ink)', opacity: view === 'axis' ? .45 : 0 })
     el.dot2 = add(svg, 'circle', { r: geo.wide ? 7 : 6, stroke: 'var(--paper)', 'stroke-width': 2 })
   }
 
   // Chart position of the gas at s. The scales are fixed so that changes are visible.
   function place(c, s) {
-    const g = state(c, s), top = 34, bottom = geo.chartH - (view === 'ts' ? 32 : 14)
+    const g = state(c, s), top = 30, bottom = geo.chartH - 38
     const Y = bottom - (bottom - top) * (g.C - 15) / (1500 - 15)
     return [view === 'axis' ? geo.X(s) : 14 + (geo.W - 28) * (g.s + .02) / 1.62, Y]
   }
@@ -80,6 +103,7 @@ MODES.learn = (() => {
   function render() {
     const c = solve(shown), { X, cy, R, wide, W } = geo, parts = TEXT[lang].parts
     paintGas(c)
+    Stage.probe(x)
 
     const pts = STEPS.map(s => place(c, s))
     el.segments.forEach((n, i) => {
@@ -110,6 +134,10 @@ MODES.learn = (() => {
     $('r-part').textContent = parts[part]
     $('r-temp').textContent = Math.round(here.C) + ' °C'
     $('r-bar').textContent = here.p.toFixed(1) + ' bar'
+    const words1 = say().about[part], after = i => Math.round(c.t[i] - 273.15)
+    for (const id in el.parts) { el.parts[id].classList.toggle('here', id === part); el.parts[id].style.display = W >= 900 || id === part ? '' : 'none' }
+    $('about').ariaLive = touring ? 'off' : 'polite'
+    put('about', words1({ at: after, lit, bar: Math.round(1.013 * c.ratio) }))
     $('probe').value = Math.round(x * 1000)
     $('probe').setAttribute('aria-valuetext', `${parts[part]}, ${Math.round(here.C)} °C, ${here.p.toFixed(1)} bar`)
     $('v-work').textContent = Math.round(c.work) + ' kJ'
@@ -139,13 +167,14 @@ MODES.learn = (() => {
       busy ||= shown[k] !== target[k]
     }
     if (still.matches) touring = false
-    if (touring) { x = (x + dt / 11000) % 1; busy = true }
+    if (touring) { x = (x + dt / 24000) % 1; busy = true }
     render()
     return busy
   }
 
   function set(change) { Object.assign(target, change); settle(); remember(); wake() }
   function moveTo(s) { touring = false; x = s; wake() }
+  function rest() { if (touring) moveTo(x) }                     // the stop button also ends the ride along the engine
   const toggle = () => set({ second: target.second ? 0 : 1 })
 
   for (const id of ['engine', 'chart']) {
@@ -173,5 +202,5 @@ MODES.learn = (() => {
     buildChart(); render()
   })
 
-  return { WORDS, spots: () => [{ id: 'burner2', label: '', press: toggle }], read, write, build, settle, tick }
+  return { WORDS, touch: moveTo, rest, spots: () => [{ id: 'burner2', label: '', press: toggle }], read, write, build, settle, tick }
 })()

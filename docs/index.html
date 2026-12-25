@@ -21,14 +21,15 @@
 </header>
 <main>
   <noscript><p>This page needs JavaScript. The drawing without it is on <a href="https://github.com/sgyliu8">the profile page</a>.</p></noscript>
-  <h1 data-t="title">An engine that burns fuel twice</h1>
-  <div class="tabs" id="modes" role="group">
-    <button type="button" id="mode-learn"></button><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button>
+  <div id="top">
+    <h1 data-t="title">An engine that burns fuel twice</h1>
+    <div class="tabs" id="modes" role="group">
+      <button type="button" id="mode-learn"></button><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button>
+    </div>
   </div>
   <p class="lead" id="lead"></p>
 
   <div id="stage">
-    <p id="reading" aria-live="off" data-in="learn"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
     <div id="places" class="chips" role="group" data-in="run"></div>
     <div class="bar" id="acting" data-in="run">
       <div id="who" class="tabs" role="group"></div>
@@ -37,15 +38,31 @@
     <p id="news" aria-live="polite" data-in="run"></p>
     <div class="bar" id="card" data-in="find"><strong id="round"></strong><span id="scores" aria-hidden="true"></span><strong id="points"></strong><span id="load"></span></div>
 
+    <div id="now" data-in="learn">
+      <p id="reading"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
+      <p id="about" aria-live="polite"></p>
+    </div>
+    <div id="view" hidden>
+      <div id="canvas"></div>
+      <picture><source media="(max-width: 720px)" srcset="engine-small.webp"><img id="poster" src="engine.webp" alt=""></picture>
+      <svg id="tag-lines" aria-hidden="true"><path/></svg>
+      <div id="tags"></div>
+      <div id="pins" hidden></div>
+      <span id="tip" hidden></span>
+      <div id="poses" class="tabs" role="group"><button type="button" value="closed"></button><button type="button" value="cut"></button><button type="button" value="apart"></button></div>
+      <div id="tools">
+        <button type="button" id="tool-play"><svg viewBox="0 0 16 16"><path class="stop" d="M5 3v10M11 3v10"/><path class="go-on" d="M5 3l8 5-8 5z"/></svg></button><button type="button" id="tool-out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" id="tool-in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button><button type="button" id="tool-home"><svg viewBox="0 0 16 16"><path d="M3.5 6A5 5 0 1 1 3 9M3 2.5V6h3.5"/></svg></button><button type="button" id="tool-full"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+      </div>
+    </div>
     <svg id="engine" role="group"></svg>
 
-    <div data-in="learn">
-      <input id="probe" type="range" min="0" max="1000" value="0" step="5">
+    <div data-in="learn" id="graph">
       <div class="tabs" role="group">
         <button type="button" id="tab-axis" aria-pressed="true" data-t="axis"></button><button type="button" id="tab-ts" aria-pressed="false" data-t="ts"></button>
       </div>
       <span id="ghost-note" data-t="ghost" hidden></span>
       <svg id="chart" role="img"></svg>
+      <input id="probe" type="range" min="0" max="1000" value="0" step="5">
     </div>
 
     <div data-in="run" id="playing">
@@ -107,6 +124,7 @@
 <script src="reheat-data.js"></script>
 <script src="plant.js"></script>
 <script src="drawing.js"></script>
+<script src="stage.js"></script>
 <script src="learn.js"></script>
 <script src="run.js"></script>
 <script src="find.js"></script>
