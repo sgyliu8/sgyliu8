@@ -1,4 +1,5 @@
-"""Inlet and compressor: bearing cone, struts, variable inlet guide vanes, twelve stages, exit guide vanes.
+"""Inlet and compressor: bearing cone, struts, variable inlet guide vanes, twelve stages (the first three with variable
+vanes), the linkage that turns them, exit guide vanes.
 
 Everything that spins for s < .425, and the standing parts that touch the gas there. All rows follow one rule:
 the velocity triangles give the angles, the axial room of the stage gives the chord, the chord gives the thickness.
@@ -9,12 +10,16 @@ import kit
 from kit import *
 
 ROTOR_COUNT = [29, 33, 37, 41, 47, 47, 53, 53, 61, 61, 69, 69]
-VANE_COUNT = [40, 40, 50, 50, 60, 60, 70, 70, 80, 80, 90, 90]       # tens: then platform edges fall on both cuts of the picture (252 degrees apart)
+VANE_COUNT = [36, 36, 48, 50, 60, 60, 70, 70, 80, 80, 90, 90]       # tens: then platform edges fall on both cuts of the picture (252 degrees apart)
+TURNING = 3                                                  # these first rows turn, like the inlet guide vanes; they have no platforms of their own
 GROUPS = [[0], [1], [2], [3], [4, 5], [6, 7], [8, 9], [10, 11]]   # in the browser these rows share one mesh
-PAIRS = [[i, i + 1] for i in range(0, STAGES, 2)]            # and these vane rows
+PAIRS = [[3]] + [[i, i + 1] for i in range(4, STAGES, 2)]    # and these fixed vane rows
 FLOW = .55                                                   # axial speed / blade speed at mid height
-INLET_VANES, INLET_AT, SPINDLE = 24, .0465, .0455            # count, middle, and the axis they turn about
-BLEED = (4, 8)                                               # an open slot in front of these rotor rows leads to the bleed belts of the housing
+INLET_VANES, SPINDLE = 24, .0455                             # count, and the axis they turn about
+# The linkage, one row per ring: how far the vanes turn from open to closed (degrees), and the length of their levers.
+SWING = [(44, .165), (27, .130), (20, .125), (13, .120)]
+SHAFT_AT, SHAFT_R, CRANK, PULL = 352, 2.05, .27, .27         # the torque shaft: angle, radius, length of its longest crank and of the cylinder's arm
+BLEED = (6, 9)                                               # an open slot in front of these rotor rows leads to the bleed belts of the housing
 END = .425                                                   # here turbine.py takes over
 PLATFORM, SHROUD, LINER = .018, .026, .0298                  # thickness of blade platform, vane shroud, casing liner
 GAP = .0022                                                  # half the gap between two platforms
@@ -265,14 +270,14 @@ def rotor():
     c, plate, big = COUPLING, .075, .262                      # the shaft leaves through the nose: this end drives the generator
     shaft = [(c + .022, .002), (c + .022, .100), (c, .108), (c, big - .010), (c + .008, big), (c + plate - .006, big), (c + plate, big - .006), (c + plate, .172)]
     shaft += [(c + plate + .036 * (1 - cos(w)), .172 - .037 * sin(w)) for w in (pi / 2 * j / fine(6) for j in range(fine(6) + 1))] if not web else [(c + plate + .04, SHANK)]
-    shaft += [(X(.0062), SHANK), (X(.0066), .142), (X(.0110), .142), (X(.0110), .145), (X(.0165), .145), (X(.0170), .170), (X(.0350), .170), (X(.0354), .160),
-             (X(.0372), .160), (X(.0372), .285), (X(.0380), .292), (X(.0412), .292), (X(.0420), .285), (X(.0420), .185), (X(.0480), .185), (X(.0494), .20), (X(.0500), .225), (X(.0500), .345), (f, .345), (f, .002)]
+    shaft += [(X(.0062), SHANK), (X(.0066), .142), (X(.0110), .142), (X(.0110), .145), (-4.888, .145), (-4.882, .170), (-4.694, .170), (-4.688, .160),
+             (-4.632, .160), (-4.632, .285), (-4.626, .292), (-4.590, .292), (-4.584, .285), (-4.584, .185), (X(.0480), .185), (X(.0494), .20), (X(.0500), .225), (X(.0500), .345), (f, .345), (f, .002)]
     stub = kind(bevel(lathe("stub shaft", shaft, "steel", "rotor", **more), .004), "shaft")
     if not web:
         wheel = Solid()                                      # speed pick-up wheel
-        wheel.loft([[(x, -.052, .138), (x, -.040, .164), (x, .040, .164), (x, .052, .138)] for x in (X(.0072), X(.0100))])
+        wheel.loft([[(x, -.052, .138), (x, -.040, .164), (x, .040, .164), (x, .052, .138)] for x in (X(.0065), X(.0081))])
         kind(ring(bevel(wheel.done("speed wheel", "steel", "rotor", 30, True), .003, 1), 32), "shaft")
-        nut = bolt("stub nut", .021, "dark", "rotor", .8)
+        nut = bolt("stub nut", .021, "dark", "rotor", .5, False)
         nut.data.transform(Matrix.Translation((X(.0500), 0, .285)) @ Matrix.Rotation(-pi / 2, 4, "Y"))
         nut["spins"] = 1
         kind(ring(nut, 20, 4), "bolt")
@@ -326,7 +331,7 @@ def guide_seat():
 
 def standing_rows():
     web, edge = kit.WEB, kit.SHELLS[0][1]                    # `edge`: a vane platform begins exactly at the joint
-    for g in PAIRS if web else [[i] for i in range(STAGES)]:
+    for g in PAIRS if web else [[i] for i in range(TURNING, STAGES)]:
         body = Solid()
         for i in g:
             vane(body, i)
@@ -341,7 +346,7 @@ def standing_rows():
     for i in range(STAGES):
         xa, xb = vane_room(i)
         s, p = COMPRESSOR[i]
-        over = 0 if web else .0085                           # the vanes bring their own inner platforms
+        over = 0 if web or i < TURNING else .0085            # the fixed vanes bring their own inner platforms
         if i < STAGES - 1:
             q = .006 if web else .008                        # honeycomb land under the ring
             shrouds.append([(xa, line(xa) - over), (xb, line(xb) - over), (xb, line(xb) - SHROUD + q), (xa, line(xa) - SHROUD + q)])
@@ -355,6 +360,8 @@ def standing_rows():
         tb = xa - .0025                                      # hairline joints between tip rings and vane platforms
         steps = [ta, tb] if web else [ta + (tb - ta) * j / 3 for j in range(4)]
         liners.append([(x, wall(x)) for x in steps] + [(tb, wall(tb) + LINER), (ta, wall(ta) + LINER)])
+        if i < TURNING:                                      # the ring in which these vanes turn
+            liners.append([(xa - .001, wall(xa)), (xb, wall(xb)), (xb, wall(xb) + LINER), (xa - .001, wall(xa) + LINER)])
     e = X(END)                                               # outer wall of the diffuser, ending in a sharp step
     liners.append([(X(.4100), wall(X(.4100))), (e - .003, wall(e)), (e - .003, wall(e) + LINER), (X(.4100), wall(X(.4100)) + LINER)])
     if web:
@@ -367,44 +374,149 @@ def standing_rows():
 
 # The inlet ----------------------------------------------------------------------------------------
 
-def inlet_vanes():
-    """Slender guide vanes that turn about a spindle through the casing; one ring outside moves all of them."""
-    x0, tip = X(SPINDLE), casing(SPINDLE)
-    body = Solid()
-    foil(body, SPINDLE, lambda f: .112 + .062 * f, lambda y: (0, .55 * deg(swirl(0, y)[0])), lambda f: .115 - .02 * f, low=lambda x: line(x) + .006, high=lambda x: wall(x) - .006, points=14, spans=12, fillet=(.008, .010), pin=.40)
-    for lo, hi, r in ((line(x0) - .020, line(x0) + .009, .036), (tip - .008, tip + .024, .050)):
-        body.post(x0, lo, hi, r, 28)                         # the round feet the vane turns on
-    body.post(x0, tip + .02, tip + .262, .021, 20)           # spindle
-    body.post(x0, tip + .128, tip + .180, .052, 24, .046)    # bush on the casing
-    kind(shell_ring(body.done("inlet guide vane", "stator", "casing", 40), INLET_VANES, 7.5, 4.6), "inlet vane")
+def moves(objects, **how):
+    """What the browser needs to turn a part of the linkage: how far its row turns, and how it follows."""
+    for o in objects if isinstance(objects, (list, tuple)) else [objects]:
+        for k, v in how.items():
+            o[k] = v
+    return objects
 
-    reach, side = .200, 0.                                    # the lever, from the spindle back to the ring
-    z = tip + .200
-    lever = Solid()
-    way = atan2(side, reach); n = fine(10, .5)
+
+def linkage(row, x0, count, phase, bush, edge):
+    """Levers on the spindles of one row, and the ring outside that moves them all together."""
+    swing, reach = SWING[row]
+    tip, way, slim = wall(x0), radians(swing / 2), row > 0   # open: the lever leans half the swing to one side, closed: to the other
+    z, side, along = tip + .200, reach * sin(way), reach * cos(way)
+    wide, eye = (.027, .019) if slim else (.042, .024)
+    lever = Solid(); n = fine(10, .4)
     arc = lambda x, y, r, a, b: [(x + r * cos(a + (b - a) * j / n), y + r * sin(a + (b - a) * j / n)) for j in range(n + 1)]
-    lever.plate(arc(x0, 0, .042, way + radians(80), way + radians(280)) + arc(x0 + reach, side, .024, way - radians(80), way + radians(80)), z, z + .024)
-    lever.post(x0, z + .024, z + .046, .034, 6 if not kit.WEB else 12)                    # nut on the spindle
-    lever.post(x0 + reach, z - .050, z + .040, .012, 14, y=side)                          # pin into the ring
-    kind(shell_ring(bevel(lever.done("vane lever", "dark", "casing", 35), .003, 1), INLET_VANES, 7.5, 4.6), "lever")
-    xr = x0 + reach
-    c = .005
-    r0, r1, w = z - .046, z - .006, .028
+    # turned: +y in the drawing is towards smaller angles about the axis
+    lever.plate(arc(x0, 0, wide, way + radians(80), way + radians(280)) + arc(x0 + along, side, eye, way - radians(80), way + radians(80)), z, z + .022)
+    lever.post(x0, z + .022, z + .044, wide * .8, 6 if not kit.WEB else 12)               # nut on the spindle
+    lever.post(x0 + along, z - .048, z + .036, eye * .5, 14, y=side)                      # pin into the ring
+    moves(kind(shell_ring(bevel(lever.done(f"vane lever {row}", "dark", "casing", 35), .003, 1), count, phase, edge), "lever"), swing=swing, turns=x0)
+    xr, c = x0 + reach * (1 + cos(way)) / 2, .005            # halfway: the levers swing in an arc, the ring follows a little
+    r0, r1, w = z - .046, z - .006, .024 if slim else .028
     outline = [(xr - w, r0 + c), (xr - w + c, r0), (xr + w - c, r0), (xr + w, r0 + c), (xr + w, r1 - c), (xr + w - c, r1), (xr - w + c, r1), (xr - w, r1 - c)]
-    free, top = 5.5, wall(xr) + .335                          # the ring comes in halves; a bridge carries it over the split flange
+    free, top = 6.6, wall(xr) + .345                          # the ring comes in halves; a bridge carries it over the split flange
+    crank = CRANK * sin(way) * reach / (sin(radians(SWING[0][0] / 2)) * SWING[0][1])
+    out = []
     for part, start, sweep in kit.SHELLS:
         marks = [start] + [a for a in (90, 270, 450) if start < a < start + sweep] + [start + sweep]
         ends = [(a + (free if a % 180 == 90 else 0), b - (free if b % 180 == 90 else 0)) for a, b in zip(marks, marks[1:])]
         pieces = [lathe("unison ring", outline, "steel", part, a, b - a, segments=160) for a, b in ends]
+        whose = lambda angle: next(p for p, s0, s1 in kit.SHELLS + [(None, 0, 360)] if (angle - s0) % 360 <= s1) == part
         for angle in (90, 270):
-            if next(p for p, s0, s1 in kit.SHELLS + [(None, 0, 360)] if (angle - s0) % 360 <= s1) == part:
+            if whose(angle):
                 body, d, e = Solid(), radians(free), .018
                 half = [(d + radians(1.1), r1), (d + radians(1.1), r1 + e), (d + radians(.1), r1 + e), (d - radians(.5), top + e)]
                 under = [(d - radians(.5) - e / top, top), (d - radians(.5), r1)]
                 loop = half + [(-q, r) for q, r in reversed(half)] + [(-q, r) for q, r in under[::-1]] + under
                 body.loft([[(x, q + radians(angle), r) for q, r in loop] for x in (xr - w + .004, xr + w - .004)])
                 pieces.append(body.done("bridge", "steel", part, 30))
-        kind(join(pieces, f"unison ring.{part}"), "lever")
+        if whose(SHAFT_AT):                                   # a bracket on the ring, and the link to the crank of the torque shaft
+            pieces += link(xr, r1, SHAFT_R - crank)
+        out.append(kind(join(pieces, f"unison ring {row}.{part}"), "unison ring"))
+    moves(out, swing=swing, reach=reach, radius=z)
+    return xr, crank
+
+
+def link(x, ring, pin):
+    """From a triangular bracket on the unison ring to the crank pin, .32 long, lying along the circle."""
+    a, far = radians(SHAFT_AT), .32 / pin
+    lean = far + radians(0)
+    bracket, bar, pins = Solid(), Solid(), Solid()
+    at = a - lean
+    foot, head = .085 / ring, .030 / pin
+    for d in (-.021, .021):
+        bracket.loft([[(x + d + e, at + q, r) for q, r in ((-foot, ring - .004), (foot, ring - .004), (head, pin + .024), (-head, pin + .024))] for e in (-.005, .005)])
+    n = 5
+    bar.loft([[(x + dx, at + far * j / n, pin + dr) for dx, dr in ((-.010, -.017), (.010, -.017), (.010, .017), (-.010, .017))] for j in range(n + 1)])
+    for q in (at, a):
+        k = fine(14, .6)
+        pins.loft([[(x + e, q + .015 * cos(2 * pi * j / k) / pin, pin + .015 * sin(2 * pi * j / k)) for j in range(k)] for e in (-.036, .036)])
+    return [bracket.done("bracket", "steel", "casing", 30), bar.done("link", "steel", "casing", 30), pins.done("pins", "steel", "casing", 40)]
+
+
+def torque_shaft(rows):
+    """One shaft along the casing with a crank for every ring, and the hydraulic cylinder that turns it. A shorter crank
+    moves its ring less, so the rear rows turn less than the inlet guide vanes."""
+    part = next(p for p, s0, s1 in kit.SHELLS if (SHAFT_AT - s0) % 360 <= s1)
+    n, a = fine(24, .5), radians(SHAFT_AT)
+    # drawn at the top (angle 0) and turned into place; the shaft lies at y = 0, z = SHAFT_R
+    def rod(body, x0, x1, r, y=0., z=SHAFT_R, k=n):
+        body.loft([[(x, -(y + r * cos(2 * pi * j / k)), z + r * sin(2 * pi * j / k)) for j in range(k)] for x in (x0, x1)])
+
+    class Flat(Solid):                                       # the same tools, but in plain x, y, z
+        def loft(self, loops, strips=False):
+            b, k = len(self.verts), len(loops[0])
+            for loop in loops:
+                self.verts += loop
+            self.faces += [(b + j * k + i, b + j * k + (i + 1) % k, b + (j + 1) * k + (i + 1) % k, b + (j + 1) * k + i) for j in range(len(loops) - 1) for i in range(k)]
+            self.faces += [tuple(range(b, b + k)), tuple(range(b + (len(loops) - 1) * k, b + len(loops) * k))]
+    first, last = rows[0][0] - .10, rows[-1][0] + .16
+    shaft = Flat(); rod(shaft, first, last, .034)
+    for x, c in rows + [(last - .055, PULL)]:                # the last arm belongs to the cylinder
+        rod(shaft, x - .016, x + .016, .060)
+        for d in (-.024, .024):
+            k = fine(8, .5)
+            up = [(.052 * cos(pi * j / k), SHAFT_R + .052 * sin(pi * j / k)) for j in range(k + 1)]
+            down = [(-.024 * cos(pi * j / k), SHAFT_R - c - .024 * sin(pi * j / k)) for j in range(k + 1)]
+            outline = up + down
+            shaft.loft([[(x + d + e, y, zz) for y, zz in outline] for e in (-.006, .006)])
+    o = shaft.done("torque shaft", "steel", part, 35); o.matrix_world = Matrix.Rotation(a, 4, "X")
+    moves(kind(bevel(o, .003, 1), "actuator"), swing=SWING[0][0], reach=SWING[0][1], crank=CRANK, pivot=SHAFT_R, ring=[SHAFT_AT])
+    # bearings of the shaft on the casing, and the cylinder
+    still_ = Flat()
+    outer = lambda x: wall(x) + .14
+    for x in (rows[0][0] + .20, (rows[1][0] + rows[2][0]) / 2, last - .13):
+        rod(still_, x - .030, x + .030, .066)
+        low = outer(x) - .02
+        still_.loft([[(x + d, y, z) for y, z in ((-.13, low), (.13, low), (.048, SHAFT_R - .02), (-.048, SHAFT_R - .02))] for d in (-.020, .020)])
+        still_.loft([[(x + d, y, z) for y, z in ((-.16, low), (.16, low), (.16, low + .05), (-.16, low + .05))] for d in (-.055, .055)])
+    x, z = last - .055, SHAFT_R - PULL                       # the cylinder lies across the engine, its rod moves the last arm
+    def cross(body, y0, y1, r, k=n):
+        body.loft([[(x + r * cos(2 * pi * j / k), y, z + r * sin(2 * pi * j / k)) for j in range(k)] for y in (y0, y1)])
+    for y0, y1, r in ((-.86, -.80, .072), (-.80, -.42, .056), (-.42, -.36, .072)):
+        cross(still_, y0, y1, r)
+    for y in (-.80, -.42):                                   # its feet
+        q = (outer(x) ** 2 - y * y) ** .5 - .01
+        still_.loft([[(x + d, y + e, zz) for e, zz in ((-.03, q), (.03, q), (.03, z - .04), (-.03, z - .04))] for d in (-.05, .05)])
+        still_.loft([[(x + d, y + e, q + zz) for e, zz in ((-.055, .0), (.055, .0), (.055, .04), (-.055, .04))] for d in (-.09, .09)])
+    for y in (-.76, -.46):                                   # oil connections
+        still_.post(x, z + .05, z + .115, .018, 14, y=y)
+    o = still_.done("actuator", "paint", part, 35); o.matrix_world = Matrix.Rotation(a, 4, "X")
+    kind(bevel(o, .004, 1), "actuator"); o["ring"] = [SHAFT_AT]
+    rod_ = Flat(); cross(rod_, -.38, -.02, .024, fine(18, .5)); cross(rod_, -.055, .030, .036, fine(18, .5))
+    o = rod_.done("actuator rod", "steel", part, 35); o.matrix_world = Matrix.Rotation(a, 4, "X")
+    moves(kind(o, "actuator"), swing=SWING[0][0], reach=SWING[0][1], crank=CRANK, pulls=PULL, ring=[SHAFT_AT])
+
+
+def turning_vanes():
+    """The inlet guide vanes and the first three vane rows turn about spindles that go through the casing."""
+    x0, tip = X(SPINDLE), casing(SPINDLE)
+    body = Solid()
+    foil(body, SPINDLE, lambda f: .112 + .062 * f, lambda y: (0, 1.05 * deg(swirl(0, y)[0])), lambda f: .115 - .02 * f, low=lambda x: line(x) + .006, high=lambda x: wall(x) - .006, points=14, spans=12, fillet=(.008, .010), pin=.40)
+    for lo, hi, r in ((line(x0) - .020, line(x0) + .009, .036), (tip - .008, tip + .024, .050)):
+        body.post(x0, lo, hi, r, 28)                         # the round feet the vane turns on
+    body.post(x0, tip + .02, tip + .250, .021, 20)           # spindle
+    body.post(x0, tip + .128, tip + .180, .052, 24, .046)    # bush on the casing
+    moves(kind(shell_ring(body.done("inlet guide vane", "stator", "casing", 40), INLET_VANES, 7.5, 4.6), "inlet vane"), swing=SWING[0][0], turns=x0)
+    rows = [linkage(0, x0, INLET_VANES, 7.5, .052, 4.6)]
+    for i in range(TURNING):
+        xa, xb = vane_room(i)
+        x0, count, room = (xa + xb) / 2 - .012, VANE_COUNT[i], xb - xa
+        at, angles, tip, body = S((xa + xb) / 2), vane_angles(i), wall(x0), Solid()
+        c = .88 * room / cos(stagger(angles(1)))
+        foil(body, S(x0), lambda f: c * (.95 + .12 * f), angles, lambda f: .098 - .02 * f, low=lambda x: line(x) + .005, high=lambda x: wall(x) - .005, points=12, spans=10, fillet=(.007, .008), pin=.42)
+        for lo, hi, r in ((line(x0) - .012, line(x0) + .008, .032), (tip - .007, tip + .022, .040)):
+            body.post(x0, lo, hi, r, 26)
+        body.post(x0, tip + .02, tip + .250, .015, 16)
+        body.post(x0, tip + .128, tip + .176, .036, 20, .031)
+        phase = 270 + 180 / count
+        moves(kind(shell_ring(body.done(f"variable vane {i + 1}", "stator", "casing", 40), count, phase, 3.2), "variable vane"), swing=SWING[i + 1][0], turns=x0)
+        rows.append(linkage(i + 1, x0, count, phase, .036, 3.2))
+    torque_shaft(rows)
 
 
 BORE, SHANK, COUPLING = .150, .135, -5.50                      # hole in the nose for the shaft, the shaft there, front face of its coupling
@@ -450,16 +562,7 @@ def inlet():
             lands += [(x + .009, SHANK + .010), (x + .012, BORE - .004), (x + .018, BORE - .004), (x + .021, SHANK + .010)] if j < 2 else [(x + .010, SHANK + .010)]
         kind(shell_lathe("shaft seal", lands + [(lands[-1][0], BORE + .004), (front + .012, BORE + .004)], "babbitt", segments=112), "seal")
 
-    # Bearings: a split journal bearing and a double thrust bearing, carried by one wall inside the cone
-    inner = lambda s: line(X(s)) - t + .004
-    house = [(X(.0170), .186), (X(.0170), .225), (X(.0205), .235), (X(.0225), inner(.0225)), (X(.0255), inner(.0255)), (X(.0270), .245), (X(.0325), .250), (X(.0340), .345), (X(.0460), .345), (X(.0460), .192), (X(.0438), .192), (X(.0438), .306), (X(.0356), .306), (X(.0356), .186)]
-    kind(shell_lathe("bearing housing", house, "vane", segments=112), "bearing")
-    rear = [(X(.0446), .340), (X(.0446), inner(.0446)), (X(.0460), inner(.0460)), (X(.0460), .340)]
-    kind(shell_lathe("bearing wall", rear, "vane", segments=112), "bearing") if not web else None
     if not web:
-        metal = [[(X(.0172), .1735), (X(.0172), .186), (X(.0350), .186), (X(.0350), .1735)],
-                 [(X(.0358), .200), (X(.0358), .280), (X(.0368), .280), (X(.0368), .200)], [(X(.0424), .200), (X(.0424), .280), (X(.0436), .280), (X(.0436), .200)]]
-        kind(shell_turned("bearing metal", metal, "babbitt", segments=112), "bearing")
         n = bolt("cone bolt", .013, "dark", "casing", .7, False)
         x = X(.0062)
         n.data.transform(Matrix.Translation((x, 0, line(x) - .002)) @ Matrix.Rotation(-tilt, 4, "Y"))
@@ -484,5 +587,5 @@ def build():
     LINER = .025 if kit.WEB else .0298                       # the browser cuts the engine open: there the rings end just short of the coarser wall
     rotor()
     standing_rows()
-    inlet_vanes()
+    turning_vanes()
     inlet()

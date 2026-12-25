@@ -8,9 +8,12 @@ const Stage = (() => {
       out: 'Zoom out', in: 'Zoom in', home: 'Show the whole engine', pause: 'Stop the movement', play: 'Start the movement', full: 'Full screen',
       canvas: 'The engine in 3D. Arrow keys turn it, plus and minus zoom, 0 shows all of it.', each: n => `, ${n} in a ring`,
       kinds: {
-        blade: 'Rotor blades', vane: 'Fixed vanes', 'inlet vane': 'Vanes that can turn', lever: 'Vane levers', disc: 'Rotor disc', shaft: 'Rotor shaft', bearing: 'Bearing',
+        blade: 'Rotor blades', vane: 'Fixed vanes', 'inlet vane': 'Vanes that can turn', 'variable vane': 'Vanes that can turn', lever: 'Vane levers', 'unison ring': 'Ring that moves the levers', actuator: 'Drive of the vanes', disc: 'Rotor disc', shaft: 'Rotor shaft', bearing: 'Bearing',
         strut: 'Struts', cone: 'Cone', seal: 'Seal ring', burner: 'Burners', lance: 'Fuel lances', pipe: 'Pipe', hood: 'Air hood', liner: 'Burner wall', mixer: 'Mixing wedges',
-        flame: 'Flame', casing: 'Casing', flange: 'Flange', bolt: 'Bolts', diffuser: 'Diffuser', port: 'Inspection port', support: 'Support', 'lifting eye': 'Lifting eye'
+        flame: 'Flame', casing: 'Casing', flange: 'Flange', bolt: 'Bolts', diffuser: 'Diffuser', port: 'Inspection port', support: 'Support', 'lifting eye': 'Lifting eye',
+        'air pipe': 'Cooling air pipe', 'bearing pad': 'Bearing pads', 'thrust pad': 'Thrust pads', 'oil line': 'Oil pipe', 'oil tank': 'Oil tank', oil: 'Oil', 'oil pump': 'Main pump and its spare', 'emergency pump': 'Battery pump',
+        'lift pump': 'Lift pumps', 'mist fan': 'Fan for oil mist', 'oil cooler': 'Oil coolers', 'oil filter': 'Oil filters', 'oil valve': 'Valve', 'oil supply': 'Oil to the bearings', 'oil return': 'Oil coming back', 'lift line': 'Lift oil pipe',
+        airfoil: 'Blade', 'film holes': 'Cooling holes', 'pins and ribs': 'Pins and ribs', root: 'Root', platform: 'Platform', insert: 'Sleeve with small holes', shroud: 'Shroud', 'squealer tip': 'Rim around the tip'
       }
     },
     zh: {
@@ -18,9 +21,12 @@ const Stage = (() => {
       out: '缩小', in: '放大', home: '显示整机', pause: '停止转动', play: '继续转动', full: '全屏',
       canvas: '发动机的三维模型。方向键转动，加减键缩放，按 0 显示整机。', each: n => `，一圈 ${n} 个`,
       kinds: {
-        blade: '动叶', vane: '静叶', 'inlet vane': '可转导叶', lever: '导叶拉杆', disc: '轮盘', shaft: '转轴', bearing: '轴承',
+        blade: '动叶', vane: '静叶', 'inlet vane': '进口可转导叶', 'variable vane': '可转静叶', lever: '导叶摇臂', 'unison ring': '联动环', actuator: '导叶驱动机构', disc: '轮盘', shaft: '转轴', bearing: '轴承',
         strut: '支撑', cone: '锥体', seal: '密封环', burner: '燃烧器', lance: '燃料喷枪', pipe: '管道', hood: '进气罩', liner: '燃烧室壁', mixer: '掺混楔块',
-        flame: '火焰', casing: '外壳', flange: '法兰', bolt: '螺栓', diffuser: '扩压段', port: '检查孔', support: '支座', 'lifting eye': '吊耳'
+        flame: '火焰', casing: '外壳', flange: '法兰', bolt: '螺栓', diffuser: '扩压段', port: '检查孔', support: '支座', 'lifting eye': '吊耳',
+        'air pipe': '冷却空气管', 'bearing pad': '轴承瓦块', 'thrust pad': '推力瓦块', 'oil line': '油管', 'oil tank': '油箱', oil: '滑油', 'oil pump': '主油泵和备用泵', 'emergency pump': '应急油泵',
+        'lift pump': '顶轴油泵', 'mist fan': '油雾风机', 'oil cooler': '冷却器', 'oil filter': '过滤器', 'oil valve': '阀门', 'oil supply': '供油管', 'oil return': '回油管', 'lift line': '顶轴油管',
+        airfoil: '叶身', 'film holes': '气膜孔', 'pins and ribs': '扰流柱和肋', root: '叶根', platform: '缘板', insert: '带小孔的薄套', shroud: '叶冠', 'squealer tip': '叶顶凹槽'
       }
     }
   }
@@ -43,11 +49,11 @@ const Stage = (() => {
     host.dataset.state = 'loading'
     try {
       const { openView } = await import('./view.js')
-      view = await openView({ host: $('canvas'), model: 'engine.glb', casing, hub, still: still.matches, room: () => shown === 'run' ? [6, 6] : shown === 'find' ? [24, 22] : host.clientWidth >= 720 ? [54, pose === 'apart' ? 10 : 46] : [4, 4], on: { pick, hover, move: hang, slow: tools, lost, back: load } })
+      view = await openView({ host: $('canvas'), model: 'engine.glb', casing, hub, still: still.matches, room: () => shown === 'run' ? [6, 6] : shown === 'find' ? [24, 22] : host.clientWidth < 460 ? [4, 4] : scene ? [14, 50] : host.clientWidth >= 720 ? [54, pose === 'apart' ? 10 : 46] : [4, 46], on: { pick, hover, move: hang, slow: tools, lost, back: load } })
     } catch (e) { console.warn('3D view:', e); return fail() }
     if (last) paint(...last)
     settle(); seen = shown
-    if (start && shown === 'learn') visit(start)
+    if (start && shown === 'learn' && !scene) visit(start)
     start = null
     view.settle(); view.show(!!shown); translate(); host.dataset.state = 'live'
   }
@@ -58,10 +64,36 @@ const Stage = (() => {
   // The same engine serves every mode: to look around in, as a small running engine above the levers, and to carry the gauges.
   function settle() {
     if (!view) return
-    view.pose(shown === 'learn' ? pose : 'cut'); view.home()
     if (shown !== 'learn') view.probe(0, false); else if (at !== null) view.probe(at)
-    if (shown === 'run') view.vanes(...opened); else view.vanes(1, 1)
-    mark()
+    dress(true); mark()
+  }
+
+  // ---- what a topic asks for: what is on the stage, from where it is seen, what moves in it ----
+  const FILES = { oil: 'oil.glb', blades: 'blades.glb' }
+  const FACE = { hpblade: { yaw: 14, pitch: 12, aside: -1.45 }, hpvane: { yaw: 140, pitch: 12, aside: 2.12 }, compressor: { yaw: -28, pitch: 10 }, lpblade: { yaw: 42, pitch: 8 } }
+  let scene = null, ready = {}
+  function dress(moved) {
+    if (!view) return
+    const c = shown === 'learn' && scene || {}, need = c.exhibit ? 'blades' : c.sets?.[1]
+    if (need && !ready[need]) {
+      host.dataset.busy = ''
+      view.more(FILES[need], need).then(() => { ready[need] = true; delete host.dataset.busy; dress(true) }, e => { delete host.dataset.busy; console.warn('3D view:', e) })
+      if (c.exhibit) return
+    }
+    view.pose(shown === 'learn' && !scene ? pose : 'cut')
+    const css = getComputedStyle(document.documentElement).getPropertyValue('--clay').trim()
+    view.clay([1, 3, 5].map(i => parseInt(css.slice(i, i + 2), 16)))
+    view.stage(c.exhibit ? [c.exhibit] : c.sets || ['engine'], c.exhibit ? FACE[c.exhibit] : c.face)
+    view.keep(c.keep); view.dim(c.clear); view.only(c.near ? 9.5 : 0)
+    view.gas(shown !== 'learn' || !scene); view.currents(c.lines && (l => l.set === (c.exhibit || (/^oil/.test(l.flow) ? 'oil' : 'engine')) ? c.lines(l) : null), c.through)
+    const burn = c.flames === false ? [0, 0] : [1, 0]
+    view.flame(1, ...c.flame1 || burn); view.flame(2, ...c.flame2 || burn)
+    if (shown === 'run') view.vanes(1 - opened[0], opened[1]); else view.vanes(c.vanes || 0, c.pace || 1)
+    view.roll(c.roll ?? 1); view.open(c.open)
+    view.hide(c.hide); view.tint(c.tint); view.ring(c.exhibit, c.exhibit && c.slice)
+    if (c.glow) view.mark([Engine.stageAt(c.glow - 1), Engine.stageAt(c.glow)], /blade/, 0); else if (shown === 'learn') view.mark(null)
+    if (shown === 'learn') view.probe(at ?? 0, !scene)
+    if (moved) c.look ? view.look(...c.look) : view.home()
   }
 
   const KINDS = { run: { vanes: /vane|lever/, burner1: /burner|liner|lance/, burner2: /burner|liner|lance|mixer/ }, find: { compressor: /blade|^vane/, hp: /blade|vane|disc/, lp: /blade|vane/ } }
@@ -70,8 +102,9 @@ const Stage = (() => {
   // ---- names and numbered gauges ----
   function hang() {
     if (!view || !shown) return
-    if (shown === 'find') for (const p of pins) { const [x, y] = view.screen(p.s, -p.side * p.r); p.button.style.transform = `translate(${x.toFixed(1)}px, ${(y + p.side * 14).toFixed(1)}px) translate(-50%, -50%)` }
-    const show = shown === 'learn' && host.clientWidth >= 720 && !view.away()
+    layer.hidden = !pins.length || shown === 'learn' && view.away()
+    for (const p of pins) { const [x, y] = view.screen(p.s, -p.side * p.r); p.button.style.transform = `translate(${x.toFixed(1)}px, ${(y + p.side * 14).toFixed(1)}px) translate(-50%, -50%)` }
+    const show = shown === 'learn' && !scene && host.clientWidth >= 720 && !view.away()
     box.hidden = !show; lines.style.display = show ? '' : 'none'
     if (!show) return
     // The names stand in one row, each as close to its part as the others allow. Its line goes straight up from the part and
@@ -87,9 +120,11 @@ const Stage = (() => {
     for (const { id, to } of names) tags[id].style.transform = `translate(${to.toFixed(1)}px, 0) translate(-50%, 0)`
     lines.firstElementChild.setAttribute('d', names.map(({ x, y, to }) => `M${x.toFixed(1)} ${y.toFixed(1)}V44L${to.toFixed(1)} 28`).join(''))
   }
-  const COUNTED = ['blade', 'vane', 'inlet vane', 'burner', 'lance']
+  const COUNTED = ['blade', 'vane', 'inlet vane', 'variable vane', 'burner', 'lance', 'bearing pad', 'thrust pad']
   function name(found) {
-    const kind = say().kinds[found.kind], zone = TEXT[lang].parts[partAt(found.s)]
+    const kind = say().kinds[found.kind]
+    if (found.found.set !== 'engine') return kind
+    const zone = TEXT[lang].parts[partAt(found.s)]
     return zone + (lang === 'zh' ? '，' + kind : ', ' + kind.toLowerCase()) + (COUNTED.includes(found.kind) ? say().each(found.count) : '')
   }
   function hover(found, x, y) {
@@ -100,13 +135,13 @@ const Stage = (() => {
   }
   function pick(found, x, y, above) {
     hover(found, x, y)
-    if (!found) return view.home()
-    if (shown === 'learn') view.look(found.s, { y: above })
+    if (!found) return scene ? dress(true) : view.home()
+    if (shown === 'learn') { if (scene) return found.found.set === 'oil' ? view.focus(q => q === found.found) : undefined; view.look(found.s, { y: above }) }
     MODES[shown].touch(found.s)
   }
 
   // ---- buttons ----
-  function setPose(next) { pose = next; view?.pose(next); for (const b of $('poses').children) b.setAttribute('aria-pressed', b.value === pose); if (next !== 'cut') view?.home(); remember() }
+  function setPose(next) { pose = next; view?.pose(next); for (const b of $('poses').children) b.setAttribute('aria-pressed', b.value === pose); if (next !== 'cut' && !scene) view?.home(); remember() }
   function tools() {
     if (!view) return
     const b = $('tool-play'); b.dataset.on = view.playing; b.setAttribute('aria-label', say()[view.playing ? 'pause' : 'play']); b.title = b.getAttribute('aria-label')
@@ -129,7 +164,7 @@ const Stage = (() => {
   for (const b of $('poses').children) b.addEventListener('click', () => setPose(b.value))
   $('tool-in').addEventListener('click', () => view?.zoom(.72))
   $('tool-out').addEventListener('click', () => view?.zoom(1.39))
-  $('tool-home').addEventListener('click', () => view?.home())
+  $('tool-home').addEventListener('click', () => scene ? dress(true) : view?.home())
   $('tool-play').addEventListener('click', () => { view?.play(!view.playing); tools() })
   still.addEventListener('change', () => { view?.calm(still.matches); tools() })
   if (!document.fullscreenEnabled) $('tool-full').hidden = true
@@ -146,12 +181,13 @@ const Stage = (() => {
     show(next) {
       if (next !== shown) marked = null
       shown = flat ? '' : next
-      host.hidden = !shown; host.classList.toggle('slim', shown !== 'learn'); host.dataset.mode = shown; layer.hidden = shown !== 'find'; $('engine').toggleAttribute('hidden', !!shown)
+      host.hidden = !shown; host.classList.toggle('slim', shown !== 'learn'); host.dataset.mode = shown; $('engine').toggleAttribute('hidden', !!shown)
       if (shown) { translate(); load() }
+      if (shown !== seen) { pins = []; layer.replaceChildren(); layer.hidden = true }   // each mode hangs up its own
       if (view && shown !== seen) { settle(); seen = shown }
       view?.show(!!shown)
     },
-    vanes(...a) { opened = a; if (shown === 'run') view?.vanes(...a) },
+    vanes(...a) { opened = a; if (shown === 'run') view?.vanes(1 - a[0], a[1]) },
     // Light up the part that a lever or a fault belongs to.
     point(id) { if (id !== marked) { marked = id; mark() } },
     // The numbered gauges: list of { id, n, s, side, r, press, near }. Returns their buttons.
@@ -164,6 +200,8 @@ const Stage = (() => {
       layer.replaceChildren(...pins.map(p => p.button)); hang()
       return Object.fromEntries(pins.map(p => [p.id, p.button]))
     },
-    paint, probe(s) { at = s; if (shown === 'learn') view?.probe(s) }, get view() { return view }, get flat() { return flat }
+    paint, probe(s) { at = s; if (shown === 'learn' && !scene) view?.probe(s) }, get view() { return view }, get flat() { return flat }, get playing() { return !!view?.playing },
+    get waiting() { return !flat && (!view || 'busy' in host.dataset) }, focus(kind) { view?.focus(q => q.kind === kind) },
+    scene(next, moved = true) { scene = next; host.classList.toggle('scene', !!next); dress(moved) }
   }
 })()

@@ -1,16 +1,16 @@
 @font-face { font-family: Inter; src: url(inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap }
 :root {
-  --paper: #fff; --ink: #1f2328; --soft: #59636e; --line: #d1d9e0; --drum: #eef0f2; --hot: #c2410c; --go: #0969da; --link: #0969da; --band: #e3e7ec; --core: #b9c2cc;
+  --paper: #fff; --ink: #1f2328; --soft: #59636e; --line: #d1d9e0; --drum: #eef0f2; --hot: #c2410c; --go: #0969da; --link: #0969da; --band: #e3e7ec; --core: #b9c2cc; --clay: #dfe3e8;
   --h0: #2f6fb3; --h1: #8a6a9c; --h2: #d1552b; --h3: #e88a00; --h4: #f5b301;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0d1117; --ink: #e6edf3; --soft: #9198a1; --line: #3d444d; --drum: #1b212a; --hot: #ff8a57; --go: #1f6feb; --link: #4493f8; --band: #262d37; --core: #4a5463;
+    --paper: #0d1117; --ink: #e6edf3; --soft: #9198a1; --line: #3d444d; --drum: #1b212a; --hot: #ff8a57; --go: #1f6feb; --link: #4493f8; --band: #262d37; --core: #4a5463; --clay: #4a525e;
     --h0: #5b9fe3; --h1: #a98bbd; --h2: #f0703f; --h3: #ffc04d; --h4: #ffe08a;
   }
 }
 * { box-sizing: border-box }
-[hidden] { display: none !important }
+[hidden], .off { display: none !important }
 #stage:not([data-ready]) { visibility: hidden } /* until one mode is chosen, or the controls of all three would flash up */
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums }
 header, main { max-width: 1080px; margin: 0 auto; padding: 0 24px }
@@ -54,13 +54,14 @@ svg text.value { font-weight: 650; paint-order: stroke; stroke: var(--paper); st
 #now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 28px; margin: 4px 0 6px }
 #reading { display: flex; gap: 0 18px; align-items: baseline; margin: 0; font-size: 20px }
 #reading strong { min-width: 8em; font-weight: 650 } #reading span { min-width: 4.4em } #reading span + span { min-width: 3.9em }
-#about { flex: 1 1 24em; margin: 0; min-height: 1.5em; color: var(--soft) }
+#about { flex: 1 1 20em; margin: 0; min-height: 1.5em; color: var(--soft) }
+#more { border: 0; padding: 0; min-height: 44px; color: var(--link); font-weight: 550 } #more::after { content: " ›" } #more:hover { text-decoration: underline }
 #probe { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none }
 #chart:has(~ #probe:focus-visible) { outline: 3px solid var(--h0); outline-offset: 2px; border-radius: 4px }
 #chart .part { fill: var(--soft) } #chart .part.here { fill: var(--ink); font-weight: 650 }
 input[type=range] { accent-color: var(--ink); height: 28px }
 .tabs { display: inline-flex }
-#graph { position: relative } #graph .tabs { position: absolute; left: 0; top: 14px; z-index: 1; background: var(--paper) } #ghost-note { position: absolute; left: 0; top: 62px; margin: 0 }
+#graph { position: relative } #ghost-note { position: absolute; left: 0; top: 14px; margin: 0 }
 .tabs button { border-radius: 0; color: var(--soft) }
 .tabs button:first-child { border-radius: 6px 0 0 6px }
 .tabs button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px }
@@ -83,6 +84,24 @@ input[type=range] { accent-color: var(--ink); height: 28px }
 .focus.shown { opacity: 1 }
 .lead-line { fill: none; stroke: var(--soft); stroke-width: 1.5 }
 
+/* The topics: a row of names, and beside the 3D view one column with a control, a drawing and a few numbers. */
+#topics { display: flex; gap: 0 28px; border-bottom: 1px solid var(--line); margin: 0 0 12px }
+#topics button { border: 0; border-radius: 0; padding: 6px 0; min-height: 44px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--soft); font-size: 17px }
+#topics button:hover { color: var(--link) } #topics button[aria-pressed=true] { color: var(--ink); font-weight: 650; border-color: var(--ink) }
+#aside { min-width: 0; display: flex; flex-direction: column; gap: 10px }
+#which { gap: 6px } #which button { padding-inline: 11px; flex: 1 0 auto }
+#dial-row { display: grid; grid-template-columns: 1fr auto; align-items: baseline } #dial { grid-column: 1 / -1; width: 100%; height: 36px; margin: 0 }
+#flip-row { min-height: 36px } #figure { touch-action: pan-y } #figure text { font-size: 13px } #figure .back { fill: var(--hot) } #figure .link { fill: var(--link); font-weight: 550 } #figure .to { cursor: pointer } #figure .to:hover rect { stroke: var(--link) }
+#view.scene #poses { display: none } #which:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr }
+#finding { margin: 0; min-height: 3em; font-weight: 550 } #finding.bad { color: var(--hot) }
+#facts div { padding: 5px 0 } #facts div:last-child { border: 0 } #facts dd { font-size: 20px; white-space: normal; text-align: right } #aside-note { margin: 0; font-size: 13px }
+#view[data-busy]::after { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, transparent, var(--go), transparent) 0 0 / 40% 100% no-repeat; animation: busy 1.1s linear infinite }
+@keyframes busy { from { background-position: -60% 0 } to { background-position: 160% 0 } }
+.state { cursor: pointer } #chart .state text { font-size: 13px; font-weight: 650; stroke: none; fill: var(--link) } #chart .state.open text { fill: var(--paper) } #chart .bar-name { font-size: 13px }
+@media (min-width: 921px) {
+  #stage[data-split] { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 0 32px; align-items: start } #stage[data-split] > :not(#view, #aside, #graph, #engine) { grid-column: 1 / -1 }
+  #stage[data-split] #canvas, #stage[data-split] #poster { aspect-ratio: auto; height: clamp(430px, 66vh, 600px) } #stage[data-topic=cycle] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px } #stage[data-topic=cycle] #canvas, #stage[data-topic=cycle] #poster { height: 440px }
+}
 #panel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 64px; margin-top: 16px; align-items: start }
 #controls label:not(.switch) { display: grid; grid-template-columns: 1fr auto; margin-bottom: 12px }
 #controls label input[type=range] { grid-column: 1 / -1; width: 100%; margin: 0 }
@@ -219,15 +238,17 @@ button.pin.open { background: var(--ink); border-color: var(--ink); color: var(-
   #readouts div { grid-column: span 2 } #readouts #g-power, #readouts #g-tat { grid-column: span 3 }
   #gauges-list { gap: 0 24px } #gauges-list button { grid-template-columns: 11.4em 1fr }
 }
+@media (max-width: 920px) { #aside { margin-top: 8px } #stage[data-split] #canvas, #stage[data-split] #poster { aspect-ratio: 1.9 } }
 @media (max-width: 720px) {
+  #topics { gap: 0; justify-content: space-between } #topics button { font-size: 15px; padding-inline: 2px } #stage[data-split] #canvas, #stage[data-split] #poster { aspect-ratio: 1.35 } #finding { min-height: 0 }
   header, main { padding-inline: 16px }
   button.pin { width: 21px; height: 21px; font-size: 12px }
   #canvas, #poster { aspect-ratio: 1.7 } .slim #canvas, .slim #poster { aspect-ratio: 2.5 } [data-mode=find] #canvas, [data-mode=find] #poster { aspect-ratio: 2 } #tools button { width: 36px } #tools :is(#tool-out, #tool-in) { display: none } #poses button { padding-inline: 12px; white-space: nowrap }
   #panel { grid-template-columns: 1fr }
-  #reading { font-size: 18px } #reading strong { min-width: 7em } #about { flex-basis: 100%; min-height: 3em }
+  #reading { font-size: 18px; flex-wrap: wrap } #reading strong { min-width: 7em } #about { flex-basis: 100%; min-height: 1.5em }
   #poses, #tools { position: static } #view:not(.slim) { display: flex; flex-wrap: wrap; justify-content: space-between } #canvas { flex: 0 0 100% } #poster { inset: 0 0 auto; height: auto }
   .tabs { display: flex } #modes { flex: 1 0 100% }
-  #graph .tabs { position: static; margin-top: 10px } #ghost-note { position: static; display: block; margin: 8px 0 0 }
+  #ghost-note { position: static; margin: 8px 0 0 }
   .tabs button { flex: 1; padding-inline: 6px }
   #modes button { min-width: 0 }
   .bar { gap: 8px 16px }

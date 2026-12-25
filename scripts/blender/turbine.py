@@ -29,11 +29,11 @@ class Row:
 
 def stages():
     return [
-        Row(HP[0], 40, 52, .166, (.440, .582), .50, 1.45, .45, (.19, .13), first=True),
-        Row(LP[0], 40, 54, .170, (2.142, 2.300), .52, 1.40, .45, (.18, .11), first=True),
-        Row(LP[1], 40, 56, .172, (2.566, 2.752), .55, 1.35, .46, (.17, .09), .95),
-        Row(LP[2], 40, 58, .176, (3.036, 3.222), .60, 1.20, .48, (.15, .055), .80, shroud=True, mat="cast"),
-        Row(LP[3], 40, 56, .180, (3.506, 3.692), .68, 1.00, .50, (.14, .045), .72, shroud=True, mat="cast"),
+        Row(HP[0], 40, 36, .166, (.440, .582), .50, 1.45, .45, (.19, .13), first=True),
+        Row(LP[0], 40, 38, .170, (2.142, 2.300), .52, 1.40, .45, (.18, .11), first=True),
+        Row(LP[1], 40, 42, .172, (2.566, 2.752), .55, 1.35, .46, (.17, .09), .95),
+        Row(LP[2], 40, 46, .176, (3.036, 3.222), .60, 1.20, .48, (.15, .055), .80, shroud=True, mat="cast"),
+        Row(LP[3], 40, 48, .180, (3.506, 3.692), .68, 1.00, .50, (.14, .045), .72, shroud=True, mat="cast"),
     ]
 
 
@@ -518,8 +518,11 @@ def rotor(rows):
 
 # Exhaust -----------------------------------------------------------------------------------------
 
+hub_wall = .018                                              # sheet of the exhaust hub
+
+
 def exhaust(rows):
-    x0, joint, wall = rows[-1].p1 + .012, 4.745, .018
+    x0, joint, wall = rows[-1].p1 + .012, 4.745, hub_wall
     n = pick(28, 8)
     lip = [(x0, hub(S(x0)) - .06), (x0, hub(S(x0)))]
     front = lip + track(hub, x0 + .01, joint, n) + [(joint, hub(S(joint)) - .055), (joint - .018, hub(S(joint)) - .055)] + track(hub, x0 + .02, joint - .018, n, -wall)[::-1] + [(x0 + .02, hub(S(x0)) - .06)]
@@ -536,20 +539,11 @@ def exhaust(rows):
     aerofoil(s, (a + b) / 2, lambda f: section, lambda x: hub(S(x)) - .004, lambda x: casing(S(x)) + .004, pick(6, 2), (.035, .035))
     o = s.done("exhaust.strut", "vane", "casing", smooth=40)
     kind(shell_ring(o, 6, 15, 0), "strut")
-    # rear bearing: a split housing on a cone that hangs in the struts
-    bush = [(4.165, .1735), (4.405, .1735), (4.405, .192), (4.165, .192)]
     if not kit.WEB:
-        kind(shell_lathe("bearing.bush", soft(bush, .003), "copper", segments=128), "bearing")
         s, r = Solid(), hub(S(joint)) - .036                 # bolts of the cone joint, the bearing arm and the end cover
         nut(s, joint - .018, r, .009, -.011)
         nut(s, 4.440, .232, .011, .012)
         kind(shell_ring(s.done("exhaust.bolts", "dark", "casing"), 24, 7.5), "bolt")
-    under = lambda x: hub(S(x)) - wall - .001                # where the bearing cone is welded to the inner wall
-    h = [(4.150, .194), (4.420, .194), (4.420, .172), (4.440, .172), (4.440, .285), (4.395, .285), (4.395, .300), (4.340, .300), (4.398, under(4.398) - .022),
-         (4.450, under(4.45) - .022), (4.450, under(4.45)), (4.374, under(4.374)), (4.306, .300), (4.200, .300), (4.200, .285), (4.118, .285), (4.118, .250), (4.128, .250), (4.128, .262), (4.150, .262)]
-    if kit.WEB:
-        h = [(4.150, .180), (4.440, .180)] + h[4:]            # the bush belongs to the housing there
-    kind(shell_lathe("bearing.housing", soft(h, .004, 2), "vane", segments=pick(160, 64)), "bearing")
 
 
 def build():

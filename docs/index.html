@@ -27,6 +27,7 @@
       <button type="button" id="mode-learn"></button><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button>
     </div>
   </div>
+  <div id="topics" role="group" data-in="learn"></div>
   <p class="lead" id="lead"></p>
 
   <div id="stage">
@@ -40,7 +41,7 @@
 
     <div id="now" data-in="learn">
       <p id="reading"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p>
-      <p id="about" aria-live="polite"></p>
+      <p id="about" aria-live="polite"></p><button type="button" id="more"></button>
     </div>
     <div id="view" hidden>
       <div id="canvas"></div>
@@ -56,12 +57,18 @@
     </div>
     <svg id="engine" role="group"></svg>
 
+    <div data-in="learn" id="aside">
+      <div id="which" class="chips" role="group"></div>
+      <label id="dial-row" for="dial"><span id="dial-name"></span><output id="dial-value"></output><input id="dial" type="range"></label>
+      <label class="switch" id="flip-row"><input id="flip" type="checkbox" role="switch"><span id="flip-name"></span></label>
+      <svg id="figure" role="img"></svg>
+      <p id="finding" aria-live="polite"></p>
+      <dl id="facts"></dl>
+      <p class="note" id="aside-note"></p>
+    </div>
     <div data-in="learn" id="graph">
-      <div class="tabs" role="group">
-        <button type="button" id="tab-axis" aria-pressed="true" data-t="axis"></button><button type="button" id="tab-ts" aria-pressed="false" data-t="ts"></button>
-      </div>
-      <span id="ghost-note" data-t="ghost" hidden></span>
       <svg id="chart" role="img"></svg>
+      <p id="ghost-note" data-t="ghost" hidden></p>
       <input id="probe" type="range" min="0" max="1000" value="0" step="5">
     </div>
 
@@ -83,7 +90,7 @@
     </div>
   </div>
 
-  <div data-in="learn">
+  <div data-in="learn" id="cycle">
     <div id="panel">
       <form id="controls">
         <label for="ratio"><span data-t="ratio"></span><output id="o-ratio"></output>
@@ -123,8 +130,11 @@
 <script src="engine.js"></script>
 <script src="reheat-data.js"></script>
 <script src="plant.js"></script>
+<script src="details.js"></script>
 <script src="drawing.js"></script>
 <script src="stage.js"></script>
+<script src="figures.js"></script>
+<script src="topics.js"></script>
 <script src="learn.js"></script>
 <script src="run.js"></script>
 <script src="find.js"></script>

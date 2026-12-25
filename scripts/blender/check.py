@@ -1,4 +1,4 @@
-"""Checks both builds of the engine: python check.py [hero] [web]   (no argument: both, under a minute)
+"""Checks both builds of the engine and the two small models beside it: python check.py [hero] [web] [oil] [blades]   (no argument: all)
 
 1  every object has a part, a kind and a material, and every number is finite
 2  nothing that spins comes near a standing part: all surfaces are drawn into one (x, radius) map, where a cell stands for a
@@ -7,13 +7,13 @@
 4  every closed body has its faces turned outwards (positive volume)
 5  compressor and turbine blades turn the shaft the same way, and the vanes bend the other way
 """
-import sys, time
+import importlib, sys, time
 import numpy as np
 import assemble, kit, bpy
 
 CELL = .0025                                                 # two surfaces closer than this count as touching
-BUDGET = dict(compressor=(380, 50, 45), burners=(200, 30, 30), turbine=(260, 40, 30), housing=(160, 45, 25))     # thousand drawn, thousand stored, objects
-TOTAL = dict(drawn=800, stored=155, objects=115)
+BUDGET = dict(compressor=(420, 58, 60), bearings=(20, 8, 24), burners=(200, 30, 30), turbine=(260, 40, 30), housing=(160, 45, 25), air=(30, 16, 4))     # thousand drawn, thousand stored, objects
+TOTAL = dict(drawn=860, stored=185, objects=160)
 wrong = []
 
 
@@ -116,6 +116,7 @@ def check(web):
     maps = [np.zeros((NX, NR), np.int16), np.zeros((NX, NR), np.int16)]; names = [None]
     drawn, stored, objects, seen, kinds, bad, open_bodies, opened = {}, {}, {}, set(), set(), 0, 0, {}
     for o in list(bpy.data.objects):
+        if "flow" in o: continue                             # a line for the page, not a part
         if o.type != "MESH": fail(o.name, "is no mesh"); continue
         m = o["module"]; v, t = arrays(o, dep, cache)
         drawn[m] = drawn.get(m, 0) + len(t)
@@ -146,7 +147,7 @@ def check(web):
     rows = (top > .9 * wall) & inside; print("  smallest gap between blade tips and casing line", round(float((wall - top)[rows].min()), 4))
     # 5 which way
     for o in bpy.data.objects:
-        if o.get("copy") or o.get("kind") not in ("blade", "vane") or not any(w in o.name for w in ("rotor blade", "turbine.blade", "vane ", "turbine.vane")) or "exit" in o.name: continue
+        if o.get("copy") or o.get("kind") not in ("blade", "vane", "variable vane") or not any(w in o.name for w in ("rotor blade", "turbine.blade", "vane ", "turbine.vane")) or "exit" in o.name: continue
         v, t = arrays(o, dep, cache); label = pieces(len(v), t)
         big = max(np.unique(label), key=lambda k: np.ptp(np.hypot(*v[label == k][:, 1:].T)))       # the tallest body is a blade
         t = t[label[t[:, 0]] == big]; p = v[label == big]; a = np.arctan2(-p[:, 1].mean(), p[:, 2].mean()); p = v.copy(); y, z = v[:, 1], v[:, 2]
@@ -162,13 +163,33 @@ def check(web):
             d, s, n = BUDGET[m]; line += f"   budget {d}k / {s}k / {n}"
             if drawn[m] > d * 1000 or stored[m] > s * 1000 or objects[m] > n: fail(m, "is over its budget")
         print(line)
-    n = sum(max(1, len(o.data.materials)) for o in bpy.data.objects if not o.get("copy"))
+    n = sum(max(1, len(o.data.materials)) for o in bpy.data.objects if o.type == "MESH" and not o.get("copy"))
     print(f"  {'all':11}{sum(drawn.values()):>10,} drawn {sum(stored.values()):>10,} stored {sum(objects.values()):>4} objects, {n} draw calls, {open_bodies} open bodies left out of the volume test")
     if web and (sum(drawn.values()) > TOTAL["drawn"] * 1000 or sum(stored.values()) > TOTAL["stored"] * 1000 or sum(objects.values()) > TOTAL["objects"]): fail("over the budget in all")
     if opened: print("  open bodies:", opened)
     print("  kinds:", ", ".join(sorted(kinds))); print("  seconds", round(time.time() - t0, 1))
 
 
+def small(name, budget):
+    """The oil system or the single blades: kinds, materials, numbers, faces outwards, budget (thousand triangles, draw calls)."""
+    print(name); kit.clear(); importlib.import_module(name).build(); bpy.context.view_layer.update()
+    dep, cache, count, calls, open_bodies, kinds = bpy.context.evaluated_depsgraph_get(), {}, 0, 0, 0, set()
+    for o in bpy.data.objects:
+        if "flow" in o: continue
+        if o.type != "MESH": fail(o.name, "is no mesh"); continue
+        v, t = arrays(o, dep, cache); count += len(t); calls += len(o.data.materials); kinds.add(o.get("kind"))
+        if not o.get("kind"): fail(o.name, "has no kind")
+        if not o.data.materials or any(x is None for x in o.data.materials): fail(o.name, "has no material")
+        if not np.isfinite(v).all(): fail(o.name, "has points at infinity"); continue
+        for volume, closed, size in volumes(v, t):
+            if not closed: open_bodies += 1
+            elif volume < -1e-6 * max(size, .01) ** 3: fail(o.name, "has a body turned inside out, size", round(float(size), 3))
+    print(f"  {count:,} triangles, {calls} draw calls, {open_bodies} open bodies left out of the volume test"); print("  kinds:", ", ".join(sorted(map(str, kinds))))
+    if count > budget[0] * 1000 or calls > budget[1]: fail(name, "is over its budget")
+
+
 if __name__ == "__main__":
-    for one in sys.argv[1:] or ["hero", "web"]: check(one == "web")
+    for one in sys.argv[1:] or ["hero", "web", "oil", "blades"]:
+        if one in ("hero", "web"): check(one == "web")
+        else: small(*{"oil": ("oil", (70, 36)), "blades": ("exhibits", (80, 24))}[one])
     print("OK" if not wrong else f"{len(wrong)} things to fix"); sys.exit(bool(wrong))

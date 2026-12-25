@@ -169,16 +169,16 @@ class Words(unittest.TestCase):
         order = re.findall(r'<script src="([^"]+)"', page)
         for f in order:
             self.assertTrue((DOCS / f).is_file(), f)
-        code = "".join((DOCS / f"{m}.js").read_text(encoding="utf-8") for m in ("learn", "run", "find", "stage"))
+        code = "".join((DOCS / f"{m}.js").read_text(encoding="utf-8") for m in ("learn", "run", "find", "stage", "topics"))
         blocks = re.findall(r"const WORDS = (\{.*?\n  \})\n", code, re.S)
         shell = re.search(r"const TEXT = (\{.*?\n\})\n", (DOCS / "page.js").read_text(encoding="utf-8"), re.S).group(1)
         script = """const shape = o => Object.keys(o).sort().map(k => k + (o[k] && typeof o[k] === 'object' ? JSON.stringify(shape(o[k])) : typeof o[k]))
             console.log(JSON.stringify([%s].map(w => [shape(w.en), shape(w.zh), Object.keys(w.en)])))""" % ",".join(f"({b})" for b in [*blocks, shell])
         words = json.loads(subprocess.check_output(["node", "-e", script], text=True))
-        self.assertEqual(len(words), 5)
+        self.assertEqual(len(words), 6)
         for en, zh, _ in words:
             self.assertEqual(en, zh)
-        known = {"learn": words[0][2], "run": words[1][2], "find": words[2][2], None: words[4][2]}
+        known = {"learn": words[0][2], "run": words[1][2], "find": words[2][2], None: words[5][2]}
         for mode, key in Labels.read(page):
             self.assertIn(key, known[mode], mode)
 

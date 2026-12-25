@@ -23,6 +23,15 @@
   const PARTS = [[0, 'inlet'], [.05, 'compressor'], [.425, 'burner1'], [.54, 'hp'], [.605, 'burner2'], [.715, 'lp'], [.91, 'exhaust']]
   const partAt = x => PARTS.reduce((name, [from, id]) => x >= from ? id : name, 'inlet')
 
+  // How many compressor stages the air has passed at x. The stages get shorter towards the back; each does the same work.
+  const STAGES = 12, FIRST = .058, SHRINK = .052, PITCH = .352 / (STAGES - SHRINK * STAGES * (STAGES - 1) / 2)
+  function stage(x) {
+    const y = Math.min(Math.max((x - FIRST) / PITCH, 0), .352 / PITCH), b = 1 + SHRINK / 2
+    return (b - Math.sqrt(b * b - 2 * SHRINK * y)) / SHRINK
+  }
+
+  const stageAt = k => FIRST + PITCH * (k * (1 + SHRINK / 2) - SHRINK * k * k / 2)   // where stage k ends
+
   // Gas state at axial position x: temperature (K), pressure (bar), entropy (kJ/kg K).
   function state(c, x) {
     const [t1, t2, t3, t4, t5, t6] = c.t, p1 = 1.013, p2 = p1 * c.ratio, p4 = p2 / HP_EXPANSION
@@ -33,7 +42,7 @@
     const s4 = s3 + ds(CP_GAS, R_GAS, t3, t4, p2, p4), s5 = s4 + ds(CP_GAS, R_GAS, t4, t5, 1, 1)
     let T, p, s
     if (x < .42) {
-      T = t1 + (t2 - t1) * ramp(.05, .41)
+      T = t1 + (t2 - t1) * stage(x) / STAGES
       p = p1 * (T / t1) ** (1 / COMPRESS)
       s = ds(CP_AIR, R_AIR, t1, T, p1, p)
     } else if (x < .54) {
@@ -77,7 +86,7 @@
     }
   }
 
-  const api = { solve, state, partAt, pchip, PARTS, CASING, HUB, casing: pchip(CASING), hub: pchip(HUB) }
+  const api = { solve, state, partAt, stageAt, CP_AIR, CP_GAS, R_AIR, R_GAS, pchip, PARTS, CASING, HUB, casing: pchip(CASING), hub: pchip(HUB) }
   if (typeof module !== 'undefined') module.exports = api
   else root.Engine = api
 })(this)

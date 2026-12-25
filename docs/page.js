@@ -28,7 +28,7 @@ function remember() {
   try { history.replaceState(null, '', '#' + query) } catch { /* a sandboxed preview may refuse */ }
 }
 
-const page = { lead() { const w = MODES[mode].WORDS[lang]; $('lead').textContent = mode === 'learn' && Stage.flat ? w.flat : w.lead } }
+const page = { show: () => show(), lead() { const w = MODES[mode].WORDS[lang]; $('lead').textContent = mode !== 'learn' ? w.lead : Topics.lead() ?? (Stage.flat ? w.flat : w.lead) } }
 function translate() {
   document.documentElement.lang = lang
   document.title = TEXT[lang].page
@@ -49,7 +49,7 @@ function build() {
 function show() {
   document.querySelectorAll('[data-in]').forEach(n => { n.hidden = n.dataset.in !== mode })
   for (const name in MODES) $('mode-' + name).setAttribute('aria-pressed', name === mode)
-  Stage.show(mode)
+  Stage.show(mode); if (mode === 'learn') Topics.show(); else delete $('stage').dataset.split
   translate(); build(); remember()
   $('stage').dataset.ready = ''
 }

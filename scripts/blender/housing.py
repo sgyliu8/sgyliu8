@@ -1,8 +1,8 @@
 """The outer casing: five cast sections joined by ring flanges, split along the horizontal plane, and its gas-side lining.
 
 Axial layout (x), for the neighbours:
-  inlet casing -5.17 .. -4.14 | compressor casing .. -.76 | burner barrel .. 2.08 | turbine casing .. 4.03 | exhaust casing .. 5.02
-  Ring flanges stand at those joints. The outside is left free at x -4.60 .. -4.28 (levers of the inlet guide vanes)
+  inlet casing -5.17 .. -4.25 | compressor casing .. -.76 | burner barrel .. 2.08 | turbine casing .. 4.03 | exhaust casing .. 5.02
+  Ring flanges stand at those joints. The outside is left free at x -4.60 .. -4.34 and -4.17 .. -3.18 (levers and rings of the turning vanes)
   and on the barrel above radius 1.62 (fuel pipes); the horizontal flange reaches radius 1.77 there, at 90 and 270 degrees.
   The barrel carries the high-pressure vanes on an inner ring (s .542 .. .604, up to casing(s) + .16) and a web at x .60 .. .67.
 """
@@ -16,10 +16,10 @@ turned = lambda a: Matrix.Rotation(radians(a), 4, "X")       # brings a part sta
 AFT, FORE = Matrix.Rotation(pi / 2, 4, "Y"), Matrix.Rotation(-pi / 2, 4, "Y")       # a part standing on +Z now points along +X, -X
 
 # Joints and radii ----------------------------------------------------------------------------------
-FRONT, J1, J2, J3, J4, END = -5.17, -4.14, -.76, 2.08, 4.03, 5.02
+FRONT, J1, J2, J3, J4, END = -5.17, -4.25, -.76, 2.08, 4.03, 5.02
 BARREL, HALF = 1.62, .10                                     # HALF: thickness of one half of the horizontal flange
-BELTS = [X(COMPRESSOR[4][0]), X(COMPRESSOR[8][0])]           # bleed slots, just behind the 4th and 8th vane row
-BANDS = [X(s) for s in (.7637, .8084, .853)]                 # cooling-air belts above the low-pressure vanes
+BELTS = [X(COMPRESSOR[6][0]), X(COMPRESSOR[9][0])]           # bleed slots, just behind the 6th and 9th vane row: 8.6 and 17 bar
+BANDS = [X(s) for s in (.7637, .8084)]                       # cooling-air belts above low-pressure vanes 2 and 3; vane 4 needs none
 RING_BOLTS = []                                              # filled while the sections are drawn
 
 inner = lambda x: casing(S(x)) + .03
@@ -259,7 +259,7 @@ def sections():
         if k == 0:
             m = (BELTS[0] + BELTS[1]) / 2
             b += ends(outer, last_o, m - .025) + rib(m, outer); last_o = m + .025
-    for m in (-1.20,):
+    for m in (-1.05,):
         b += ends(outer, last_o, m - .025) + rib(m, outer); last_o = m + .025
     b += ends(outer, last_o, J2 - .085) + flange(J2, .085, .16, -1)
     i += along(inner, last_i, J2 - hair, .12 if kit.WEB else .1)
@@ -419,14 +419,6 @@ def lug(n):
     return solid(v, f, "paint")
 
 
-def stub(high, n):
-    """A short bleed pipe with its flange, open, standing on the belt."""
-    bore, wall, rim = .105, .135, .215
-    out = [(wall + .05, -.03), (wall + .012, .03, .03), (wall, .06), (wall, high - .055, .02), (rim, high - .055, .008), (rim, high, .008, "steel"), (bore, high, .012), (bore, .02), (bore, -.03)]
-    pipe = spin(rounded(out, 2 if kit.WEB else 4), n, "paint", True)
-    return [pipe, spin([(bore + .002, .035), (bore + .002, .045)], n, "dark")]
-
-
 def port(high, size, n):
     """A machined boss with a hexagon plug (borescope hole)."""
     boss = spin([(1.35 * size, -.03), (1.35 * size, .4 * high), (1.25 * size, high, "steel")], n)
@@ -496,7 +488,6 @@ def build():
     bolts = {p: Bin(f"splitbolts.{p}", p, "bolt") for p in parts}
     ports = {p: Bin(f"ports.{p}", p, "port") for p in parts}
     feet = {p: Bin(f"feet.{p}", p, "support") for p in parts}
-    pipes = {p: Bin(f"bleed.{p}", p, "pipe") for p in parts}
     lining = {p: Bin(f"lining.{p}", p, "casing") for p in parts}
     eyes = {p: Bin(f"eyes.{p}", p, "lifting eye") for p in parts}
     segments = 72 if web else 240
@@ -545,17 +536,11 @@ def build():
 
     def on(bins, angle, room=6):
         return [bins[p] for p, start, sweep in kit.SHELLS if holds(start, sweep, angle, room)]
-    for x in (-3.50, .635, 3.31):
+    for x in (-4.84, .635, 3.31):
         for b in on(eyes, 0):
             b.add(lug(18 if web else 56), T(x, 0, top(x)))
-    for x in BELTS:
-        for b in on(pipes, 133):
-            b.add(stub(.27, 20 if web else 56), turned(133), T(x, 0, top(x) - .004))
-            for i in range(8):
-                a = pi / 4 * (i + .5)
-                b.add(nut(.026, 0 if web else 2, False), turned(133), T(x + .175 * cos(a), .175 * sin(a), top(x) + .266))
     for angle in (42, 155, 335):
-        for x in (-3.45, -2.50, -2.14, -1.35, -1.02, 2.32, 2.86, 3.31, 3.82):
+        for x in (-2.68, -1.88, -1.12, 2.32, 2.86, 3.31, 3.82):
             for b in on(ports, angle):
                 b.add(port(.05, .042, 10 if web else 28), turned(angle), T(x, 0, outer(x) - .004))
     for i in range(12):
@@ -566,6 +551,6 @@ def build():
             support(feet[p], bolts[p], -4.86, outer(-4.86)); support(feet[p], bolts[p], 4.72, outer(4.72))
 
     emit_twins(body, .006); emit_twins(flats); emit_twins(lining)
-    for group, edge in ((feet, .012), (eyes, .010), (bolts, 0), (ports, 0), (pipes, 0)):
+    for group, edge in ((feet, .012), (eyes, .010), (bolts, 0), (ports, 0)):
         for b in group.values():
             b.emit(edge)

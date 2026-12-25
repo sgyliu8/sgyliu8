@@ -1,13 +1,14 @@
 /* The engine in 3D. The page loads this file, three.js and the model only when the 3D view is shown.
    Axes: x along the engine (gas to +x), y up, z towards the visitor. Angles about the axis: 0 is up, 90° towards the visitor. */
 import * as T from './three.js'
+import { makeCurrents } from './currents.js'
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180
 const LENGTH = 10, RADIUS = 1.62                        // the same scale as scripts/blender/kit.py
 const X = s => (s - .5) * LENGTH
 const LIFT = 1.75                                       // how far the casing halves move apart
 const POSES = { closed: { cut: 0, apart: 0 }, cut: { cut: 1, apart: 0 }, apart: { cut: 0, apart: 1 } }
-const HALF_CUT = 54 * RAD
+const HALF_CUT = 54 * RAD, NEAREST = .07
 const mix = (a, b, k) => a + (b - a) * k
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
 const turn = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI
@@ -37,7 +38,7 @@ function adapt(material, own, shared) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, own, shared)
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERTEX)
-    shader.fragmentShader = `uniform vec3 uFace; uniform float uGlow, uHeat, uFlame; uniform vec2 uLong; uniform sampler2D uGas;` + FRAGMENT_HEAD + shader.fragmentShader
+    shader.fragmentShader = `uniform vec3 uFace; uniform float uGlow, uHeat, uFlame, uPale, uDim; uniform vec3 uClay, uRing; uniform vec4 uTint; uniform vec2 uLong; uniform sampler2D uGas;` + FRAGMENT_HEAD + shader.fragmentShader
       .replace('void main() {', 'void main() {\ncutHere();')
       .replace('#include <color_fragment>', `
         float shade = 1.;
@@ -45,8 +46,11 @@ function adapt(material, own, shared) {
           shade = mix(.42, 1., vColor.r); // the shadows baked in Blender, a little lifted
         #endif
         vec3 heat = vec3(0.);
-        if (uHeat > 0.) { heat = texture2D(uGas, vec2(vPlace.x / ${LENGTH.toFixed(1)} + .5, .5)).rgb * shade; diffuseColor.rgb = vec3(0.); }
-        else diffuseColor.rgb *= shade;`)
+        if (uHeat > 0.) { heat = mix(texture2D(uGas, vec2(vPlace.x / ${LENGTH.toFixed(1)} + .5, .5)).rgb, uClay, uPale * uDim) * shade; diffuseColor.rgb = vec3(0.); }
+        else diffuseColor.rgb = mix(diffuseColor.rgb, uClay, uPale * uDim) * shade;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * shade, uTint.a);
+        if (abs(vPlace.y - uRing.x) < uRing.y) diffuseColor.rgb = vec3(.02, .16, .56);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - uPale * uDim; roughnessFactor = mix(roughnessFactor, .85, uPale * uDim);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.10, .32, .62) * uGlow;')
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         if (uHeat > 0. && gl_FrontFacing) gl_FragColor.rgb = heat * (uHeat + .3 * normal.y) + vec3(.10, .32, .62) * uGlow;
@@ -90,54 +94,76 @@ export async function openView({ host, model, casing, hub, still, room = () => [
   const wall = new T.DataTexture(new Float32Array(N * 4), N, 1, T.RGBAFormat, T.FloatType)
   for (let i = 0; i < N; i++) wall.image.data.set([hub(i / (N - 1)) * RADIUS, casing(i / (N - 1)) * RADIUS, 0, 1], i * 4)
   wall.needsUpdate = true
-  const shared = { uWall: { value: wall }, uCut: { value: { x: 0, y: 0 } }, uGas: { value: gas }, uFace: { value: new T.Color(.27, .295, .33) } }
+  const shared = { uWall: { value: wall }, uCut: { value: { x: 0, y: 0 } }, uGas: { value: gas }, uFace: { value: new T.Color(.27, .295, .33) }, uClay: { value: new T.Color(.8, .82, .84) }, uDim: { value: 0 }, uRing: { value: { x: 0, y: 0, z: 0 } } }
 
   // ---- the model: each part is stored once, with the angles at which it is repeated ----
+  // Three files share this code: the engine, and later the oil system and the single blades. `set` says which one a part is from.
   const groups = { rotor: new T.Group(), 'casing.top': new T.Group(), 'casing.low': new T.Group() }
   for (const g of Object.values(groups)) scene.add(g)
-  const parts = [], flames = [], p = new T.Vector3(), cloud = { rotor: [], 'casing.top': [], 'casing.low': [] }
-  const { scene: source } = await new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).loadAsync(model)
-  source.updateMatrixWorld(true)
-  source.traverse(node => {
-    if (!node.isMesh) return
-    let info = node
-    while (info && !('part' in info.userData)) info = info.parent
-    if (!info) return
-    const { ring = [0], part, kind = '' } = info.userData, shell = part !== 'rotor', flame = kind === 'flame'
-    const angles = Array.isArray(ring) ? ring : [ring], geometry = new T.BufferGeometry()
-    geometry.index = node.geometry.index; Object.assign(geometry.attributes, node.geometry.attributes)   // both halves of the casing share one set of points
-    geometry.setAttribute('shown', new T.InstancedBufferAttribute(new Float32Array(angles.length).fill(1), 1).setUsage(T.DynamicDrawUsage))
-    geometry.computeBoundingBox(); const middle = geometry.boundingBox.getCenter(new T.Vector3())
-    // Vanes, bolts and burners leave the opening as a whole; walls are sliced. rest and wide: where such a part stands, as angles.
-    const whole = shell && (angles.length > 1 ? kind !== 'liner' : /support|lifting eye/.test(kind))
-    const place = middle.clone().applyMatrix4(node.matrixWorld), rest = Math.atan2(place.z, place.y)
-    let wide = 0
-    for (let i = 0, a = geometry.attributes.position; i < a.count; i++) {
-      p.fromBufferAttribute(a, i).applyMatrix4(node.matrixWorld)
-      if (whole) wide = Math.max(wide, Math.abs(turn(Math.atan2(p.z, p.y) - rest)))
-      if (i % 3 === 0 || a.count < 900) for (const t of angles) cloud[part].push(p.x, p.y * Math.cos(t * RAD) - p.z * Math.sin(t * RAD), p.y * Math.sin(t * RAD) + p.z * Math.cos(t * RAD))
-    }
-    const own = { uWhole: { value: { x: middle.x, y: middle.y, z: middle.z, w: whole ? kind === 'vane' ? 2 : 1 : 0 } }, uShell: { value: shell ? 1 : 0 }, uGlow: { value: 0 }, uHeat: { value: 0 }, uFlame: { value: flame ? 1 : 0 }, uLong: { value: { x: place.x, y: Math.abs(geometry.boundingBox.max.clone().applyMatrix4(node.matrixWorld).x - place.x) } } }
-    const material = node.material.clone()
-    material.side = shell && (!whole || kind === 'vane') ? T.DoubleSide : T.FrontSide
-    if (/^gas/.test(material.name)) { own.uHeat.value = .82; material.metalness = 0; material.roughness = .7; }
-    if (material.name === 'paint') material.color.multiplyScalar(.86)
-    if (flame) { material.transparent = true; material.depthWrite = false; material.blending = T.AdditiveBlending; material.side = T.FrontSide }
-    const mesh = new T.InstancedMesh(geometry, adapt(material, own, shared), angles.length)
-    const m = new T.Matrix4()
-    angles.forEach((a, i) => mesh.setMatrixAt(i, m.makeRotationX(a * RAD).multiply(node.matrixWorld)))
-    mesh.frustumCulled = false; mesh.renderOrder = flame ? 2 : 0
-    groups[part].add(mesh)
-    const pick = new T.ShaderMaterial({
-      uniforms: { ...own, uWall: shared.uWall, uCut: shared.uCut, uId: { value: parts.length + 1 } }, side: material.side,
-      vertexShader: VERTEX_HEAD + 'void main() { vec3 transformed = position; ' + VERTEX + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(vPlace, 1.); }',
-      fragmentShader: `uniform float uId;` + FRAGMENT_HEAD + `void main() { cutHere(); float s = clamp(vPlace.x / ${LENGTH.toFixed(1)} + .5, 0., 1.) * 255.; gl_FragColor = vec4(uId / 255., floor(s) / 255., fract(s), 1.); }`
+  const parts = [], flames = [], hulls = {}, streams = [], p = new T.Vector3(), loader = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder)
+  async function read(url, set) {
+    const { scene: source } = await loader.loadAsync(url), cloud = {}, fresh = []
+    source.updateMatrixWorld(true)
+    source.traverse(node => {
+      if (!node.isMesh) return
+      let info = node
+      while (info && !('part' in info.userData)) info = info.parent
+      if (!info) return
+      const { ring = [0], part, kind = '' } = info.userData, home = set === 'engine' ? set : part, shell = /^casing/.test(part), flame = kind === 'flame'
+      if (!groups[part]) scene.add(groups[part] = new T.Group())
+      const angles = Array.isArray(ring) ? ring : [ring], geometry = new T.BufferGeometry()
+      geometry.index = node.geometry.index; Object.assign(geometry.attributes, node.geometry.attributes)   // both halves of the casing share one set of points
+      geometry.setAttribute('shown', new T.InstancedBufferAttribute(new Float32Array(angles.length).fill(1), 1).setUsage(T.DynamicDrawUsage))
+      geometry.computeBoundingBox(); const middle = geometry.boundingBox.getCenter(new T.Vector3())
+      // Vanes, bolts and burners leave the opening as a whole; walls are sliced. rest and wide: where such a part stands, as angles.
+      const whole = shell && (angles.length > 1 ? kind !== 'liner' : /support|lifting eye|actuator/.test(kind))
+      const place = middle.clone().applyMatrix4(node.matrixWorld), rest = Math.atan2(place.z, place.y), points = ((cloud[home] ||= {})[part] ||= [])
+      let wide = 0
+      for (let i = 0, a = geometry.attributes.position; i < a.count; i++) {
+        p.fromBufferAttribute(a, i).applyMatrix4(node.matrixWorld)
+        if (whole) wide = Math.max(wide, Math.abs(turn(Math.atan2(p.z, p.y) - rest)))
+        if (i % 3 === 0 || a.count < 900) for (const t of angles) points.push(p.x, p.y * Math.cos(t * RAD) - p.z * Math.sin(t * RAD), p.y * Math.sin(t * RAD) + p.z * Math.cos(t * RAD))
+      }
+      const own = { uWhole: { value: { x: middle.x, y: middle.y, z: middle.z, w: whole ? kind === 'vane' ? 2 : 1 : 0 } }, uShell: { value: shell ? 1 : 0 }, uGlow: { value: 0 }, uHeat: { value: 0 }, uPale: { value: 0 }, uTint: { value: { x: 0, y: 0, z: 0, w: 0 } }, uFlame: { value: flame ? 1 : 0 }, uLong: { value: { x: place.x, y: Math.abs(geometry.boundingBox.max.clone().applyMatrix4(node.matrixWorld).x - place.x) } } }
+      const material = node.material.clone()
+      material.side = shell && (!whole || kind === 'vane') ? T.DoubleSide : set === 'engine' ? T.FrontSide : material.side
+      if (/^gas/.test(material.name)) { own.uHeat.value = .82; material.metalness = 0; material.roughness = .7; }
+      if (material.name === 'paint') material.color.multiplyScalar(.86)
+      if (flame) { material.transparent = true; material.depthWrite = false; material.blending = T.AdditiveBlending; material.side = T.FrontSide }
+      const mesh = new T.InstancedMesh(geometry, adapt(material, own, shared), angles.length)
+      const m = new T.Matrix4()
+      angles.forEach((a, i) => mesh.setMatrixAt(i, m.makeRotationX(a * RAD).multiply(node.matrixWorld)))
+      mesh.frustumCulled = false; mesh.renderOrder = flame ? 2 : 0
+      groups[part].add(mesh)
+      const pick = new T.ShaderMaterial({
+        uniforms: { ...own, uWall: shared.uWall, uCut: shared.uCut, uId: { value: parts.length + 1 }, uZoned: { value: info.userData.zones ? 1 : 0 } }, side: material.side,
+        vertexShader: VERTEX_HEAD + 'void main() { vec3 transformed = position; ' + VERTEX + ' gl_Position = projectionMatrix * modelViewMatrix * vec4(vPlace, 1.); }',
+        fragmentShader: `uniform float uId, uZoned;` + FRAGMENT_HEAD + `void main() { cutHere(); float s = clamp(mix(vPlace.x / ${LENGTH.toFixed(1)}, vPlace.y / 4., uZoned) + .5, 0., 1.) * 255.; gl_FragColor = vec4(uId / 255., floor(s) / 255., fract(s), 1.); }`
+      })
+      const q = { mesh, set: home, base: node.matrixWorld.clone(), angles, whole, shell, rest, wide: Math.min(wide, .5) + .012, s: place.x / LENGTH + .5, material, pick, own, kind, name: info.name, stem: info.name.replace(/casing(top|low)$/, ''), count: angles.length, part, flame, how: info.userData }
+      parts.push(q); fresh.push(q)
+      if (flame) flames.push(q)
     })
-    parts.push({ mesh, base: node.matrixWorld.clone(), angles, whole, rest, wide: Math.min(wide, .5) + .012, s: place.x / LENGTH + .5, material, pick, own, kind, name: info.name, stem: info.name.replace(/casing(top|low)$/, ''), count: angles.length, part, flame })
-    if (flame) flames.push(parts[parts.length - 1])
-  })
-
-  for (const q of parts) if (q.part !== 'rotor') q.count = parts.filter(o => o.stem === q.stem).reduce((n, o) => n + o.angles.length, 0)   // both halves of the ring
+    for (const q of fresh) if (/^casing/.test(q.part)) q.count = fresh.filter(o => o.stem === q.stem).reduce((n, o) => n + o.angles.length, 0)   // both halves of the ring
+    if (source.userData.currents) { const c = makeCurrents(JSON.parse(source.userData.currents).map(l => ({ set: l.of || set, ...l }))); streams.push(c); scene.add(c.object) }
+    // The outermost points of each group, seen from every side: enough to fit it into the frame at any angle.
+    for (const home in cloud) {
+      const hull = hulls[home] = []
+      for (const part in cloud[home]) {
+        const c = cloud[home][part], keep = new Set()
+        for (let i = 0; i < 160; i++) {
+          const y = 1 - (i + .5) / 80, r = Math.sqrt(1 - y * y), x = Math.cos(i * 2.39996) * r, z = Math.sin(i * 2.39996) * r
+          let best = -1e9, at = 0
+          for (let j = 0; j < c.length; j += 3) { const d = c[j] * x + c[j + 1] * y + c[j + 2] * z; if (d > best) best = d, at = j }
+          keep.add(at)
+        }
+        for (const j of keep) hull.push([c[j], c[j + 1], c[j + 2], part === 'casing.top' ? LIFT : part === 'casing.low' ? -LIFT : 0])
+      }
+    }
+  }
+  await read(model, 'engine')
+  const have = {}
+  let sets = ['engine']                                   // what is on the stage
 
   // ---- the gas: streaks through the annulus, and one bright slice where the visitor looks ----
   const time = { value: 0 }, strips = new T.InstancedBufferGeometry(), STEPS = 14, COUNT = 300
@@ -185,25 +211,13 @@ export async function openView({ host, model, casing, hub, still, room = () => [
 
   // ---- camera: turns around a point on the axis and always fits the engine into the frame ----
   // A wide frame sees the engine from the side, a tall one more from the front, so that it always fills the picture.
-  const start = () => { const k = clamp(((host.clientWidth || 2) / (host.clientHeight || 1) - 1.3) / 2.3, 0, 1) ** .7; return { yaw: -mix(34, 12, k) * RAD, pitch: mix(17, 9, k) * RAD } }
+  let place = null
+  const start = () => { if (place) return { yaw: place.yaw * RAD, pitch: place.pitch * RAD }; const k = clamp(((host.clientWidth || 2) / (host.clientHeight || 1) - 1.3) / 2.3, 0, 1) ** .7; return { yaw: -mix(34, 12, k) * RAD, pitch: mix(17, 9, k) * RAD } }
   let HOME = start()
-  const want = { ...HOME, zoom: 1, x: 0, y: 0, cut: 1, apart: 0, lit: 1 }, now = { ...want, centre: 64 * RAD, dx: 0, dy: 0, dist: 0 }
+  const want = { ...HOME, zoom: 1, x: 0, y: 0, cut: 1, apart: 0, lit: 1, dim: 0, shift1: 0, shift2: 0, show1: 1, show2: 1, closed: 0, slide: 0 }, now = { ...want, centre: 64 * RAD, dx: 0, dy: 0, dist: 0 }
   const spin = { yaw: 0, pitch: 0 }
   let motion = !still, alive = true, seen = true, frame = 0, last = 0, width = 0, height = 0, ratio = Math.min(devicePixelRatio || 1, 2), slow = 0, view = null
-  // The outermost points of each group, seen from every side: enough to fit the engine into the frame at any angle.
-  const hull = []
-  for (const part in cloud) {
-    const c = cloud[part], keep = new Set()
-    for (let i = 0; i < 160; i++) {
-      const y = 1 - (i + .5) / 80, r = Math.sqrt(1 - y * y), x = Math.cos(i * 2.39996) * r, z = Math.sin(i * 2.39996) * r
-      let best = -1e9, at = 0
-      for (let j = 0; j < c.length; j += 3) { const d = c[j] * x + c[j + 1] * y + c[j + 2] * z; if (d > best) best = d, at = j }
-      keep.add(at)
-    }
-    for (const j of keep) hull.push([c[j], c[j + 1], c[j + 2], part === 'rotor' ? 0 : part === 'casing.top' ? LIFT : -LIFT])
-    cloud[part] = null
-  }
-  const right = new T.Vector3(), up = new T.Vector3(), back = new T.Vector3()
+  const right = new T.Vector3(), up = new T.Vector3(), back = new T.Vector3(), aside = new T.Vector3()
 
   function aim(k) {
     const { yaw, pitch } = now
@@ -211,10 +225,12 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     right.set(Math.cos(yaw), 0, -Math.sin(yaw)); up.crossVectors(back, right)
     const full = Math.tan(camera.fov / 2 * RAD), [above, below, left = 0] = room(), th = full * .97 * (width - left) / height, tv = full * .97 * (height - above - below) / height
     let l = -99, r = -99, t = -99, b = -99
-    for (const [x, y, z, lift] of hull) {
-      p.set(x, y + lift * now.apart, z)
+    for (const set of sets) for (const [x, y, z, lift] of hulls[set] || []) {
+     for (const beside of place?.aside ? [0, 1] : [0]) {          // a cover that lies beside its blade needs room too
+      p.set(x, y + lift * now.apart, z).addScaledVector(aside, beside * now.slide)
       const u = p.dot(right), v = p.dot(up), w = p.dot(back)
       r = Math.max(r, u / th + w); l = Math.max(l, -u / th + w); t = Math.max(t, v / tv + w); b = Math.max(b, -v / tv + w)
+     }
     }
     const dist = Math.max((l + r) / 2, (t + b) / 2) * now.zoom, near = clamp((1 - now.zoom) * 2.2, 0, 1)
     const cx = (th * (r - l) / 2 - full * dist * left / height) * (1 - near), cy = (tv * (t - b) / 2 + full * dist * (above - below) / height) * (1 - near)
@@ -231,7 +247,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
       const a = q.mesh.geometry.attributes.shown
       let dirty = false
       for (let i = 0; i < a.count; i++) {
-        const goal = y && Math.abs(turn(q.rest + q.angles[i] * RAD - x)) < y + q.wide ? 0 : 1, was = a.array[i]
+        const goal = !q.kept && y && Math.abs(turn(q.rest + q.angles[i] * RAD - x)) < y + q.wide ? 0 : 1, was = a.array[i]
         if (was === goal) continue
         a.array[i] = Math.abs(goal - was) < .02 ? goal : mix(was, goal, k); dirty = true
       }
@@ -240,7 +256,24 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     return moving
   }
 
-  let rolling = 0, pace = 1
+  // ---- the linkage: a cylinder turns one long shaft, its cranks pull the rings, the rings turn every vane by its lever ----
+  let linked = 0, slid = 0
+  function linkage(closed) {                              // 0 open, 1 closed
+    linked = closed
+    const m = new T.Matrix4(), out = new T.Matrix4(), back = new T.Matrix4(), twist = new T.Matrix4()
+    const pull = ({ swing, reach }) => reach * (Math.sin((closed - .5) * swing * RAD) + Math.sin(swing * RAD / 2))
+    for (const q of parts) if (q.how.swing) {
+      const { swing, turns, radius, pivot, crank, pulls } = q.how
+      if (turns !== undefined) { out.makeTranslation(turns, 0, 0); back.makeTranslation(-turns, 0, 0); twist.makeRotationY(-closed * swing * RAD) }
+      else if (radius) { out.identity(); back.identity(); twist.makeRotationX(pull(q.how) / radius) }
+      else if (pivot) { out.makeTranslation(0, pivot, 0); back.makeTranslation(0, -pivot, 0); twist.makeRotationX(-Math.asin(pull(q.how) / crank)) }
+      else { out.identity(); back.identity(); twist.makeTranslation(0, 0, pull(q.how) / crank * pulls) }
+      q.angles.forEach((a, i) => q.mesh.setMatrixAt(i, m.makeRotationX(a * RAD).multiply(out).multiply(twist).multiply(back).multiply(q.base)))
+      q.mesh.instanceMatrix.needsUpdate = true
+    }
+  }
+
+  let rolling = 0, pace = 1, roll = 1, gassy = true
   function draw(clock) {
     frame = 0
     if (!alive || !seen) return
@@ -249,18 +282,23 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     if (!held) { want.yaw += spin.yaw * dt; want.pitch = clamp(want.pitch + spin.pitch * dt, -1.35, 1.35); const drag = Math.exp(-dt / 320); spin.yaw *= drag; spin.pitch *= drag }
     let moving = Math.abs(spin.yaw) + Math.abs(spin.pitch) > 1e-5
     for (const n of ['yaw', 'pitch']) { now[n] = mix(now[n], want[n], still ? 1 : 1 - Math.exp(-dt / 45)); moving ||= Math.abs(now[n] - want[n]) > 1e-4 }
-    for (const n of ['zoom', 'x', 'y', 'cut', 'apart', 'lit']) { now[n] = Math.abs(now[n] - want[n]) < 1e-3 ? want[n] : mix(now[n], want[n], slowly); moving ||= now[n] !== want[n] }
-    aim(1)
+    for (const n of ['zoom', 'x', 'y', 'cut', 'apart', 'lit', 'dim', 'shift1', 'shift2', 'show1', 'show2', 'closed', 'slide']) { now[n] = Math.abs(now[n] - want[n]) < 1e-3 ? want[n] : mix(now[n], want[n], slowly); moving ||= now[n] !== want[n] }
+    aim(1); shared.uDim.value = now.dim
+    if (now.closed !== linked) linkage(now.closed)
+    if (now.slide !== slid) for (const q of parts) if (q.how.lid) { const [x, y, z] = q.how.lid, off = Math.min(now.slide / .4, 1), over = Math.max(now.slide - .4, 0) / .6; q.mesh.position.set(x, z, -y).multiplyScalar(off * (1 - over)).addScaledVector(aside, over) }   // lifted off, then laid beside
+    slid = now.slide
     // The opening in the casing always turns towards the visitor.
     const facing = Math.atan2(back.z, back.y), gap = turn(facing - 8 * RAD - now.centre)
     now.centre = Math.abs(gap) < 1e-3 ? now.centre + gap : now.centre + gap * k; moving ||= Math.abs(gap) > 1e-3
     shared.uCut.value.x = now.centre; shared.uCut.value.y = now.cut < .004 ? 0 : HALF_CUT * now.cut
     moving = makeWay(still ? 1 : 1 - Math.exp(-dt / 80)) || moving
     groups['casing.top'].position.y = LIFT * now.apart; groups['casing.low'].position.y = -LIFT * now.apart
-    if (motion) { rolling = (rolling + dt * .0011) % TAU; time.value += dt / 1000 * pace }
+    if (motion) { rolling = (rolling + dt * .0011 * roll) % TAU; time.value += dt / 1000 * pace; for (const c of streams) if (c.object.visible) c.step(dt / 1000) }
     groups.rotor.rotation.x = rolling
-    for (const f of flames) if (/^flame2/.test(f.name)) { f.mesh.visible = now.lit > .02; f.own.uFlame.value = now.lit }
-    streaks.visible = motion && view === 'cut'; probe.visible = view === 'cut' && probe.material.uniforms.uShow.value > 0
+    for (const c of streams) c.turn(rolling, now.centre)
+    for (const f of flames) { const n = /^flame2/.test(f.name) ? 2 : 1, on = (n === 2 ? now.lit : 1) * now['show' + n]; f.mesh.visible = on > .02; f.own.uFlame.value = on; f.mesh.position.x = now['shift' + n] }
+    const whole = sets.includes('engine')
+    streaks.visible = whole && gassy && motion && view === 'cut'; probe.visible = whole && view === 'cut' && probe.material.uniforms.uShow.value > 0
     renderer.render(scene, camera)
     on.move?.()
     // A machine that cannot keep up gets fewer pixels first, then a picture that stands still between touches.
@@ -284,15 +322,18 @@ export async function openView({ host, model, casing, hub, still, room = () => [
   const spot = new T.WebGLRenderTarget(1, 1), pixel = new Uint8Array(4)
   function partAt(x, y) {
     for (const q of parts) { q.mesh.material = q.pick; if (q.flame) q.hidden = q.mesh.visible, q.mesh.visible = false }
-    const streaky = streaks.visible, probed = probe.visible; streaks.visible = probe.visible = false
+    const streaky = streaks.visible, probed = probe.visible, running = streams.map(c => c.object.visible); streaks.visible = probe.visible = false; for (const c of streams) c.object.visible = false
     camera.setViewOffset(width, height, Math.floor(x), Math.floor(y), 1, 1)
     const tone = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping
     renderer.setRenderTarget(spot); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera)
     renderer.readRenderTargetPixels(spot, 0, 0, 1, 1, pixel); renderer.setRenderTarget(null)
-    renderer.toneMapping = tone; camera.clearViewOffset(); streaks.visible = streaky; probe.visible = probed
+    renderer.toneMapping = tone; camera.clearViewOffset(); streaks.visible = streaky; probe.visible = probed; streams.forEach((c, i) => { c.object.visible = running[i] })
     for (const q of parts) { q.mesh.material = q.material; if (q.flame) q.mesh.visible = q.hidden }
-    const found = parts[pixel[0] - 1]
-    return found ? { s: (pixel[1] + pixel[2] / 255) / 255, kind: found.kind, count: found.count, found } : null
+    const found = parts[pixel[0] - 1], s = (pixel[1] + pixel[2] / 255) / 255
+    if (!found) return null
+    const zones = found.how.zones || {}, high = (s - .5) * 4       // one piece can hold several things, one above the other
+    const zone = Object.keys(zones).find(k => zones[k].some((z, i) => i % 2 === 0 && high >= z && high <= zones[k][i + 1]))
+    return { s, kind: zone || found.kind, count: found.count, found }
   }
   // How far above the axis a point of the screen is, for a close-up of what was pressed there.
   const above = y => clamp((now.dy + now.y * clamp((1 - now.zoom) * 2.2, 0, 1) + (1 - 2 * y / height) * Math.tan(camera.fov / 2 * RAD) * now.dist) * .8, -1.6, 1.6)
@@ -324,7 +365,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     const dx = e.clientX - before[0], dy = e.clientY - before[1]; down.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy)
     if (down.size > 1) {
       const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1])
-      if (spread) want.zoom = clamp(want.zoom * spread / d, .22, 1.25); spread = d; moved = 99; return wake()
+      if (spread) want.zoom = clamp(want.zoom * spread / d, NEAREST, 1.25); spread = d; moved = 99; return wake()
     }
     if (moved < 5) return
     const t = performance.now(), dt = Math.max(t - lastMove, 8), scale = 3.6 / Math.max(width, 420); lastMove = t
@@ -341,7 +382,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
   }
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release); canvas.addEventListener('lostpointercapture', release)
   canvas.addEventListener('pointerleave', () => { if (!down.size) { glow(null); on.hover?.(null) } })
-  canvas.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey || document.fullscreenElement) { e.preventDefault(); want.zoom = clamp(want.zoom * Math.exp(e.deltaY * (e.ctrlKey ? .008 : .0016)), .22, 1.25); wake() } }, { passive: false })
+  canvas.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey || document.fullscreenElement) { e.preventDefault(); want.zoom = clamp(want.zoom * Math.exp(e.deltaY * (e.ctrlKey ? .008 : .0016)), NEAREST, 1.25); wake() } }, { passive: false })
   canvas.tabIndex = 0
   canvas.addEventListener('keydown', e => {
     const step = { ArrowLeft: ['yaw', -.14], ArrowRight: ['yaw', .14], ArrowUp: ['pitch', .1], ArrowDown: ['pitch', -.1] }[e.key]
@@ -362,26 +403,53 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     paint(tint, burning) { for (let i = 0; i < N; i++) gas.image.data.set([...tint(i / (N - 1)), 255], i * 4); gas.needsUpdate = true; want.lit = burning; wake() },
     probe(s, show = true) { probe.material.uniforms.uS.value = s; probe.material.uniforms.uShow.value = show ? 1 : 0; wake() },
     // Light up the parts between two stations whose kind matches.
-    mark(span, kind) { for (const q of parts) { q.marked = span && q.s >= span[0] - .02 && q.s <= span[1] + .02 && kind.test(q.kind) ? .4 : 0; if (q !== lit) q.own.uGlow.value = q.marked } wake() },
-    // The inlet vanes turn on their spindles: 1 is fully open. flow: how fast the gas moves.
-    vanes(open, flow) {
-      pace = flow
-      const m = new T.Matrix4(), out = new T.Matrix4(), back = new T.Matrix4(), twist = new T.Matrix4().makeRotationY((1 - open) * 55 * RAD)
-      for (const q of parts) if (q.kind === 'inlet vane') {
-        const x = X(q.s); out.makeTranslation(x, 0, 0); back.makeTranslation(-x, 0, 0)
-        q.angles.forEach((a, i) => q.mesh.setMatrixAt(i, m.makeRotationX(a * RAD).multiply(out).multiply(twist).multiply(back).multiply(q.base)))
-        q.mesh.instanceMatrix.needsUpdate = true
-      }
+    mark(span, kind, more = .02) { for (const q of parts) { q.marked = span && q.s >= span[0] - more && q.s <= span[1] + more && kind.test(q.kind) ? .4 : 0; if (q !== lit) q.own.uGlow.value = q.marked } wake() },
+    // How far the vanes are closed (0 to 1); all four rows follow their linkage. pace: how fast the gas moves.
+    vanes(closed, speed = 1) { want.closed = closed; pace = speed; wake() },
+    // What is on the stage: 'engine', and the names in the other files. at: another place to look from, turn and pitch in degrees;
+    // aside: how far to the right a cover is laid when it is off.
+    stage(names, at) {
+      sets = names.filter(n => hulls[n])
+      for (const g in groups) groups[g].visible = sets.includes(/^(rotor|casing)/.test(g) ? 'engine' : g)
+      place = at; HOME = start(); slid = -1
+      if (at?.aside) aside.set(Math.cos(at.yaw * RAD), 0, -Math.sin(at.yaw * RAD)).multiplyScalar(at.aside)
       wake()
     },
+    more(url, set) { return have[url] ||= read(url, set).then(() => renderer.compileAsync(scene, camera)).catch(e => { delete have[url]; throw e }) },
+    // Which lines run, and how: look(line) as in currents.js.
+    currents(look = () => null, through = .2) { for (const c of streams) { c.set(look); c.xray(through) } wake() },
+    // Everything whose kind does not match turns pale, so that the rest stands out.
+    dim(rest) { want.dim = rest ? 1 : 0; if (rest) for (const q of parts) q.own.uPale.value = rest(q) ? 0 : 1; wake() },
+    // Colour laid over parts: look(part) gives [r, g, b, how much] or nothing. ring: a bright line at one height of an exhibit (0 foot, 1 tip).
+    tint(look = () => null) { const c = new T.Color(); for (const q of parts) { const [r, g, b, much] = look(q) || [0, 0, 0, 0]; c.setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace); q.own.uTint.value = { x: c.r, y: c.g, z: c.b, w: much } } wake() },
+    ring(set, f) { const [low, high] = parts.find(q => q.set === set && q.how.span)?.how.span || [0, 1]; shared.uRing.value = f === undefined ? { x: 0, y: 0, z: 0 } : { x: low + f * (high - low), y: .012, z: 0 }; wake() },
+    clay([r, g, b]) { shared.uClay.value.setRGB(r / 255, g / 255, b / 255, T.SRGBColorSpace); wake() },
+    // Parts that stay in the opening although they belong to the casing.
+    keep(these = () => false) { for (const q of parts) if (q.shell) { q.kept = these(q); q.own.uShell.value = q.kept ? 0 : 1 } wake() },
+    // Parts taken away, because they stand before what is shown.
+    hide(these = () => false) { for (const q of parts) if (!q.flame) q.mesh.visible = !these(q); wake() },
+    // The flames: show 0 to 1, shift along the engine.
+    flame(n, show = 1, shift = 0) { want['show' + n] = show; want['shift' + n] = shift; wake() },
+    only(degrees) { for (const c of streams) c.only(degrees * RAD); wake() },   // of the lines that repeat, show only the one in the middle of the opening
+    // Streaks of gas through the whole engine; how fast the shaft turns, 1 as usual.
+    gas(yes) { gassy = yes; wake() }, roll(speed) { roll = speed; wake() },
+    open(yes) { want.slide = yes ? 1 : 0; wake() },
     // Close-up of station s, y above the axis on the screen; turn and pitch in degrees, or as they are.
     look(s, { zoom = .42, y = 0, yaw, pitch } = {}) {
       want.x = X(s); want.y = y; want.zoom = zoom; spin.yaw = spin.pitch = 0
       if (yaw !== undefined) { want.yaw = now.yaw - turn(now.yaw - yaw * RAD); want.pitch = pitch * RAD }
       wake()
     },
+    // Fly to some parts, seen from where the visitor stands.
+    focus(these) {
+      const box = new T.Box3(), one = new T.Box3()
+      for (const q of parts) if (these(q) && sets.includes(q.set)) box.union(one.copy(q.mesh.geometry.boundingBox).applyMatrix4(q.base))
+      if (box.isEmpty()) return
+      const c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length(), all = now.dist / now.zoom
+      want.x = c.dot(right) / right.x; want.y = c.dot(up) - want.x * up.x; want.zoom = clamp((c.dot(back) + size * 2.1 + .8) / all, NEAREST, .54); spin.yaw = spin.pitch = 0; wake()
+    },
     home() { want.yaw = now.yaw - turn(now.yaw - HOME.yaw); want.pitch = HOME.pitch; want.zoom = 1; want.x = want.y = 0; spin.yaw = spin.pitch = 0; wake() },
-    zoom(by) { const z = clamp(want.zoom * by, .22, 1.25); want.zoom = Math.abs(z - 1) < .03 ? 1 : z; if (want.zoom === 1) want.x = want.y = 0; wake() },
+    zoom(by) { const z = clamp(want.zoom * by, NEAREST, 1.25); want.zoom = Math.abs(z - 1) < .03 ? 1 : z; if (want.zoom === 1) want.x = want.y = 0; wake() },
     // Screen position of a point above the axis, for the labels.
     screen(s, radius) { p.set(X(s), radius, 0).project(camera); return [(p.x + 1) / 2 * width, (1 - p.y) / 2 * height] },
     away: () => want.zoom !== 1 || Math.abs(turn(want.yaw - HOME.yaw)) > .02 || Math.abs(want.pitch - HOME.pitch) > .02,
