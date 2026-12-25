@@ -93,22 +93,61 @@
 
   // ---- a flame that hums ----
   // One wave in the chamber and a flame that answers the air a little later: s2 + 2 a s + w2 = 2 b w exp(-s t). The real part of s is the growth, the other one the tone.
-  const HUM = { f: 150, drive: 70.034, loss: 30, damper: 50 }
-  function wave(ms, loss, drive) {
-    const w = 2 * Math.PI * HUM.f, t = ms / 1000; let a = -loss, b = w
+  const HUM = { f: 150, drive: 70.034, loss: 30 }
+  // wall(a, b): what holes in the wall add at the growth a and the tone b, both as multiples of w.
+  function wave(ms, loss, drive, wall) {
+    const w = 2 * Math.PI * HUM.f, t = ms / 1000; let a = -loss, b = w, u = 0, v = 0
     for (let i = 0; i < 40; i++) {
-      const k = 2 * drive * w * Math.exp(-a * t), c = k * Math.cos(b * t), d = k * Math.sin(b * t)
-      const x = a * a - b * b + 2 * loss * a + w * w - c, y = 2 * a * b + 2 * loss * b + d, p = 2 * a + 2 * loss + t * c, q = 2 * b - t * d, n = p * p + q * q
+      if (wall) [u, v] = wall(a / w, b / w)                  // u: sound it takes, 1/s; v: how far its trapped air pulls the tone down
+      const l = loss + u, k = 2 * drive * w * Math.exp(-a * t), c = k * Math.cos(b * t), d = k * Math.sin(b * t)
+      const x = a * a - b * b + 2 * l * a - 2 * v * b + w * w - c, y = 2 * a * b + 2 * l * b + 2 * v * a + d, p = 2 * a + 2 * l + t * c, q = 2 * b + 2 * v - t * d, n = p * p + q * q
       a -= (x * p + y * q) / n; b -= (y * p - x * q) / n
     }
-    return { growth: a, tone: b / 2 / Math.PI }
+    return { growth: a, tone: b / 2 / Math.PI, taken: u }
   }
-  function hum(ms, damper = false) {                         // size: how loud it gets before the flame can no longer follow, 1 = the flame does not answer at all
-    const loss = HUM.loss + (damper ? HUM.damper : 0), start = wave(ms, loss, HUM.drive); let size = 0
-    if (start.growth > 0) { let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (wave(ms, loss, HUM.drive * (1 - m * m)).growth > 0) lo = m; else hi = m } size = lo }
+  // How loud it gets before the flame can no longer follow, 1 = the flame does not answer at all.
+  function loudness(ms, wall) {
+    if (wave(ms, HUM.loss, HUM.drive, wall).growth <= 0) return 0
+    let lo = 0, hi = 1; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (wave(ms, HUM.loss, HUM.drive * (1 - m * m), wall).growth > 0) lo = m; else hi = m }
+    return lo
+  }
+  function hum(ms) {
+    const start = wave(ms, HUM.loss, HUM.drive), size = loudness(ms)
     // The heat follows the flow, and the flow follows the pressure a quarter of a beat later. late: how much of a beat the heat comes after the pressure.
     const late = (ms * start.tone / 1000 + .25) % 1
-    return { ms, damper, ...start, size, late, push: Math.cos(2 * Math.PI * late), state: size ? 'hums' : damper ? 'damped' : 'quiet' }
+    return { ms, ...start, size, late, push: Math.cos(2 * Math.PI * late), state: size ? 'hums' : 'quiet' }
+  }
+
+  // ---- the cooling holes in the wall of the chamber ----
+  // Sound swings the jet in every hole, and the extra motion ends as eddies and heat: sound taken = pressure squared x air / (4 x density x pressure drop).
+  // One burner, 2 mm holes along the first 0.8 m, 3 % pressure drop. one: share of the burner's air through one hole. take: damping in 1/s if all the air went through such holes.
+  // space: how much the air in the 25 mm between two sheets gives at 150 Hz. part: share of the pressure drop left for the inner sheet. fuel: the flame without holes. quiet: growth from which on we call it quiet.
+  const WALL = { one: 1.328e-4, take: 215.5, space: .5081, part: .1, fuel: .42, quiet: -1 }
+  function holes(n, second = false, ms = 5) {                // n: holes in the sheet that faces the flame; a second sheet outside has a third as many
+    const { one, take, space, part, fuel, quiet } = WALL, share = n * one * Math.sqrt(second ? part : 1), g = space * (1 - part) / share
+    const wall = !n ? undefined : !second ? () => [take * share, 0] : (a, b) => {
+      const e = 1 + a * g, f = b * g, m = e * e + f * f, r = part + (1 - part) * e / m, j = (1 - part) * f / m, k = take * share / (r * r + j * j); return [k * r, k * j]
+    }
+    const start = wave(ms, HUM.loss, HUM.drive, wall), flame = mix(fuel / (1 - share)), clean = mix(fuel)
+    const state = start.growth > quiet ? second || n < 1000 ? 'few' : 'more' : flame.fuel > flame.much ? 'hot' : n > 1200 ? 'full' : 'calm'
+    return { n, second, ms, share, ...start, size: loudness(ms, wall), hotter: flame.C - clean.C, nox: flame.nox / clean.nox, state }
+  }
+
+  // ---- compressor blades that sway by themselves ----
+  // 26 blades twist to and fro, each a little later than its neighbour, so that a wave runs around the wheel. The air feeds that wave or brakes it.
+  // waves: -12 to 13, plus = with the rotation. offset: every other blade that much above the mean frequency, the rest below it.
+  // D: the braking part of the air's push by the lag between neighbours (mean, cos, sin, cos 2, sin 2, cos 3, sin 3), from a published calculation of a compressor row at reduced frequency 0.6.
+  // R: its springy part, from flat-plate theory. air: how heavy the air is against the blade.
+  const FLUTTER = { N: 26, air: .375, D: [.322, -.076, -.508, -.018, -.069, .005, -.012], R: [0, -.474, .179, -.055, .082, -.015, .042], offset: .05 }
+  function flutter(waves, offset = 0) {
+    const { N, air, D, R } = FLUTTER
+    const sum = (c, n) => { const s = 2 * Math.PI * n / N; return c[0] + c[1] * Math.cos(s) + c[2] * Math.sin(s) + c[3] * Math.cos(2 * s) + c[4] * Math.sin(2 * s) + c[5] * Math.cos(3 * s) + c[6] * Math.sin(3 * s) }
+    let fade = air * sum(D, waves)                           // logarithm of (this swing / the next one): above 0 it fades
+    if (offset) {                                            // unlike neighbours tie the pattern n to n + 13: of the two mixed patterns the one that fades least
+      const f = air / 2 / Math.PI, m = waves + N / 2, x = -f * (sum(R, waves) - sum(R, m)) / 2, y = f * (sum(D, waves) - sum(D, m)) / 2, p = x * x - y * y + offset * offset, q = 2 * x * y
+      fade = air * (sum(D, waves) + sum(D, m)) / 2 - 2 * Math.PI * Math.sqrt(Math.max(0, (Math.hypot(p, q) - p) / 2))
+    }
+    return { waves, offset, fade, per: Math.exp(-fade) - 1, twice: fade < 0 ? Math.LN2 / -fade : 0, state: offset ? (fade > .01 ? 'broken' : 'feeds') : fade < -.01 ? 'feeds' : fade > .01 ? 'calms' : 'edge' }
   }
 
   // ---- the gap over the first turbine blade ----
@@ -166,7 +205,7 @@
     return { near: lo, far: PLAY - lo }
   }
 
-  const api = { cost, each, FULL, mix, MIX, LIMITS, hum, wave, HUM, tip, shapes, loss, smooth, SWIRL, ROWS, vaneFlow, vaneAngle, triangle, vaneRatio, delay, ignition, SPEED, bleed, feed, PLACES, metal, cooled, PARTS, section, film, THIN, HILL, thrust, side }
+  const api = { cost, each, FULL, mix, MIX, LIMITS, hum, wave, HUM, holes, WALL, flutter, FLUTTER, tip, shapes, loss, smooth, SWIRL, ROWS, vaneFlow, vaneAngle, triangle, vaneRatio, delay, ignition, SPEED, bleed, feed, PLACES, metal, cooled, PARTS, section, film, THIN, HILL, thrust, side }
   if (typeof module !== 'undefined') module.exports = api
   else root.Details = api
 })(this)

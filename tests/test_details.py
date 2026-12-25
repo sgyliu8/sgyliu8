@@ -109,10 +109,53 @@ class Hum(unittest.TestCase):
             if r["growth"] > 0: self.assertGreater(r["push"], -.35, r)
             if r["push"] < -.35: self.assertEqual(r["state"], "quiet", r)
 
-    def test_the_damper_quietens(self):
-        for ms in (4.5, 5, 5.5):
-            free, damped = ask(f"[D.hum({ms}), D.hum({ms}, true)]")
-            self.assertLessEqual(damped["size"], free["size"])
+
+class Holes(unittest.TestCase):
+    """The wall with cooling holes. The numbers come from a second program that solves the same equations in another way."""
+    def test_without_holes_it_is_the_plain_hum(self):
+        wall, plain = ask("[D.holes(0), D.hum(5)]")
+        for key in ("growth", "tone", "size"): self.assertAlmostEqual(wall[key], plain[key], 9)
+        self.assertEqual((wall["share"], wall["hotter"], wall["state"]), (0, 0, "few"))
+
+    def test_against_the_second_program(self):
+        for n, second, growth, tone, hotter, state in ((0, 0, 30.159, 150.176, 0, "few"), (400, 0, 21.415, 150.143, 43.8, "few"), (1450, 0, -1.079, None, 182.5, "hot"), (400, 1, 6.130, None, None, "few"),
+                                                       (600, 1, -1.204, 147.559, 20.3, "calm"), (1000, 1, -7.396, None, None, "calm"), (1400, 1, -8.091, 143.657, 48.7, "full")):
+            r = ask(f"D.holes({n}, {'true' if second else 'false'})")
+            self.assertAlmostEqual(r["growth"], growth, delta=.01, msg=n)
+            if tone: self.assertAlmostEqual(r["tone"], tone, delta=.01, msg=n)
+            if hotter is not None: self.assertAlmostEqual(r["hotter"], hotter, delta=.1, msg=n)
+            self.assertEqual(r["state"], state, n)
+        shares = ask("[D.holes(400).share, D.holes(1450).share, D.holes(600, true).share, D.holes(1400, true).share]")
+        for got, known in zip(shares, (.05312, .19256, .02520, .05879)): self.assertAlmostEqual(got, known, 5)
+
+    def test_more_holes_never_feed_the_hum(self):
+        one, two = ask("[false, true].map(s => Array.from({ length: 33 }, (_, i) => D.holes(i * 50, s)))")
+        for a, b in zip(one, one[1:]): self.assertLess(b["growth"], a["growth"])
+        for r, s in zip(one[1:], two[1:]):                    # the second sheet does more with less air
+            self.assertLess(s["growth"], r["growth"])
+            self.assertLess(s["share"], r["share"])
+
+
+class Flutter(unittest.TestCase):
+    def test_against_the_second_program(self):
+        for n, offset, fade, per, state in ((5, 0, -.0792, .0824, "feeds"), (2, 0, -.0224, None, "feeds"), (9, 0, .0075, None, "edge"), (-6, 0, .3143, -.2697, "calms"), (5, .05, .1067, -.1012, "broken")):
+            r = ask(f"D.flutter({n}, {offset})")
+            self.assertAlmostEqual(r["fade"], fade, delta=.0005, msg=n)
+            if per is not None: self.assertAlmostEqual(r["per"], per, delta=.0005, msg=n)
+            self.assertEqual(r["state"], state, n)
+        self.assertAlmostEqual(ask("D.flutter(5).twice"), 8.76, delta=.05)
+
+    def test_the_air_feeds_a_few_patterns_only(self):
+        waves, plain, unlike = ask("(all => [all, all.map(n => D.flutter(n)), all.map(n => D.flutter(n, .05))])(Array.from({ length: 26 }, (_, i) => i - 12))")
+        self.assertEqual([n for n, r in zip(waves, plain) if r["state"] == "feeds"], list(range(2, 9)))
+        self.assertEqual(min(zip((r["fade"] for r in plain), waves))[1], 5)
+        self.assertAlmostEqual(min(r["fade"] for r in unlike), .0539, delta=.0005)
+        fade = dict(zip(waves, (r["fade"] for r in unlike)))
+        for n in range(1, 14): self.assertAlmostEqual(fade[n], fade[n - 13], 9)          # unlike neighbours tie two patterns together
+
+    def test_the_wheel_has_as_many_blades_as_the_calculation(self):
+        self.assertEqual(ask("D.FLUTTER.N"), int(re.search(r'= "flutter", (\d+),', (DOCS.parent / "scripts/blender/exhibit_flutter.py").read_text(encoding="utf-8")).group(1)))
+        self.assertIn("around * 26.", (DOCS / "view.js").read_text(encoding="utf-8"))
 
 
 class Rows(unittest.TestCase):
@@ -206,10 +249,10 @@ class Topics(unittest.TestCase):
         script = f"""
         const D = require({json.dumps(str(DOCS / "details.js"))}), W = new Function(require('fs').readFileSync({json.dumps(str(DOCS / "words.js"))}, 'utf8') + ';return TOPIC_WORDS')()
         const sweep = (lo, hi, f) => [...new Set(Array.from({{ length: 101 }}, (_, i) => [f(lo + (hi - lo) * i / 100, false), f(lo + (hi - lo) * i / 100, true)]).flat().map(r => r.state))]
-        const reach = {{ swirl: Object.keys(D.SWIRL), mix: sweep(.2, 1.6, D.mix), hum: sweep(2, 8, D.hum), tip: sweep(0, 60, D.tip), shapes: sweep(-10, 14, D.shapes) }}
+        const reach = {{ swirl: Object.keys(D.SWIRL), mix: sweep(.2, 1.6, D.mix), hum: sweep(2, 8, D.hum), damp: sweep(0, 1600, D.holes), flutter: sweep(-12, 13, (n, unlike) => D.flutter(Math.round(n), unlike ? .05 : 0)), tip: sweep(0, 60, D.tip), shapes: sweep(-10, 14, D.shapes) }}
         console.log(JSON.stringify(Object.entries(reach).flatMap(([view, states]) => ['en', 'zh'].map(lang => [lang, view, states, Object.keys(W[lang][view].say)]))))"""
         for lang, view, reached, said in json.loads(subprocess.check_output(["node", "-e", script], text=True)):
-            self.assertGreater(len(reached), 2, view)
+            self.assertGreater(len(reached), 1, view)
             self.assertEqual(set(reached), set(said) - {"safe"}, f"{view}, {lang}")
 
     def test_every_view_has_a_place_words_and_a_drawing(self):

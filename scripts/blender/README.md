@@ -4,7 +4,7 @@
 外形来自 `scripts/shape.py` 的两条轮廓线，气流温度来自 `scripts/cycle.py`。这是教科书式的发动机，不照搬任何真实机型。
 
     pip install bpy numpy pillow          Blender 的 Python 模块，测试过 5.3
-    sh build.sh                           3D 页面用的八个 .glb 文件和 docs/three.js
+    sh build.sh                           3D 页面用的十个 .glb 文件和 docs/three.js
     python assemble.py hero /tmp/look.png 快速看一眼
     python check.py                       自查：转动件不碰静止件、面朝外、面数不超
 
@@ -22,6 +22,8 @@
 | `exhibit_journal.py`、`exhibit_thrust.py` | 能打开的支撑轴承和推力轴承 |
 | `exhibit_tip.py`、`exhibit_rows.py` | 叶顶和外环；压气机叶片和涡轮叶片各一排 |
 | `exhibit_burner.py` | 第一燃烧室的一个燃烧器：两片半锥、燃气孔、冷却壁、阻尼器 |
+| `exhibit_liner.py` | 同一个燃烧器的另一种壁：每排 50 个冷却孔，共 32 排，可在外面再加一层板；孔径放大三倍 |
+| `exhibit_flutter.py` | 第一级压气机轮：26 片叶片、燕尾叶根、锁片、轮盘、平衡块 |
 | `assemble.py` | 组装、出图、导出 |
 | `spin.py`、`weave.py` | 主页的转动画面 |
 | `arm.py` | SO101 机械臂的渲染图，零件来自 SO-ARM100（Apache 2.0），这里不存 |

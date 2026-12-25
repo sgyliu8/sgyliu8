@@ -19,11 +19,11 @@ const Figures = (() => {
   const metal = (svg, d, more) => add(svg, 'path', { d, fill: 'var(--core)', stroke: 'var(--ink)', 'stroke-width': 1.2, 'stroke-linejoin': 'round', ...more })
 
   // ---- a plain chart: frame() gives the scales ----
-  const LEFT = 40, RIGHT = 12, TOP = 14, FOOT = 26
+  const LEFT = 40, RIGHT = 12, TOP = 14, FOOT = 26, minus = v => String(v).replace('-', '−')
   function frame(svg, W, H, [x0, x1], [y0, y1], xs, ys, unit) {
     const X = v => LEFT + (W - LEFT - RIGHT) * (v - x0) / (x1 - x0), Y = v => H - FOOT - (H - FOOT - TOP) * (v - y0) / (y1 - y0)
-    for (const v of ys) { line(svg, P([LEFT, Y(v)], [W - RIGHT, Y(v)]), 'var(--line)', 1); text(svg, LEFT - 6, Y(v) + 4, v, 'end') }
-    for (const v of xs) text(svg, X(v), H - 7, v, v === xs[0] ? 'start' : v === xs.at(-1) ? 'end' : 'middle')
+    for (const v of ys) { line(svg, P([LEFT, Y(v)], [W - RIGHT, Y(v)]), 'var(--line)', 1); text(svg, LEFT - 6, Y(v) + 4, minus(v), 'end') }
+    for (const v of xs) text(svg, X(v), H - 4, minus(v), v === xs[0] ? 'start' : v === xs.at(-1) ? 'end' : 'middle')
     if (unit) text(svg, 0, 11, unit)
     return { X, Y }
   }
@@ -41,7 +41,7 @@ const Figures = (() => {
     line(svg, P(wanted, at), 'var(--soft)', 1.2, { 'stroke-dasharray': '4 4' })
     line(svg, P(from(C), from(V)), 'var(--soft)', 1.2)
     arrow(svg, from(C), at, 'var(--soft)', 2.4); arrow(svg, from(V), at, r.over > 4 ? 'var(--hot)' : 'var(--ink)', 3)
-    text(svg, from(C)[0] - 4, from(C)[1] - 6, w[2], 'middle'); text(svg, from(V)[0] + 40, Math.min(from(V)[1] + 17, H - 3), w[3], 'end', '')
+    text(svg, from(C)[0] - 4, Math.max(from(C)[1] - 6, 13), w[2], 'middle'); text(svg, from(V)[0] + 40, Math.min(from(V)[1] + 17, H - 3), w[3], 'end', '')
     text(svg, xv, 12, w[0], 'middle'); text(svg, W - 4, 12, w[1], 'end'); arrow(svg, [W - 8, H * .40], [W - 8, H * .62], 'var(--soft)', 1.6, 7)
   }
 
@@ -96,6 +96,27 @@ const Figures = (() => {
     line(svg, P(...Array.from({ length: n + 1 }, (_, i) => [X(2 * i / n), y - tall * p(2 * i / n)])), 'var(--ink)', 3); line(svg, P(...Array.from({ length: n + 1 }, (_, i) => [X(2 * i / n), y - tall * q(2 * i / n)])), 'var(--hot)', 2.4)
     const foot = H - 8, key = (x, stroke, label) => { line(svg, P([x, foot - 5], [x + 18, foot - 5]), stroke, 3); text(svg, x + 24, foot, label, 'start', '') }
     key(left, 'var(--ink)', w[0]); key(W * .30, 'var(--hot)', w[1]); text(svg, W - left, foot, r.push > 0 ? w[2] : w[3], 'end', r.push > 0 ? 'back' : 'soft')
+  }
+
+  // How fast the hum grows against the number of holes in the wall, for one sheet and for two.
+  function damp(svg, W, H, r, w) {
+    const { X, Y } = frame(svg, W, H, [0, 1600], [-13, 34], [0, 400, 800, 1200, 1600], [-10, 0, 10, 20, 30], '1/s'), f = second => n => Details.holes(n, second).growth
+    add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: TOP, height: Y(0) - TOP, fill: 'var(--hot)', opacity: .12 }); add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: Y(0), height: H - FOOT - Y(0), fill: 'var(--good)', opacity: .22 }); line(svg, P([LEFT, Y(0)], [W - RIGHT, Y(0)]), 'var(--ink)', 1)
+    for (const second of [!r.second, r.second]) line(svg, curve(f(second), 0, 1600, X, Y, 48), second === r.second ? 'var(--ink)' : 'var(--soft)', second === r.second ? 3 : 1.8)
+    text(svg, X(1050), Y(f(false)(1050)) - 10, w[2], 'start', r.second ? 'soft' : ''); text(svg, X(620), Y(0) - 7, w[3], 'start', r.second ? '' : 'soft'); text(svg, W - RIGHT - 6, TOP + 15, w[0], 'end'); text(svg, LEFT + 6, Y(0) + 17, w[1])
+    dot(svg, X(r.n), Y(r.growth), r.growth > Details.WALL.quiet ? 'var(--hot)' : 'var(--good)')
+  }
+
+  // What each pattern does from one swing to the next: one dot for every number of waves that 26 blades can carry.
+  function flutter(svg, W, H, r, w) {
+    const { X, Y } = frame(svg, W, H, [-12, 13], [-32, 14], [-12, -6, 0, 6, 13], [-30, -20, -10, 0, 10], '%'), all = Array.from({ length: 26 }, (_, i) => i - 12), f = offset => n => 100 * Details.flutter(n, offset).per
+    add(svg, 'rect', { x: LEFT, width: W - LEFT - RIGHT, y: TOP, height: Y(0) - TOP, fill: 'var(--hot)', opacity: .12 }); line(svg, P([LEFT, Y(0)], [W - RIGHT, Y(0)]), 'var(--ink)', 1)
+    for (const offset of [r.offset ? 0 : Details.FLUTTER.offset, r.offset]) {
+      const on = offset === r.offset; if (!on && !offset) line(svg, curve(f(0), -12, 13, X, Y, 60), 'var(--soft)', 1.6, { 'stroke-dasharray': '4 4' }); if (!on) continue
+      line(svg, curve(f(offset), -12, 13, X, Y, 60), 'var(--ink)', 2.2); for (const n of all) add(svg, 'circle', { cx: X(n), cy: Y(f(offset)(n)), r: 2.6, fill: f(offset)(n) > 1 ? 'var(--hot)' : 'var(--ink)' })
+    }
+    text(svg, LEFT + 6, TOP + 14, w[0]); text(svg, LEFT + 6, H - FOOT - 18, w[1])
+    dot(svg, X(r.waves), Y(100 * r.per), r.state === 'feeds' ? 'var(--hot)' : 'var(--good)')
   }
 
   // Power left against the share of the air that cools.
@@ -213,8 +234,8 @@ const Figures = (() => {
 
   return {
     LEFT, RIGHT, FOOT,
-    vanes, swirl, mix, back, hum, time, cost, bleed, shapes, tip, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
-    pulls: ['mix', 'time', 'cost', 'hpvane', 'hpblade', 'shapes', 'tip'], moves: ['vanes', 'swirl', 'journal', 'back', 'hum'],
+    vanes, swirl, mix, back, hum, damp, flutter, time, cost, bleed, shapes, tip, hpvane: warm, hpblade: warm, cold: section, last: section, journal, thrust, system,
+    pulls: ['mix', 'damp', 'flutter', 'time', 'cost', 'hpvane', 'hpblade', 'shapes', 'tip'], moves: ['vanes', 'swirl', 'journal', 'back', 'hum'],
     along: (x, W = $('figure').viewBox.baseVal.width) => (x * W - LEFT) / (W - LEFT - RIGHT),
     height: (id, W) => Math.round({ swirl: W * .375 + 32, journal: Math.min(W * .84, 290), system: Math.min(W * .72, 250), hpblade: Math.min(W * .54, 180), hpvane: Math.min(W * .54, 180), cold: Math.min(W * .6, 210), last: Math.min(W * .6, 210) }[id] || Math.min(W * .62, 215))
   }

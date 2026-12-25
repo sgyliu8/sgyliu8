@@ -19,9 +19,9 @@ void main() {
   bool track = seed.w > .5;
   float head = how.w < 0. ? 1. - position.x : position.x;                 // running backwards, the other end leads
   float s = track ? position.x : fract(seed.z + how.x) * (1. + how.y) - (1. - position.x) * how.y;
-  float fade = track ? .22 : head * smoothstep(0., .03, s) * smoothstep(1., .97, s);
+  float fade = track ? .22 : head * smoothstep(0., .03, s) * smoothstep(1., .97, s);     // a dash that reaches past an end of its line shrinks to nothing there
   bool other = uOnly.y > 0. && abs(mod(seed.y - uOnly.x + 9.42477796, 6.28318531) - 3.14159265) > uOnly.y;
-  if (other || from.a < .01 || s < -.02 || s > 1.02) { gl_Position = vec4(2., 2., 2., 1.); vColour = vec4(0.); return; }
+  if (other || from.a < .01) { gl_Position = vec4(2., 2., 2., 1.); vColour = vec4(0.); return; }
   vec4 p = modelViewMatrix * vec4(at(s, row, c, n), 1.), q = modelViewMatrix * vec4(at(s + .008, row, c, n), 1.), o = modelViewMatrix * vec4(at(s - .008, row, c, n), 1.);
   vec3 side = cross(q.xyz - o.xyz, p.xyz); side = length(side) > 1e-6 ? normalize(side) : vec3(0.);
   float wide = track ? .35 : sqrt(sin(3.1416 * pow(head, 1.6)));   // a dash is thick at its head and thin at its tail
@@ -67,7 +67,7 @@ export function makeCurrents(lines) {
   const n = lines.length, path = new Float32Array(n * POINTS * 4), state = new Float32Array(n * 12), seeds = [], tracks = [], now = []
   lines.forEach((line, row) => {
     const [points, long] = even(line.path); path.set(points, row * POINTS * 4)
-    const every = { cooling: .5, back: .24, vortex: .3, swirl: .5 }[line.flow] ?? .32, count = Math.min(Math.max(Math.round(long / every), 1), 16)
+    const every = { cooling: .5, back: .24, vortex: .3, swirl: .5, jet: .16, 'slow jet': .13, thrown: .14 }[line.flow] ?? .32, count = Math.min(Math.max(Math.round(long / every), 1), 16)
     for (const [r, angle] of (line.ring?.length ? line.ring : [0]).entries()) {
       tracks.push(row, angle * RAD, 0, 1)
       for (let j = 0; j < count; j++) seeds.push(row, angle * RAD, (j + ((r * .618 + row * .382) % 1)) / count, 0)
@@ -110,15 +110,15 @@ export function makeCurrents(lines) {
         const how = look(l.line), k = row * 12
         l.speed = 0; state[k + 3] = 0
         if (!how) return
-        any = true; l.speed = how.speed ?? 1; if (how.twist !== undefined) twist(how.twist)
+        any = true; l.speed = how.speed ?? 1; l.pulse = how.pulse || 0; if (how.twist !== undefined) twist(how.twist)
         for (const [c, o] of [[how.from, 0], [how.to || how.from, 4]]) { colour.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, T.SRGBColorSpace); state[k + o] = colour.r; state[k + o + 1] = colour.g; state[k + o + 2] = colour.b }
         state[k + 3] = how.show ?? 1; state[k + 9] = Math.min((how.dash ?? .3) / l.long, .9); state[k + 10] = how.wide ?? .016; state[k + 11] = l.speed
       })
       object.visible = any; states.needsUpdate = true
       return any
     },
-    step(seconds) {
-      now.forEach((l, row) => { if (l.speed) { l.phase = (l.phase + seconds * l.speed * .55 / l.long) % 1; state[row * 12 + 8] = l.phase < 0 ? l.phase + 1 : l.phase } })
+    step(seconds, beat = 0) {                                // beat: -1 to 1, the sound that swings some of the lines
+      now.forEach((l, row) => { if (l.speed) { l.phase = (l.phase + seconds * l.speed * (1 + l.pulse * beat) * .55 / l.long) % 1; state[row * 12 + 8] = l.phase < 0 ? l.phase + 1 : l.phase } })
       states.needsUpdate = true
     },
     turn(angle, front) { shared.uRotor.value = angle; shared.uOnly.value.x = front },

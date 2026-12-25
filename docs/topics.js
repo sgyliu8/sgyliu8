@@ -3,7 +3,7 @@
 'use strict'
 const Topics = (() => {
   const WORDS = TOPIC_WORDS
-  const D = Details, PLACES = { engine: ['flow', 'cycle', 'cost'], compressor: ['vanes', 'shapes', 'cold', 'bleed'], burner1: ['swirl', 'mix', 'back', 'hum'], hp: ['tip', 'hpblade', 'hpvane'], burner2: ['time'], lp: ['last'], bearings: ['journal', 'thrust', 'system'] }
+  const D = Details, PLACES = { engine: ['flow', 'cycle', 'cost'], compressor: ['vanes', 'shapes', 'cold', 'flutter', 'bleed'], burner1: ['swirl', 'mix', 'back', 'hum', 'damp'], hp: ['tip', 'hpblade', 'hpvane'], burner2: ['time'], lp: ['last'], bearings: ['journal', 'thrust', 'system'] }
   const ALL = Object.values(PLACES).flat(), placeOf = id => Object.keys(PLACES).find(p => PLACES[p].includes(id))
   const OLD = { vanes: 'vanes', flame: 'swirl', cooling: 'cost', blades: 'shapes', oil: 'journal', cycle: 'cycle' }      // links from before the views were ordered by place
   const say = () => WORDS[lang], number = (v, digits = 0) => v.toFixed(digits).replace('-', '−')
@@ -19,7 +19,7 @@ const Topics = (() => {
   })
   // The states that something is wrong in: their sentence is written in the warning colour.
   const BAD = {
-    vanes: ['stall', 'slant'], swirl: ['over'], mix: ['out', 'much', 'rich', 'home'], back: ['core', 'wall', 'vortex', 'pulse'], hum: ['hums'], time: ['early', 'late'], cost: ['none', 'few', 'lost'], shapes: ['off', 'stall'],
+    vanes: ['stall', 'slant'], swirl: ['over'], mix: ['out', 'much', 'rich', 'home'], back: ['core', 'wall', 'vortex', 'pulse'], hum: ['hums'], damp: ['few', 'more', 'hot'], flutter: ['feeds'], time: ['early', 'late'], cost: ['none', 'few', 'lost'], shapes: ['off', 'stall'],
     hpvane: ['hot'], hpblade: ['hot']
   }
   // key: which of the numbers stays in sight. lid: the exhibit can be closed and opened.
@@ -39,7 +39,8 @@ const Topics = (() => {
       dial: [20, 160, 1, 43, 30], unit: v => `${v} % ${words().unit}`, flip: false,
       work: (v, hydrogen) => D.mix(v / 100, hydrogen),
       facts: r => r.state === 'out' ? ['—', '—'] : [number(Math.round(r.C / 10) * 10) + ' °C', (r.nox < 1 ? '< 1' : number(+r.nox.toPrecision(1))) + ' ppm'],
-      scene: r => burner(r.state === 'out' ? [0] : [r.hydrogen ? .55 : 1, r.state === 'home' ? -.5 : (1 - Math.min(r.C, 1900) / 1900) * .25, r.state === 'rich' ? 0 : 1], r.state === 'out' ? { back: null } : {})
+      // Less fuel: a dimmer flame that burns slower and stands further away.
+      scene: r => burner(r.state === 'out' ? [0] : [(r.hydrogen ? .6 : 1) * Math.min(.6 + (r.C - 1426) / 700, 1.5), r.state === 'home' ? -.5 : Math.max(1700 - r.C, 0) / 1700 * .9, r.state === 'rich' ? 0 : 1], r.state === 'out' ? { back: null } : {})
     },
     back: {
       picks: ['core', 'wall', 'vortex', 'pulse'], flip: false,
@@ -47,9 +48,27 @@ const Topics = (() => {
       scene: r => burner([1, r.safe ? 0 : -.6, 1, r.way === 'pulse' && !r.safe ? 1 : 0], r.safe && r.way === 'pulse' ? { damper: { from: GREEN, wide: .012, dash: .3 } } : {})
     },
     hum: {
-      dial: [2, 8, .1, 5, 2.4], unit: v => v.toFixed(1) + ' ms', flip: false,
-      work: (v, damper) => D.hum(v, damper), facts: r => [number(r.tone) + ' Hz', r.size ? words().grows : words().fades],
-      scene: r => burner([1, 0, 1, r.size], r.damper ? { damper: { from: GREEN, wide: .012, dash: .3 } } : {})
+      dial: [2, 8, .1, 5, 2.4], unit: v => v.toFixed(1) + ' ms',
+      work: v => D.hum(v), facts: r => [number(r.tone) + ' Hz', r.size ? words().grows : words().fades],
+      scene: r => burner([1, 0, 1, r.size], { air: { from: rgb(575), wide: .009, dash: .3, speed: 5 / r.ms, show: .5 }, fuel: { from: GREEN, wide: .012, dash: .2, speed: 5 / r.ms }, back: null, cooling: null })      // a longer way from the fuel to the flame: slower
+    },
+    damp: { key: 0,
+      dial: [0, 1600, 50, 400, 1450], unit: v => String(v), flip: false,
+      work: (v, second) => D.holes(v, second),
+      facts: r => [percent(Math.round(100 * r.share)), (r.n ? '+' : '') + number(Math.round(r.hotter / 10) * 10) + ' °C', '× ' + number(+r.nox.toPrecision(r.nox < 10 ? 2 : 1), r.nox < 10 ? 1 : 0)],
+      // A wall with as many rows of holes as asked for stands in for the ribbed one. The louder the hum, the more it swings the jets, the slow ones most.
+      scene(r) { const rows = r.n / 50, base = burner([.8 + r.hotter / 500, 0, 1, r.size]); return {
+        ...base, and: 'liner', through: .1, look: [.6, { zoom: .88, y: 0, yaw: 8, pitch: 10 }],
+        hide: q => q.set === 'burner1' ? /^(hot wall|cooling ribs|cooling jacket|bolts|damper|igniter|flame monitor)$/.test(q.kind) : q.how.order > rows || !r.second && /^outer/.test(q.kind),
+        lines: l => l.set === 'liner' ? l.order <= rows && (l.flow === 'jet' ? !r.second && { from: rgb(500), to: rgb(640), wide: .018, dash: .24, speed: .9, pulse: .3 * r.size } : r.second && (l.flow === 'thrown' ? { from: rgb(500), wide: .013, dash: .16, speed: .9 } : { from: rgb(520), to: rgb(640), wide: .018, dash: .14, speed: .3, pulse: 1.4 * r.size })) || null
+          : null                                             // nothing else moves but the flame
+      } }
+    },
+    flutter: { key: 0,
+      dial: [-12, 13, 1, 5, -6], unit: v => words().ways(Math.abs(v), v), flip: false,
+      work: (v, unlike) => D.flutter(v, unlike ? D.FLUTTER.offset : 0),
+      facts: r => [(r.per > 0 ? '+' : '') + number(100 * r.per) + ' %', r.twice ? words().swings(number(r.twice)) : '—'],
+      scene: r => ({ exhibit: 'flutter', roll: 0, sway: { ...r, colour: { feeds: [226, 74, 24], edge: [130, 136, 142] }[r.state] || GREEN } })
     },
     time: { key: 0,
       dial: [970, 1130, 5, 1030, 1100], unit: v => v + ' °C',
@@ -137,7 +156,7 @@ const Topics = (() => {
     let audio = null, tone = null, loud = null
     const paint = () => { $('listen').textContent = words()[tone ? 'hush' : 'listen']; $('listen').setAttribute('aria-pressed', !!tone) }
     return {
-      stop() { if (tone) { tone.stop(); tone = null; audio.suspend() } if (pick === 'hum') paint() },
+      stop() { if (tone) { tone.stop(); tone = null; audio.suspend() } if (words().listen) paint() },
       play(r) { if (!tone) return; tone.frequency.setTargetAtTime(r.tone, audio.currentTime, .1); loud.gain.setTargetAtTime(.16 * r.size, audio.currentTime, r.size ? .5 : .25) },
       toggle() {
         if (tone) return this.stop()
@@ -151,13 +170,13 @@ const Topics = (() => {
   // ---- state ----
   let pick = 'flow', value = 0, flipped = false, demo = null, built = '', phase = 0
   const kept = {}                                            // where each control was left
-  const plain = () => pick === 'flow' || pick === 'cycle'
+  const plain = () => pick === 'flow' || pick === 'cycle', begin = ({ dial, picks, first, flip, lid }) => [picks ? first || picks[0] : dial[3], !!lid || flip === true]
   function choose(next) {
     if (!plain() && !demo) kept[pick] = [value, flipped]     // a demonstration that was left keeps nothing, and plays again
     pick = next
     if (plain()) return
-    const { dial, picks, first, flip, lid } = view(), old = kept[pick]
-    value = old ? old[0] : picks ? first || picks[0] : dial[3]; flipped = old ? old[1] : !!lid || flip === true
+    const { dial, picks } = view(), old = kept[pick];
+    [value, flipped] = old || begin(view())
     demo = old || still.matches || picks ? null : { from: dial[3], to: dial[4], at: -700 }
     if (pick === 'swirl' && !Field.ready) Field.load().then(() => { if (pick === 'swirl') update(false) }, () => {})
   }
@@ -210,7 +229,7 @@ const Topics = (() => {
   let numbers = []
   // One button leads through all views, with the gas, and at the end to the levers.
   const after = () => ALL[ALL.indexOf(pick) + 1]
-  function ahead() { $('next').textContent = say().next + (after() ? say()[after()].name : say().run); (plain() ? $('compare') : $('key')).after($('next')) }
+  function ahead() { $('next').textContent = say().next + (after() ? say()[after()].name : say().run); (plain() ? $('compare') : $('key')).after($('next')); const v = VIEWS[after()]; if (v) Stage.ahead(v.scene(v.work(...begin(v)))) }
   $('next').addEventListener('click', () => { if (!after()) return $('mode-run').click(); go(after()); const up = $('map').getBoundingClientRect().top - 8; if (up < 0) scrollBy({ top: up, behavior: still.matches ? 'auto' : 'smooth' }) })
   function update(moved = false) {                           // after a change of the control; moved: the camera flies to the view
     const v = view(), w = words(), r = v.work(value, flipped)
@@ -220,7 +239,7 @@ const Topics = (() => {
     $('finding').classList.toggle('bad', !r.safe && !!BAD[pick]?.includes(r.state))
     v.facts(r).forEach((text, i) => { write(numbers[i], text); numbers[i].className = /\d|—/.test(text) && text.length < 16 ? '' : 'text' })
     if (v.lid) for (const b of $('lid').children) b.setAttribute('aria-pressed', (b.value === 'open') === flipped)
-    if (pick === 'hum') Hum.play(r); Stage.scene(v.scene(r), moved); draw(r)
+    if (w.listen) Hum.play(r); Stage.scene(v.scene(r), moved); draw(r)
   }
   function settle() {                                        // the longest sentence of the view sets the height, so that nothing below it jumps
     const now = $('finding'), test = now.cloneNode(), { safe, ...rest } = words().say; test.removeAttribute('id'); test.className = 'finding'; now.after(test); let high = 0

@@ -17,7 +17,7 @@ MODES.learn = (() => {
       code: 'See the calculation', probe: 'Position along the engine', chart: 'Gas temperature along the engine',
       tschart: 'Temperature against entropy: the cycle, lines of equal pressure, and the six states between the steps', entropy: 'Entropy, kJ/(kg K)', ideal: 'ideal', added: 'Shaded: heating',
       more: { inlet: 'How the vanes turn', compressor: 'Thin blades, thick blades', burner1: 'How the flame holds', hp: 'Look inside a blade', burner2: 'Why it lights by itself', lp: 'See the longest blade', exhaust: 'What carries the shaft' },
-      states: ['Air comes in', 'Compressed', 'After the first burner', 'After the HP turbine', 'After the second burner', 'Exhaust'],
+      states: ['Air comes in', 'Compressed', 'After the first burner', 'After the first turbine', 'After the second burner', 'Exhaust'],
       put: 'Put out the second burner', light: 'Light the second burner', out: 'Second burner, off',
       on: (w, e, t) => `The second burner adds ${w}% more work, ${e} and makes the exhaust ${t} °C hotter.`,
       offText: (w, e, t) => `Lighting the second burner would add ${w}% more work, ${e} and make the exhaust ${t} °C hotter.`,

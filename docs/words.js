@@ -37,9 +37,18 @@ const TOPIC_WORDS = {
     },
     hum: {
       name: 'Humming', lead: 'A flame answers the flow a little late. If its heat falls in step with the pressure, the burner hums.',
-      dial: 'From fuel to flame', flip: 'Damper', facts: ['Tone', 'The wave'], grows: 'grows', fades: 'dies away',
-      say: { hums: 'The heat comes in step with the pressure and pushes every wave, like a swing.', quiet: 'Out of step: the heat works against the wave.', damped: 'The damper takes more out of the wave than the flame puts in.' },
-      listen: 'Listen', hush: 'Stop the sound', note: 'A simplified model with one tone and one delay; the loudness is not to scale. Real burners hum anywhere from 10 to several thousand hertz.', drawn: ['pressure', 'heat of the flame', 'pushes', 'slows']
+      dial: 'From fuel to flame', facts: ['Tone', 'The wave'], grows: 'grows', fades: 'dies away',
+      say: { hums: 'The heat comes in step with the pressure and pushes every wave, like a swing.', quiet: 'Out of step: the heat works against the wave.' },
+      listen: 'Listen', hush: 'Stop the sound', note: 'A simplified model with one tone and one delay; the loudness is not to scale. Real burners hum anywhere from 10 to several thousand hertz. The can on top is a damper: a tuned bottle that swallows one tone.', drawn: ['pressure', 'heat of the flame', 'pushes', 'slows']
+    },
+    damp: {
+      name: 'Damping', lead: 'Sound swings the jet of air in every cooling hole. The extra motion ends as small eddies and heat, so the wall swallows sound. At the same pressure drop, what counts is the air that goes through, not the number of holes by itself.',
+      dial: 'Cooling holes in the wall', flip: 'Second sheet outside', facts: ['Air the flame loses', 'Flame hotter by', 'NOx'],
+      say: {
+        few: 'The flame feeds the sound faster than the holes can swallow it.', more: 'More holes swallow more sound, but the hum still grows.', hot: 'The hum dies, but the flame lost air and burns hotter.',
+        calm: 'A second sheet with room behind it slows the jets, so little air calms the hum.', full: 'More holes no longer help: the trapped air just follows the sound.'
+      },
+      listen: 'Listen', hush: 'Stop the sound', note: 'Holes 2 mm wide, drawn three times larger; the second sheet has a third as many and stands 25 mm outside. It needs that room: in a test, 15 mm brought almost nothing. A simplified model with one tone. It shows whether a hum starts; once loud, it can suck hot gas into the slow jets.', drawn: ['hum grows', 'dies away', 'one sheet', 'two sheets']
     },
     time: {
       name: 'Self-ignition', lead: 'The second burner needs no spark. The time until the fuel lights decides where the flame sits, and that time changes quickly with the temperature.',
@@ -60,7 +69,7 @@ const TOPIC_WORDS = {
       note: 'Pressures and temperatures from the cycle on this page. The effect on the power is an own calculation for the cooled engine; it also depends on where the air comes back into the gas.', drawn: ['air', 'first vane', 'second turbine', 'its rear rows']
     },
     shapes: {
-      name: 'Blade shape', lead: 'Compressor blades are thin and slow the air down. Turbine blades are thick and speed the gas up.',
+      name: 'Shapes', lead: 'Compressor blades are thin and slow the air down. Turbine blades are thick and speed the gas up.',
       dial: 'Flow arrives off by', facts: ['Compressor loss', 'Turbine loss'], times: n => `${n} × its best`,
       say: { right: 'Thin compressor blade, thick turbine blade: both take this angle well.', off: 'The compressor row already loses more. The turbine row hardly notices.', stall: 'The air breaks away from the thin compressor blades. The round nose of the turbine blade forgives it.' },
       note: 'From wind-tunnel tests of two rows, the compressor at 0.6 times the speed of sound; faster air makes it more sensitive still. Both blades are drawn equally long.', drawn: ['compressor', 'turbine']
@@ -72,8 +81,14 @@ const TOPIC_WORDS = {
       note: 'After a published design example for large turbines, for a blade 110 mm tall. For the hot start only the course is known. The gap is drawn four times larger.', drawn: ['ring', 'blade', 'gap']
     },
     cold: {
-      name: 'One blade', lead: 'At the tip the blade is thin and hardly curved, because the air there is fast.',
+      name: 'Twist', lead: 'At the tip the blade is thin and hardly curved, because the air there is fast.',
       dial: 'Height', ends: ['foot', 'tip'], facts: ['Angle to the shaft', 'Air turned by'], note: 'Single blades have true proportions. In the engine they are slimmer, so that all rows fit.', drawn: ['foot', 'tip', 'air', 'blade moves'], say: { any: 'The tip moves faster than the foot, so the blade is twisted all the way up.' }
+    },
+    flutter: {
+      name: 'Flutter', lead: 'Nobody sets this pattern. All start tiny, and the one the air feeds most takes over, until a blade can crack. Stiffer or shorter blades, less load at the tip and unlike neighbours help.',
+      dial: 'Waves around the wheel', flip: 'Every other blade stiffer', facts: ['From swing to swing', 'Twice as large after'], ways: (n, v) => n ? `${n} ${v > 0 ? 'with the rotation' : 'against it'}` : 'none', swings: n => n + ' swings',
+      say: { feeds: 'In step: the air pushes every swing a little further.', calms: 'Out of step: the air brakes every swing, and it fades.', edge: 'On the edge: the swing hardly grows or fades.', broken: 'The wave falls apart, and the swing fades.' },
+      note: 'Air forces from a published calculation of a compressor row in slow air; its lowest damping was about 30 % off in the paper’s own test. The blades are drawn much softer than real ones, so that they flutter, and swing ten times further and a hundred times slower than in a test. Stiffer: 10 % apart in frequency.', drawn: ['grows', 'fades']
     },
     hpvane: {
       name: 'Vane', lead: 'The jets come from a thin sleeve inside the vane. Then the air leaves through small holes and covers the surface.',
@@ -143,9 +158,18 @@ const TOPIC_WORDS = {
     },
     hum: {
       name: '振荡', lead: '气流一变，火焰总要晚一点才跟上。热量若正好和压力同步，燃烧室就开始嗡鸣。',
-      dial: '燃料走到火焰', flip: '阻尼器', facts: ['音高', '压力波'], grows: '越来越强', fades: '逐渐消失',
-      say: { hums: '热量和压力步调一致，每次都推一把，像推秋千。', quiet: '步调错开：热量反过来压住压力波。', damped: '阻尼器吸走的能量比火焰给的多。' },
-      listen: '听一听', hush: '停止声音', note: '简化模型，只有一个音和一个延迟；响度不按比例。真实燃烧室的频率从 10 Hz 到几千 Hz 都有。', drawn: ['压力', '火焰放热', '推动', '抑制']
+      dial: '燃料走到火焰', facts: ['音高', '压力波'], grows: '越来越强', fades: '逐渐消失',
+      say: { hums: '热量和压力步调一致，每次都推一把，像推秋千。', quiet: '步调错开：热量反过来压住压力波。' },
+      listen: '听一听', hush: '停止声音', note: '简化模型，只有一个音和一个延迟；响度不按比例。真实燃烧室的频率从 10 Hz 到几千 Hz 都有。顶上的罐子是阻尼器：像调好音的瓶子，只吸收一个音。', drawn: ['压力', '火焰放热', '推动', '抑制']
+    },
+    damp: {
+      name: '阻尼', lead: '声音推拉每个冷却孔里的气流，多出来的运动变成小旋涡和热量，所以这层壁能吸声。压降相同时，起作用的是穿过小孔的空气量，而不是孔数本身。',
+      dial: '壁上的冷却孔', flip: '外面再加一层板', facts: ['火焰少得的空气', '火焰变热', '氮氧化物'],
+      say: {
+        few: '孔太少，吞掉的声音赶不上火焰添进去的。', more: '孔多了，吞掉的声音也多了，可嗡鸣还在变大。', hot: '嗡鸣停了，但火焰分到的空气少了，烧得更热。',
+        calm: '外面再加一层板、中间留出空间，气流变慢，用很少的空气就能压住嗡鸣。', full: '再加孔也没用了：夹在中间的空气只是跟着声音一起动。'
+      },
+      listen: '听一听', hush: '停止声音', note: '孔径 2 mm，图中放大三倍；外层板的孔数是内层的三分之一，离内层 25 mm。这段空间不能省：试验里只留 15 mm，几乎没有效果。简化模型，只有一个音，只看嗡鸣会不会开始；真的响起来，热气会被吸进流得慢的小孔。', drawn: ['嗡鸣变大', '逐渐消失', '一层板', '两层板']
     },
     time: {
       name: '自点火', lead: '第二燃烧室不用点火。燃料多久着火决定火焰停在哪里，而这段时间随温度变化很快。',
@@ -178,8 +202,14 @@ const TOPIC_WORDS = {
       note: '参照大型燃机公开的设计算例，叶片高按 110 mm；热态启动只知道变化趋势。图中间隙放大四倍。', drawn: ['外环', '叶片', '间隙']
     },
     cold: {
-      name: '单个叶片', lead: '叶尖处气流很快，所以叶片很薄，几乎是平的。',
+      name: '扭转', lead: '叶尖处气流很快，所以叶片很薄，几乎是平的。',
       dial: '高度', ends: ['叶根', '叶尖'], facts: ['与轴线夹角', '气流转折'], note: '单个叶片按真实比例绘制；整机里画得更窄，才放得下所有级。', drawn: ['叶根', '叶尖', '空气', '叶片转动'], say: { any: '叶尖比叶根走得快，所以叶片从下到上一路拧过去。' }
+    },
+    flutter: {
+      name: '颤振', lead: '没有人设定这个波形。所有波形起初都很微小，气流喂得最多的那个会胜出，叶片可能因此开裂。叶片更硬、更短，叶尖负荷小一些，相邻叶片不一样，都有帮助。',
+      dial: '绕轮一圈的波数', flip: '每隔一片加硬', facts: ['每摆一次', '翻倍需要'], ways: (n, v) => n ? `${n} 个，${v > 0 ? '顺着转动' : '逆着转动'}` : '0', swings: n => `${n} 次摆动`,
+      say: { feeds: '合拍：气流每次都把叶片再推远一点。', calms: '错拍：气流次次拖住叶片，抖动很快停下。', edge: '临界：抖动几乎不变大，也不变小。', broken: '波连不起来，抖动慢慢停下。' },
+      note: '气流力取自公开的低速压气机叶栅计算；在论文自己的对比试验里，最低阻尼差了约 30%。叶片故意画得比真实的软得多，才会颤振；摆幅比试验放大约十倍，速度放慢一百倍。加硬：相邻叶片频率相差 10%。', drawn: ['变大', '变小']
     },
     hpvane: {
       name: '导叶', lead: '导叶里有一层带孔的薄套，空气从这里喷到内壁，再从小孔流出，盖住表面。',
@@ -216,6 +246,6 @@ const TOPIC_WORDS = {
 }
 // What a part of an exhibit is there for; its name is in stage.js.
 const PART_WHY = {
-  en: { 'bearing pad': 'each tilts by itself', pivot: 'the pad rocks on it', 'white metal': 'soft, so it wears instead of the shaft', 'oil spray bar': 'cool oil straight onto the shaft', 'oil seal': 'keeps the oil inside', 'lift oil hose': 'lifts the shaft before it turns', 'thermocouple wire': 'measures how hot a pad gets', 'oil supply pipe': 'fresh oil at 50 °C', shaft: '40 tonnes rest on it here', 'bearing housing': 'two halves, so it can be opened', 'abradable coat': 'the tip may rub into it', 'ring segment': 'short pieces, free to grow', 'ring carrier': 'thick, so it warms slowly', 'impingement plate': 'jets of air cool the ring', 'strip seal': 'closes the slit between two pieces', 'squealer tip': 'thin rim: a small rub does no harm', 'dust holes': 'let dust out of the blade', 'film holes': 'air covers the metal like a blanket', airfoil: 'hollow, with cooling air inside', 'pins and ribs': 'stir the air, so it takes more heat', 'compressor blade': 'thin and sharp: turns the air a little', 'turbine blade': 'thick and round-nosed: turns the gas a lot', 'ceramic coat': 'keeps heat away from the metal', 'shaft and collar': 'the collar pushes against the pads', 'upper levelling plate': 'share the push between the pads', 'lower levelling plate': 'share the push between the pads', 'carrier ring': 'holds pads and levelling plates', 'temperature sensor': 'warns before a pad gets too hot', 'half cone': 'air enters through the slits and swirls', 'gas tube': 'gas through many small holes into the air', 'pilot lance': 'a small richer flame for low load', flame: 'stands free at the mouth', 'hot wall': 'cooled from behind', 'impingement sheet': 'jets of air cool the front plate', 'front plate': 'cooled by jets from behind', 'burner head': 'brings the gas in and holds both half cones', 'air hood': 'collects the air for the burner', 'cooling jacket': 'air cools the wall, then goes to the burner', 'cooling ribs': 'more surface for the cooling air', damper: 'a bottle that swallows one tone', 'perforated plate': 'evens out the air', 'flame monitor': 'shuts the gas if the flame is gone', igniter: 'a spark, only for the start' },
-  zh: { 'bearing pad': '各自倾斜，形成油膜', pivot: '瓦块在它上面摆动', 'white metal': '软金属，磨它不磨轴', 'oil spray bar': '冷油直接喷到轴上', 'oil seal': '不让油漏出去', 'lift oil hose': '转动前先把轴顶起来', 'thermocouple wire': '量瓦块有多热', 'oil supply pipe': '50 °C 的新油', shaft: '这里承受 40 吨', 'bearing housing': '分成两半，方便打开', 'abradable coat': '叶尖碰上时，磨掉的是它', 'ring segment': '分成小段，可以自由膨胀', 'ring carrier': '很厚，所以热得慢', 'impingement plate': '小股空气吹冷外环', 'strip seal': '堵住两段之间的缝', 'squealer tip': '薄边：轻微碰磨不要紧', 'dust holes': '让灰尘从叶片里出去', 'film holes': '空气像毯子一样盖住金属', airfoil: '空心，里面走冷却空气', 'pins and ribs': '搅动空气，多带走热量', 'compressor blade': '又薄又尖：只让气流小转弯', 'turbine blade': '厚、前缘圆：让气流大转弯', 'ceramic coat': '替金属挡热', 'shaft and collar': '推力盘把推力压在瓦块上', 'upper levelling plate': '让各块瓦受力均匀', 'lower levelling plate': '让各块瓦受力均匀', 'carrier ring': '托住瓦块和平衡块', 'temperature sensor': '瓦块过热前报警', 'half cone': '空气从缝里进来，转起来', 'gas tube': '燃气从许多小孔喷进空气', 'pilot lance': '低负荷时靠它的小火焰稳住', flame: '悬在出口处', 'hot wall': '从背面冷却', 'impingement sheet': '小股空气吹冷前面板', 'front plate': '背面有小股空气冷却', 'burner head': '送入燃气，固定两片半锥', 'air hood': '把空气收拢给燃烧器', 'cooling jacket': '空气先冷却壁面，再去燃烧', 'cooling ribs': '增大散热面积', damper: '像瓶子一样吸掉一个音', 'perforated plate': '让空气均匀', 'flame monitor': '火焰一灭就切断燃气', igniter: '只在启动时打火' }
+  en: { 'bearing pad': 'each tilts by itself', pivot: 'the pad rocks on it', 'white metal': 'soft, so it wears instead of the shaft', 'oil spray bar': 'cool oil straight onto the shaft', 'oil seal': 'keeps the oil inside', 'lift oil hose': 'lifts the shaft before it turns', 'thermocouple wire': 'measures how hot a pad gets', 'oil supply pipe': 'fresh oil at 50 °C', shaft: '40 tonnes rest on it here', 'bearing housing': 'two halves, so it can be opened', 'abradable coat': 'the tip may rub into it', 'ring segment': 'short pieces, free to grow', 'ring carrier': 'thick, so it warms slowly', 'impingement plate': 'jets of air cool the ring', 'strip seal': 'closes the slit between two pieces', 'squealer tip': 'thin rim: a small rub does no harm', 'dust holes': 'let dust out of the blade', 'film holes': 'air covers the metal like a blanket', airfoil: 'hollow, with cooling air inside', 'pins and ribs': 'stir the air, so it takes more heat', 'compressor blade': 'thin and sharp: turns the air a little', 'turbine blade': 'thick and round-nosed: turns the gas a lot', 'ceramic coat': 'keeps heat away from the metal', 'shaft and collar': 'the collar pushes against the pads', 'upper levelling plate': 'share the push between the pads', 'lower levelling plate': 'share the push between the pads', 'carrier ring': 'holds pads and levelling plates', 'temperature sensor': 'warns before a pad gets too hot', 'half cone': 'air enters through the slits and swirls', 'gas tube': 'gas through many small holes into the air', 'pilot lance': 'a small richer flame for low load', flame: 'stands free at the mouth', 'hot wall': 'cooled from behind', 'impingement sheet': 'jets of air cool the front plate', 'front plate': 'cooled by jets from behind', 'burner head': 'brings the gas in and holds both half cones', 'air hood': 'collects the air for the burner', 'cooling jacket': 'air cools the wall, then goes to the burner', 'cooling ribs': 'more surface for the cooling air', damper: 'a bottle that swallows one tone', 'perforated plate': 'evens out the air', 'flame monitor': 'shuts the gas if the flame is gone', igniter: 'a spark, only for the start', 'cooling hole': 'cools the wall and swallows sound', 'outer sheet': 'takes most of the pressure drop, so the jets inside are slow', 'outer hole': 'air hits the hot wall from behind', 'locking plate': 'keeps the blade from sliding out', 'balance weight': 'evens out the wheel, so it runs smoothly' },
+  zh: { 'bearing pad': '各自倾斜，形成油膜', pivot: '瓦块在它上面摆动', 'white metal': '软金属，磨它不磨轴', 'oil spray bar': '冷油直接喷到轴上', 'oil seal': '不让油漏出去', 'lift oil hose': '转动前先把轴顶起来', 'thermocouple wire': '量瓦块有多热', 'oil supply pipe': '50 °C 的新油', shaft: '这里承受 40 吨', 'bearing housing': '分成两半，方便打开', 'abradable coat': '叶尖碰上时，磨掉的是它', 'ring segment': '分成小段，可以自由膨胀', 'ring carrier': '很厚，所以热得慢', 'impingement plate': '小股空气吹冷外环', 'strip seal': '堵住两段之间的缝', 'squealer tip': '薄边：轻微碰磨不要紧', 'dust holes': '让灰尘从叶片里出去', 'film holes': '空气像毯子一样盖住金属', airfoil: '空心，里面走冷却空气', 'pins and ribs': '搅动空气，多带走热量', 'compressor blade': '又薄又尖：只让气流小转弯', 'turbine blade': '厚、前缘圆：让气流大转弯', 'ceramic coat': '替金属挡热', 'shaft and collar': '推力盘把推力压在瓦块上', 'upper levelling plate': '让各块瓦受力均匀', 'lower levelling plate': '让各块瓦受力均匀', 'carrier ring': '托住瓦块和平衡块', 'temperature sensor': '瓦块过热前报警', 'half cone': '空气从缝里进来，转起来', 'gas tube': '燃气从许多小孔喷进空气', 'pilot lance': '低负荷时靠它的小火焰稳住', flame: '悬在出口处', 'hot wall': '从背面冷却', 'impingement sheet': '小股空气吹冷前面板', 'front plate': '背面有小股空气冷却', 'burner head': '送入燃气，固定两片半锥', 'air hood': '把空气收拢给燃烧器', 'cooling jacket': '空气先冷却壁面，再去燃烧', 'cooling ribs': '增大散热面积', damper: '像瓶子一样吸掉一个音', 'perforated plate': '让空气均匀', 'flame monitor': '火焰一灭就切断燃气', igniter: '只在启动时打火', 'cooling hole': '既冷却壁面，又吸收声音', 'outer sheet': '承担大部分压降，里面的气流因此变慢', 'outer hole': '空气从背面吹到热壁上', 'locking plate': '不让叶片滑出来', 'balance weight': '让轮子转得平稳' }
 }

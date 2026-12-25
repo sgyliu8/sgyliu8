@@ -19,8 +19,20 @@ const READ = `uniform sampler2D uWall; vec2 walls(float s) { float i = clamp(s, 
 `
 const VERTEX_HEAD = READ + `
 uniform vec4 uWhole; attribute float shown; varying vec3 vPlace; varying float vShown, vFoot;
+#ifdef SWAY
+uniform vec4 uSway, uBlade; attribute float around; varying float vSway;
+float swayAt(float y) { // how far the blade is twisted at this height: hardly at the foot, most at the tip, each blade later than the one before
+  float h = clamp((y - uBlade.z) / (uBlade.w - uBlade.z), 0., 1.), odd = mod(floor(around * 26. / 6.2831853 + .5), 2.) * 2. - 1.;
+  return .5 * (pow(h, 1.6) + h * h * (3. - 2. * h)) * cos(uSway.y * (1. + uSway.w * odd) - uSway.z * around);
+}
+mat2 twist(float y) { float q = uSway.x * swayAt(y), c = cos(q), s = sin(q); return mat2(c, -s, s, c); }
+#endif
 `
-const VERTEX = `if (uWhole.w == 1.) transformed = mix(uWhole.xyz, transformed, shown);
+const VERTEX = `
+  #ifdef SWAY
+    vSway = swayAt(position.y); transformed.xz = uBlade.xy + twist(position.y) * (transformed.xz - uBlade.xy);
+  #endif
+  if (uWhole.w == 1.) transformed = mix(uWhole.xyz, transformed, shown);
   vPlace = (instanceMatrix * vec4(transformed, 1.)).xyz; vShown = shown; vFoot = 0.;
   if (uWhole.w == 2.) { vec2 w = walls(vPlace.x / ${LENGTH.toFixed(1)} + .5); float r = length(vPlace.yz); vFoot = r > w.y - .006 || r < w.x + .006 ? 1. : 0.; }`
 const FRAGMENT_HEAD = `
@@ -37,8 +49,12 @@ void cutHere() {
 function adapt(material, own, shared) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, own, shared)
-    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERTEX)
-    shader.fragmentShader = `uniform vec3 uFace; uniform float uGlow, uHeat, uFlame, uBlue, uPale, uDim; uniform vec3 uClay, uRing; uniform vec4 uTint; uniform vec2 uLong, uSpan; uniform sampler2D uGas;` + FRAGMENT_HEAD + shader.fragmentShader
+    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n#ifdef SWAY\nobjectNormal.xz = twist(position.y) * objectNormal.xz;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERTEX)
+    shader.fragmentShader = `uniform vec3 uFace; uniform float uGlow, uHeat, uFlame, uBlue, uPale, uDim; uniform vec3 uClay, uRing; uniform vec4 uTint; uniform vec2 uLong, uSpan; uniform sampler2D uGas;
+#ifdef SWAY
+uniform vec4 uMood; varying float vSway;
+#endif
+` + FRAGMENT_HEAD + shader.fragmentShader
       .replace('void main() {', 'void main() {\ncutHere();')
       .replace('#include <color_fragment>', `
         float shade = 1.;
@@ -49,8 +65,11 @@ function adapt(material, own, shared) {
         if (uHeat > 0.) { heat = mix(texture2D(uGas, vec2(vPlace.x / ${LENGTH.toFixed(1)} + .5, .5)).rgb, uClay, uPale * uDim) * shade; diffuseColor.rgb = vec3(0.); }
         else diffuseColor.rgb = mix(diffuseColor.rgb, uClay, uPale * uDim) * shade;
         diffuseColor.rgb = mix(diffuseColor.rgb, uTint.rgb * shade, uTint.a * step(abs(vPlace.x - uSpan.x), uSpan.y));
+        #ifdef SWAY
+          diffuseColor.rgb = mix(diffuseColor.rgb, uMood.rgb * shade, uMood.a * clamp(vSway, 0., 1.));
+        #endif
         if (abs(vPlace.y - uRing.x) < uRing.y) diffuseColor.rgb = vec3(.012, .015, .02);`)
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - uPale * uDim; roughnessFactor = mix(roughnessFactor, .85, uPale * uDim);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n#ifdef SWAY\nmetalnessFactor *= 1. - .8 * uMood.a * clamp(vSway, 0., 1.);\n#endif\nmetalnessFactor *= 1. - uPale * uDim; roughnessFactor = mix(roughnessFactor, .85, uPale * uDim);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.10, .32, .62) * uGlow * step(abs(vPlace.x - uSpan.x), uSpan.y);')
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         if (uHeat > 0. && gl_FrontFacing) gl_FragColor.rgb = heat * (uHeat + .3 * normal.y) + vec3(.10, .32, .62) * uGlow;
@@ -101,6 +120,7 @@ export async function openView({ host, model, casing, hub, still, room = () => [
 
   // ---- the model: each part is stored once, with the angles at which it is repeated ----
   // Three files share this code: the engine, and later the oil system and the single blades. `set` says which one a part is from.
+  const uSway = { value: { x: 0, y: 0, z: 0, w: 0 } }, uMood = { value: { x: 0, y: 0, z: 0, w: 0 } }
   const groups = { rotor: new T.Group(), 'casing.top': new T.Group(), 'casing.low': new T.Group() }
   for (const g of Object.values(groups)) scene.add(g)
   let under = []                                           // the parts on the stage, by the number they have in the picture for the pointer
@@ -134,6 +154,11 @@ export async function openView({ host, model, casing, hub, still, room = () => [
       if (/^gas/.test(material.name)) { own.uHeat.value = .82; material.metalness = 0; material.roughness = .7; }
       if (material.name === 'paint') material.color.multiplyScalar(.86)
       if (flame) { material.transparent = true; material.depthWrite = false; material.blending = T.AdditiveBlending; material.side = T.FrontSide }
+      if (info.userData.sway) {                              // blades that sway: where their axis, foot and tip lie in the points of the file
+        const back = node.matrixWorld.clone().invert(), [foot, tip] = info.userData.sway.map(r => new T.Vector3(0, r, 0).applyMatrix4(back))
+        geometry.setAttribute('around', new T.InstancedBufferAttribute(new Float32Array(angles.map(a => a * RAD)), 1)); material.defines = { ...material.defines, SWAY: '' }
+        Object.assign(own, { uBlade: { value: { x: foot.x, y: foot.z, z: foot.y, w: tip.y } }, uSway, uMood })
+      }
       const mesh = new T.InstancedMesh(geometry, adapt(material, own, shared), angles.length)
       const m = new T.Matrix4()
       angles.forEach((a, i) => mesh.setMatrixAt(i, m.makeRotationX(a * RAD).multiply(node.matrixWorld)))
@@ -279,6 +304,20 @@ export async function openView({ host, model, casing, hub, still, room = () => [
   }
 
   let rolling = 0, pace = 1, roll = 1, gassy = true
+  // Blades that sway by themselves: with every swing a little more, or a little less. At the end it starts again, because neither is seen twice.
+  const SWINGS = 1.2, WIDEST = .23                          // swings per second and the widest twist as drawn
+  let first = null                                          // where the camera stands when a view opens with a close-up
+  let swing = null, turns = 0, level = 1, rest = 0
+  function sway(dt) {
+    if (motion) {
+      turns = (turns + dt / 1000 * SWINGS) % 20
+      const { fade } = swing, end = fade < 0 ? 1 : .06, done = fade < 0 ? level >= end : level <= end
+      if (done && (rest += dt) < 2200) level = end
+      else if (rest) { const start = fade < 0 ? .25 : 1; level += (start - level) * Math.min(dt / 260, 1); if (Math.abs(level - start) < .03) rest = 0 }
+      else level *= Math.exp(-fade * dt / 1000 * SWINGS)
+    } else level = swing.fade < 0 ? 1 : .5                    // a picture that stands still
+    uSway.value = { x: WIDEST * level, y: turns * TAU, z: swing.waves, w: swing.offset }; uMood.value.w = .25 + .65 * level
+  }
   function draw(clock) {
     frame = 0
     if (!alive || !seen || gone) return
@@ -298,13 +337,14 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     shared.uCut.value.x = now.centre; shared.uCut.value.y = now.cut < .004 ? 0 : HALF_CUT * now.cut
     moving = makeWay(still ? 1 : 1 - Math.exp(-dt / 80)) || moving
     groups['casing.top'].position.y = LIFT * now.apart; groups['casing.low'].position.y = -LIFT * now.apart
-    if (motion) { rolling = (rolling + dt * .0011 * roll) % TAU; time.value += dt / 1000 * pace; for (const c of streams) if (c.object.visible) c.step(dt / 1000) }
+    if (motion) { rolling = (rolling + dt * .0011 * roll) % TAU; time.value += dt / 1000 * pace; for (const c of streams) if (c.object.visible) c.step(dt / 1000, Math.sin(time.value * 8)) }
     groups.rotor.rotation.x = rolling
     for (const q of movers) {                              // exhibits: a shaft that turns, a part that is pushed along its own line
       const [x, y, z] = q.how.slides || [0, 0, 0], goal = q.goal || 0
       q.at = Math.abs(goal - (q.at || 0)) < 1e-4 ? goal : mix(q.at || 0, goal, slowly); moving ||= q.at !== goal
       q.mesh.position.set(x * q.at, z * q.at, -y * q.at); if (q.how.spin) q.mesh.rotation.x = rolling
     }
+    if (swing) sway(dt)
     for (const c of streams) c.turn(rolling, now.centre)
     for (const f of flames) { const n = /^flame2/.test(f.name) ? 2 : 1, beat = n === 1 && now.throb ? now.throb * Math.sin(time.value * 8) : 0, on = (n === 2 ? now.lit : 1) * now['show' + n] * (1 + .5 * beat); f.mesh.visible = on > .02; f.own.uFlame.value = on; f.own.uBlue.value = n === 1 ? now.blue : 0; f.mesh.position.x = now['shift' + n] + .06 * beat }
     const whole = sets.includes('engine')
@@ -314,14 +354,14 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     // A machine that cannot keep up gets fewer pixels first, then a picture that stands still between touches.
     slow = dt > 45 ? slow + 1 : Math.max(0, slow - 1)
     if (slow > 12) { slow = 0; if (ratio > 1) { ratio = Math.max(1, ratio * .7); resize(true) } else if (motion) { motion = false; on.slow?.() } }
-    if (moving || held || motion && (whole || streams.some(c => c.object.visible) || roll && movers.some(q => q.how.spin && sets.includes(q.set)))) wake()      // a blade alone needs no new picture
+    if (moving || held || motion && (whole || streams.some(c => c.object.visible) || swing || roll && movers.some(q => q.how.spin && sets.includes(q.set)))) wake()      // a blade alone needs no new picture
   }
   function wake() { if (!frame && alive && seen && !gone) { if (performance.now() - last > 200) last = performance.now() - 16; frame = requestAnimationFrame(draw) } }
   function resize(force) {
     const w = host.clientWidth, h = host.clientHeight
     if (!w || !h || (!force && w === width && h === height)) return
     width = w; height = h; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false)
-    const stay = api.away(); HOME = start(); if (!stay) api.home()   // still at home: follow the new shape
+    const stay = api.away(); HOME = start(); if (!stay && !first) api.home()   // still at home: follow the new shape
     camera.aspect = w / h; camera.fov = 2 * Math.atan(.3 / camera.aspect) / RAD; wake()   // the same 60 mm lens at every shape
   }
   new ResizeObserver(() => resize()).observe(host)
@@ -457,11 +497,15 @@ export async function openView({ host, model, casing, hub, still, room = () => [
     // Streaks of gas through the whole engine; how fast the shaft turns, 1 as usual.
     gas(yes) { gassy = yes; wake() }, roll(speed) { roll = speed; wake() },
     open(yes) { want.slide = yes ? 1 : 0; wake() },
+    // Blades that sway: how many waves run around the wheel, by how much each swing fades (below 0 it grows), how unlike neighbours are, and the colour of a blade at its widest.
+    sway(how = null) { if (how && how.state !== swing?.state) { level = how.fade < 0 ? .4 : 1; rest = 0 } swing = how; if (how) { const c = new T.Color().setRGB(...how.colour.map(v => v / 255), T.SRGBColorSpace); uMood.value = { x: c.r, y: c.g, z: c.b, w: uMood.value.w } } wake() },
     slide(by = () => 0) { for (const q of movers) if (q.how.slides) q.goal = by(q) || 0; wake() },     // how far a part is pushed along its own line
     // Close-up of station s, y above the axis on the screen; turn and pitch in degrees, or as they are.
-    look(s, { zoom = .42, y = 0, yaw, pitch } = {}) {
+    // stay: this is the first view now, the one to come back to.
+    look(s, { zoom = .42, y = 0, yaw, pitch, stay } = {}) {
       want.x = X(s); want.y = y; want.zoom = zoom; spin.yaw = spin.pitch = 0
       if (yaw !== undefined) { want.yaw = now.yaw - turn(now.yaw - yaw * RAD); want.pitch = pitch * RAD }
+      first = stay && { ...want }
       wake()
     },
     // Fly to some parts, seen from where the visitor stands.
@@ -472,11 +516,11 @@ export async function openView({ host, model, casing, hub, still, room = () => [
       const c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()).length(), all = now.dist / now.zoom
       want.x = Math.abs(right.x) > .25 ? c.dot(right) / right.x : c.x; want.y = c.dot(up) - want.x * up.x; want.zoom = clamp((c.dot(back) + size * 2.1 + .8) / all, NEAREST, .54); spin.yaw = spin.pitch = 0; wake()
     },
-    home() { want.yaw = now.yaw - turn(now.yaw - HOME.yaw); want.pitch = HOME.pitch; want.zoom = 1; want.x = want.y = 0; spin.yaw = spin.pitch = 0; wake() },
+    home() { first = null; want.yaw = now.yaw - turn(now.yaw - HOME.yaw); want.pitch = HOME.pitch; want.zoom = 1; want.x = want.y = 0; spin.yaw = spin.pitch = 0; wake() },
     zoom(by) { const z = clamp(want.zoom * by, NEAREST, 1.25); want.zoom = Math.abs(z - 1) < .03 ? 1 : z; if (want.zoom === 1) want.x = want.y = 0; wake() },
     // Screen position of a point above the axis, for the labels.
     screen(s, radius) { p.set(X(s), radius, 0).project(camera); return [(p.x + 1) / 2 * width, (1 - p.y) / 2 * height] },
-    away: () => want.zoom !== 1 || Math.abs(turn(want.yaw - HOME.yaw)) > .02 || Math.abs(want.pitch - HOME.pitch) > .02,
+    away: () => first ? ['yaw', 'pitch', 'zoom', 'x', 'y'].some(n => Math.abs(want[n] - first[n]) > .02) : want.zoom !== 1 || Math.abs(turn(want.yaw - HOME.yaw)) > .02 || Math.abs(want.pitch - HOME.pitch) > .02,
     calm(yes) { still = yes; if (yes) motion = false; wake() },
     lift: LIFT,
     play(yes) { motion = yes; last = performance.now(); wake() },

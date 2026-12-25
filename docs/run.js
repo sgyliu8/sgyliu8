@@ -7,7 +7,7 @@ MODES.run = (() => {
       who: 'Who works the levers', me: 'By hand', hint: 'With hints', auto: 'Automatic',
       start: 'Start', pause: 'Pause', on: 'Go on', again: 'Another day', restart: 'Restart', space: 'Space', pull: 'Drag up or down', places: 'Where the engine runs',
       vanes: 'Inlet vanes', first: 'First burner', second: 'Second burner', off: 'off',
-      power: 'Power', exhaust: 'Exhaust', followed: 'Time on target', eff: 'Efficiency', split: 'HP turbine share',
+      power: 'Power', exhaust: 'Exhaust', followed: 'Time on target', eff: 'Efficiency', split: 'First turbine share',
       onTrack: 'on target', short: n => `${n} MW short`, extra: n => `${n} MW too much`, limit: n => `limit ${n} °C`, hot: n => `${n} °C over the limit`, cut: 'protection acted', design: n => `design ${n}%`,
       day: 'Power through the day against what the grid needs', demand: 'Grid demand', full: n => `Full load ${n} MW`, hour: h => `${h}:00`,
       place: { standard: ['Standard day', '15 °C'], cold: ['Cold snap', '−20 °C'], desert: ['Desert', '40 °C'], lapaz: ['La Paz', '3650 m'] },
