@@ -1,0 +1,166 @@
+<!doctype html>
+<!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reheat engine, Dr Yang Liu</title>
+<meta name="description" content="A gas turbine with two burners to play with. See how vanes, flames, cooled blades and oil bearings work, run the engine for a day, or find the fault before an algorithm does.">
+<meta property="og:title" content="An engine that burns fuel twice">
+<meta property="og:description" content="Run it for a day in your browser, or find the fault before an algorithm does.">
+<meta property="og:image" content="https://sgyliu8.github.io/sgyliu8/share.png">
+<meta property="og:url" content="https://sgyliu8.github.io/sgyliu8/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="author" content="刘杨 Yang Liu">
+<link rel="license" href="https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md">
+<meta name="tdm-reservation" content="1">
+<meta name="tdm-policy" content="https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ImageObject","contentUrl":"https://sgyliu8.github.io/sgyliu8/engine.webp","creator":{"@type":"Person","name":"Yang Liu","alternateName":"刘杨","url":"https://sgyliu8.github.io/"},"creditText":"刘杨 Yang Liu","copyrightNotice":"© 2026 刘杨 Yang Liu","license":"https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md","acquireLicensePage":"https://sgyliu8.github.io/#contact"}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 7 6h3l5-4v12l-5-4H7l-6 3z' fill='%23d1552b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header id="top">
+  <a id="back" href="https://github.com/sgyliu8"><span data-t="back">Dr Yang Liu</span></a>
+  <h1 class="sr" data-t="title">An engine that burns fuel twice</h1>
+  <nav id="way"><div id="stops" role="group"></div><div id="modes" role="group"><button type="button" id="mode-run"></button><button type="button" id="mode-find"></button></div></nav>
+  <button type="button" class="all" id="find-view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM10.4 10.4l3.4 3.4"/></svg><span></span></button>
+  <button type="button" id="lang" lang="zh">中文</button>
+</header>
+<main>
+  <noscript><p>This page needs JavaScript. The drawing without it is on <a href="https://github.com/sgyliu8">the profile page</a>.</p></noscript>
+  <p class="lead" id="lead"></p>
+
+  <div id="stage">
+    <div class="bar" id="acting" data-in="run">
+      <select id="places"></select><select id="who"></select>
+      <div class="go"><button type="button" id="restart" hidden></button><button type="button" id="start" class="primary"></button></div>
+    </div>
+    <p id="news" aria-live="polite" data-in="run"></p>
+    <div class="bar" id="card" data-in="find"><span id="round" class="sr"></span><span id="scores" aria-hidden="true"></span><strong id="points"></strong></div>
+
+    <div id="left">
+      <div id="view" hidden>
+        <div id="canvas"></div>
+        <picture><source media="(max-width: 720px)" srcset="engine-small.webp"><img id="poster" src="engine.webp" alt=""></picture>
+        <div id="pins" hidden></div>
+        <span id="hint" hidden></span><span id="tip" hidden></span><span id="flag" hidden></span>
+        <div id="here" data-in="learn"><div id="map"></div></div>
+        <dl id="warmth" data-in="learn"></dl>
+        <div id="poses" class="tabs" role="group"><button type="button" value="closed"></button><button type="button" value="cut"></button><button type="button" value="apart"></button></div>
+        <div id="lid" class="tabs" role="group" hidden><button type="button" value="closed"></button><button type="button" value="open"></button></div>
+        <div id="tools">
+          <button type="button" id="tool-play"><svg viewBox="0 0 16 16"><path class="stop" d="M5 3v10M11 3v10"/><path class="go-on" d="M5 3l8 5-8 5z"/></svg></button><button type="button" id="tool-out"><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></button><button type="button" id="tool-in"><svg viewBox="0 0 16 16"><path d="M3 8h10M8 3v10"/></svg></button><button type="button" id="tool-home"><svg viewBox="0 0 16 16"><path d="M3.5 6A5 5 0 1 1 3 9M3 2.5V6h3.5"/></svg></button><button type="button" id="tool-full"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg></button>
+        </div>
+      </div>
+      <svg id="engine" role="group"></svg>
+      <div data-in="learn" id="graph">
+        <div id="plot" class="tabs" role="group"><button type="button" value="ts"></button><button type="button" value="pv"></button></div>
+        <svg id="chart" role="img"></svg>
+        <p id="ghost-note" data-t="ghost" hidden></p>
+        <input id="probe" type="range" min="0" max="1000" value="0" step="5">
+      </div>
+    </div>
+
+    <h2 id="question" data-in="learn" tabindex="-1"></h2>
+    <p id="finding" data-in="learn" aria-live="polite"></p>
+    <div id="hands" data-in="learn">
+      <p id="picks-name" aria-hidden="true" hidden></p><div id="picks" class="tabs" role="group" hidden></div>
+      <div id="dial-row"><label for="dial" id="dial-name"></label><output for="dial" id="dial-value" aria-live="off"></output><button type="button" class="again" id="again" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2A5.4 5.4 0 1 1 2.6 8M4.6 1.2v3.4H1.2"/></svg></button></div>
+      <input id="dial" type="range" class="slide">
+      <form id="controls">
+        <div id="knob" class="tabs levers" role="group"><button type="button" value="ratio"></button><button type="button" value="fire"></button></div>
+        <label for="ratio"><span data-t="ratio"></span><output id="o-ratio"></output><button type="button" class="again" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2A5.4 5.4 0 1 1 2.6 8M4.6 1.2v3.4H1.2"/></svg></button>
+          <input id="ratio" type="range" class="slide" min="10" max="40" step="1"></label>
+        <label for="fire"><span data-t="fire"></span><output id="o-fire"></output><button type="button" class="again" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2A5.4 5.4 0 1 1 2.6 8M4.6 1.2v3.4H1.2"/></svg></button>
+          <input id="fire" type="range" class="slide" min="1000" max="1500" step="10"></label>
+      </form>
+    </div>
+    <div id="chartlet" data-in="learn">
+      <svg id="figure" role="img"></svg>
+      <div id="now"><p id="reading"><strong id="r-part"></strong><span id="r-temp"></span><span id="r-bar"></span></p><p id="about" aria-live="polite"></p><button type="button" id="more" class="onward"></button></div>
+    </div>
+    <div id="sum" data-in="learn">
+      <dl id="key"></dl>
+      <div id="switches"><button type="button" id="listen" hidden></button><label class="switch" id="flip-row"><span id="flip-name"></span><input id="flip" type="checkbox" role="switch"></label><label class="switch" id="second-row"><span data-t="second"></span><input id="second" type="checkbox" role="switch"></label></div>
+    </div>
+
+    <div data-in="run" id="playing">
+      <form id="levers">
+        <label for="vanes"><span><span data-t="vanes"></span><kbd>Q A</kbd></span><output id="o-vanes"></output><span class="slot"><input id="vanes" type="range" class="slide"><i class="aim" id="aim-vanes" hidden></i></span></label>
+        <label for="first"><span><span data-t="first"></span><kbd>W S</kbd></span><output id="o-first"></output><span class="slot"><input id="first" type="range" class="slide"><i class="aim" id="aim-first" hidden></i></span></label>
+        <label for="second-lever"><span><span data-t="second"></span><kbd>E D</kbd></span><output id="o-second"></output><span class="slot"><input id="second-lever" type="range" class="slide"><i class="aim" id="aim-second" hidden></i></span></label>
+      </form>
+      <dl id="readouts">
+        <div id="g-power"><dt data-t="power"></dt><dd class="state" id="s-power"></dd><dd id="v-power"></dd><dd class="gauge" aria-hidden="true"></dd></div>
+        <div id="g-tat"><dt data-t="exhaust"></dt><dd class="state" id="s-tat"></dd><dd id="v-tat"></dd><dd class="gauge" aria-hidden="true"></dd></div>
+      </dl>
+      <svg id="day" role="img"></svg>
+      <div id="outcome"><p id="said" aria-live="polite"></p><table id="result" hidden></table></div>
+    </div>
+  </div>
+
+  <details class="deep" id="deep" data-in="learn"><summary></summary>
+    <div id="because"><p id="reason"></p><p class="note" id="aside-note"></p></div>
+    <div id="numbers"><dl id="facts"></dl></div>
+    <table id="table" hidden></table>
+  </details>
+
+  <details class="deep" data-in="run"><summary></summary>
+    <dl>
+      <div><dt data-t="followed"></dt><dd id="v-followed"></dd></div>
+      <div><dt data-t="eff"></dt><dd id="v-run"></dd></div>
+      <div><dt><span data-t="split"></span>, <span id="s-split"></span></dt><dd id="v-split"></dd></div>
+    </dl>
+    <p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1177/09576509251327695" data-t="paper"></a></p>
+  </details>
+
+  <div data-in="find">
+    <ul id="gauges-list"></ul>
+    <table id="tally" hidden></table>
+    <div id="answer">
+      <p class="say" aria-live="polite"><strong id="verdict"></strong> <span id="why"></span></p>
+      <div id="faults" role="group"></div>
+      <div class="go" id="after" hidden><button type="button" id="share"></button><button type="button" id="confirm" class="primary"></button></div>
+    </div>
+    <details class="deep"><summary></summary><p id="load"></p><p id="legend" data-t="legend"></p><p class="note"><span data-t="note"></span> <a href="https://doi.org/10.1115/GT2020-15740" data-t="paper"></a></p></details>
+  </div>
+</main>
+<div id="path" data-in="learn" hidden><div class="inner">
+  <button type="button" id="before"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
+  <button type="button" id="chapter" aria-controls="list" aria-expanded="false"><strong id="name"></strong><span id="count"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5"/></svg></button>
+  <div id="steps" role="group"></div>
+  <button type="button" id="deeper" aria-controls="deep" aria-expanded="false"></button>
+  <button type="button" id="next" class="primary"><span></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+  <div id="list" hidden></div>
+</div></div>
+<dialog id="views"></dialog>
+<footer>© 2026 <a href="https://github.com/sgyliu8">刘杨 Yang Liu</a> · <a id="terms" href="https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md" data-t="terms">Terms of use</a> · <a href="https://github.com/sgyliu8/sgyliu8/blob/main/SOURCES.md" data-t="sources">Sources</a></footer>
+<script src="engine.js"></script>
+<script src="reheat-data.js"></script>
+<script src="plant.js"></script>
+<script src="wall.js"></script>
+<script src="details.js"></script>
+<script src="life.js"></script>
+<script src="compressor.js"></script>
+<script src="machine.js"></script>
+<script src="nox.js"></script>
+<script src="burners.js"></script>
+<script src="section.js"></script>
+<script src="drawing.js"></script>
+<script src="stage.js"></script>
+<script src="field.js"></script>
+<script src="figures.js"></script>
+<script src="figures-more.js"></script>
+<script src="words.js"></script>
+<script src="words-more.js"></script>
+<script src="topics-more.js"></script>
+<script src="topics.js"></script>
+<script src="overview.js"></script>
+<script src="learn.js"></script>
+<script src="run.js"></script>
+<script src="find.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
