@@ -80,6 +80,6 @@ To ask, use the [contact](https://sgyliu8.github.io/#contact) on my website or o
 - 按 GitHub 的条款，任何用户都可以在 GitHub 上查看和 fork 公开仓库，GitHub 及其关联公司可以用公开内容训练 AI 模型。本页改变不了这一点；超出这个范围的使用，包括 fork 之后，都适用本条款。
 - 2026 年 12 月，GitHub 曾短暂把本仓库的旧版显示为“Apache-2.0”。那只是别人的照片和机械臂的许可证原文，从来不适用于我自己的作品。
 - 以上条款在法律保护作品的范围内有效。事实、公式和数字人人可用。
-- 发动机是教学模型。全部内容按现状提供，不作任何保证，也不可用来设计或运行真实机器。
+- 燃气轮机是教学模型。全部内容按现状提供，不作任何保证，也不可用来设计或运行真实机器。
 
 If the two texts differ, the English one counts. 两种文字不一致时，以英文为准。
