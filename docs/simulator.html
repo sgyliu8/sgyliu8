@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reheat engine simulator, Dr Yang Liu</title>
+<meta name="description" content="A modular performance simulator of a reheat gas turbine: choose an operating condition, change compressor, burners and turbines, and see power, efficiency, temperatures, the T–s diagram and the part-load line at once.">
+<meta property="og:title" content="Reheat engine simulator">
+<meta property="og:description" content="Change any part of a reheat gas turbine and see the whole engine answer.">
+<meta property="og:image" content="https://sgyliu8.github.io/sgyliu8/share-simulator.png">
+<meta property="og:url" content="https://sgyliu8.github.io/sgyliu8/simulator.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<meta name="author" content="刘杨 Yang Liu">
+<link rel="license" href="https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md">
+<meta name="tdm-reservation" content="1">
+<meta name="tdm-policy" content="https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 3 7 6h3l5-4v12l-5-4H7l-6 3z' fill='%23d1552b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://reheat-simulator.sgyliu.workers.dev" crossorigin>
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="simulator.css">
+</head>
+<body id="bench">
+<header id="top">
+  <a id="back" href="./"><span data-w="back"></span></a>
+  <strong id="here-name" data-w="name"></strong>
+  <button type="button" id="lang" data-w="other"></button>
+</header>
+<main>
+  <noscript><p>This page needs JavaScript. The engine behind it is described on <a href="https://github.com/sgyliu8">the profile page</a>.</p></noscript>
+  <div id="head"><h1 data-w="title"></h1><p class="lead" data-w="lead"></p></div>
+  <div id="cases" role="group"></div>
+  <div id="work">
+    <div id="shows">
+      <div id="answer-bar">
+        <dl id="results"></dl>
+        <p id="against"></p>
+      </div>
+      <div id="say"><p id="state" aria-live="polite"><span></span> <span class="warn"></span></p><button type="button" id="again" hidden></button><button type="button" id="hold"></button><button type="button" id="reset"></button></div>
+      <div id="machine"><div id="temps" aria-hidden="true"></div><svg id="section" aria-hidden="true"></svg><div id="parts" role="group"></div></div>
+    </div>
+    <div id="asks">
+      <section id="operation" role="group" aria-labelledby="run-name"><h2 id="run-name" data-w="operation"></h2><div id="run"></div><details id="air-more"><summary data-w="more"></summary><div id="air"></div></details></section>
+      <section id="part-panel" role="group" aria-labelledby="part-name"><h2 id="part-name"></h2><div id="design"></div><details id="worn"><summary id="worn-name" data-w="worn"></summary><div id="wear" role="group" aria-labelledby="worn-name"></div></details><h3 id="now-name" data-w="now"></h3><dl id="readings"></dl></section>
+    </div>
+    <div id="charts">
+      <div id="chart-pick" class="tabs" role="group"></div><p id="chart-say"></p>
+      <div id="chart-box"><svg id="figure" role="img"></svg></div>
+      <p id="chart-more"><a class="onward" id="map-link"></a></p>
+    </div>
+  </div>
+  <details class="deep" id="about"><summary data-w="about"></summary><div id="about-text"></div></details>
+</main>
+<dialog id="plate" aria-labelledby="plate-name"><header><h2 id="plate-name"></h2><button type="button" class="shut" id="plate-close">×</button></header><div class="scroll"><div><svg id="big" role="img"></svg></div><p id="plate-set"></p><p id="plate-note"></p></div>
+  <footer><div id="plate-save" role="group"><button type="button" id="save-svg"></button><button type="button" id="save-png"></button><button type="button" id="save-csv"></button></div><p id="plate-size"></p></footer></dialog>
+<footer>© 2026 <a href="https://github.com/sgyliu8">刘杨 Yang Liu</a> · <a href="https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md" id="terms" data-w="terms"></a> · <a href="https://github.com/sgyliu8/sgyliu8/blob/main/SOURCES.md" data-w="sources"></a></footer>
+<script type="module" src="paper.js"></script>
+<script src="engine.js"></script>
+<script src="section.js"></script>
+<script src="drawing.js"></script>
+<script src="simulator-start.js"></script>
+<script src="simulator-client.js"></script>
+<script src="simulator-words.js"></script>
+<script src="plot-words.js"></script>
+<script src="plot.js"></script>
+<script src="plate.js"></script>
+<script src="simulator-page.js"></script>
+</body>
+</html>

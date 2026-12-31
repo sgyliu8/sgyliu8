@@ -1,15 +1,16 @@
 <!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
 # Sources · 出处
 
-The [engine page](https://sgyliu8.github.io/sgyliu8/) rests on these publications and on my own calculations, designs and choices. From the publications I use facts and numbers only, no figures and no text. The engine is a generic teaching model, not a real machine.
+The [engine page](https://sgyliu8.github.io/sgyliu8/) and the [simulator](https://sgyliu8.github.io/sgyliu8/simulator.html) rest on these publications and on my own calculations, designs and choices. From the publications I use facts and numbers only, no figures and no text. The engine is a generic teaching model, not a real machine. The simulator shows results of my own performance software, with public ratings and published generic component maps; they are not measurements.
 
-[燃气轮机页面](https://sgyliu8.github.io/sgyliu8/#lang=zh)依据下列公开文献，以及我自己的计算、设计和取值。文献只取事实和数值，不抄图和文字。燃气轮机是通用的教学模型，不是任何真实机型。
+[燃气轮机页面](https://sgyliu8.github.io/sgyliu8/#lang=zh)和[模拟软件](https://sgyliu8.github.io/sgyliu8/simulator.html#lang=zh)依据下列公开文献，以及我自己的计算、设计和取值。文献只取事实和数值，不抄图和文字。燃气轮机是通用的教学模型，不是任何真实机型。模拟软件的数字来自我自己的性能软件，采用公开的额定值和已发表的通用部件特性图，不是实测数据。
 
 | Topic · 主题 | Publications · 文献 |
 | --- | --- |
 | Cycle, compressor and turbine · 循环、压气机和涡轮 | *Gas Turbine Theory*, 6th ed.; Walsh and Fletcher, *Gas Turbine Performance*; *The Jet Engine* |
 | Aerofoils · 叶型 | NASA CR-165558, CR-180850, TP-1337; NACA RM L51J16, RM L53B26a, RM L51G31, TN 3802; EPRI AP-1628; Machines 11 (2023) 82; J. GPPS 2 (2018) 516 |
 | Blade roots and locking · 榫头和锁紧 | NASA NTRS 19850002687, 19900019254; NACA RM E54E21; US 9,546,556, 5,147,180, 5,369,882, 8,770,938, 8,727,733 |
+| Water vapour in the air · 空气中的水蒸气 | Alduchov and Eskridge, J. Appl. Meteorol. 35 (1996) 601 |
 | Compressor map, vanes and bleed · 压气机特性图、导叶和放气 | NACA RM E55G27; Energies 16 (2023) 567; US 5,593,275, 5,993,152, 6,328,526, 4,702,070, 7,328,098, 3,638,428, 4,715,779, 6,742,324 |
 | Flutter · 颤振 | [10.3390/ijtpp7010007](https://doi.org/10.3390/ijtpp7010007); NASA NTRS 19820018353, 19840025346, 19830006252, 19810010596, 19810020592, 19810007977, 19810017955 |
 | Flames and flashback · 火焰和回火 | Lefebvre and Ballal, *Gas Turbine Combustion*, 3rd ed.; Lieuwen and Yang (eds), *Gas Turbine Emissions*; [10.1007/s10494-011-9354-z](https://doi.org/10.1007/s10494-011-9354-z); [10.1007/s10494-023-00504-4](https://doi.org/10.1007/s10494-023-00504-4); thesis [11511/104896](https://hdl.handle.net/11511/104896); [10.1299/jtst.23-00587](https://doi.org/10.1299/jtst.23-00587); Hoferichter, PhD thesis, TU Munich 2017 |
