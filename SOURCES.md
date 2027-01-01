@@ -1,9 +1,9 @@
 <!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
 # Sources · 出处
 
-The [engine page](https://sgyliu8.github.io/sgyliu8/) and the [simulator](https://sgyliu8.github.io/sgyliu8/simulator.html) rest on these publications and on my own calculations, designs and choices. From the publications I use facts and numbers only, no figures and no text. The engine is a generic teaching model, not a real machine. The simulator shows results of my own performance software, with public ratings and published generic component maps; they are not measurements.
+The [engine page](https://sgyliu8.github.io/sgyliu8/) and [YL Simulator](https://sgyliu8.github.io/sgyliu8/simulator.html) rest on these publications and on my own calculations, designs and choices. From the publications I use facts and numbers only, no figures and no text. The engine is a generic teaching model, not a real machine. YL Simulator shows results of YL, my own performance software, with public ratings and published generic component maps; they are not measurements.
 
-[燃气轮机页面](https://sgyliu8.github.io/sgyliu8/#lang=zh)和[模拟软件](https://sgyliu8.github.io/sgyliu8/simulator.html#lang=zh)依据下列公开文献，以及我自己的计算、设计和取值。文献只取事实和数值，不抄图和文字。燃气轮机是通用的教学模型，不是任何真实机型。模拟软件的数字来自我自己的性能软件，采用公开的额定值和已发表的通用部件特性图，不是实测数据。
+[燃气轮机页面](https://sgyliu8.github.io/sgyliu8/#lang=zh)和 [YL 模拟软件](https://sgyliu8.github.io/sgyliu8/simulator.html#lang=zh)依据下列公开文献，以及我自己的计算、设计和取值。文献只取事实和数值，不抄图和文字。燃气轮机是通用的教学模型，不是任何真实机型。YL 模拟软件的数字来自 YL，我自己的性能软件，采用公开的额定值和已发表的通用部件特性图，不是实测数据。
 
 | Topic · 主题 | Publications · 文献 |
 | --- | --- |
