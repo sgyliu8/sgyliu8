@@ -30,5 +30,5 @@
 <br><sub>© 2026–2027 Yang Liu · <a href="LICENSE.md">Terms</a> · <a href="SOURCES.md">Sources</a></sub>
 
 <!-- activity:start -->
-<sub>Last updated 1 January 2027.</sub>
+<sub>Last updated 2 January 2027.</sub>
 <!-- activity:end -->

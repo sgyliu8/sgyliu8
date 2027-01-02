@@ -30,5 +30,5 @@
 <br><sub>© 2026–2027 刘杨 · <a href="LICENSE.md#%E4%BD%BF%E7%94%A8%E6%9D%A1%E6%AC%BE">条款</a> · <a href="SOURCES.md">出处</a></sub>
 
 <!-- activity:start -->
-<sub>最近更新：2027 年 1 月 1 日。</sub>
+<sub>最近更新：2027 年 1 月 2 日。</sub>
 <!-- activity:end -->
