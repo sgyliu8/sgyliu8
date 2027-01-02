@@ -1,10 +1,10 @@
-/*! © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md */import*as a from"./three.js";const d=`
+/*! © 2026–2027 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md */import*as o from"./three.js";const u=`
 float ragged(vec3 q) {
   float sum = 0., size = .5; mat3 turn = mat3(.00, .80, .60, -.80, .36, -.48, -.60, -.48, .64);
   for (int i = 0; i < WAVES; i++) { q += .55 * sin(q.yzx * 1.3 + 1.7 * float(i)); sum += size * dot(sin(q), cos(q.zxy)) * .667; q = turn * q * 1.93; size *= .42; }
   return sum;
 }
-`,u=`
+`,d=`
 uniform vec4 uFire; uniform vec3 uMix; uniform vec2 uCreep, uBeat; uniform float uClock;
 float fresh(vec3 p) {
   p.x -= uFire.w;
@@ -83,22 +83,22 @@ vec4 fire(vec3 from, vec3 way, float grain, float size) {
   }
   return vec4(light, 1. - clear_);
 }
-`;export function flameMaterial({own:n,shared:l,read:c,steps:s,waves:f,first:e,second:o}){const r=(...i)=>`vec${i.length}(${i.map(h=>h.toFixed(5)).join()})`,t=i=>i.toFixed(5);return new a.ShaderMaterial({uniforms:{...n,...l},transparent:!0,depthWrite:!1,side:a.FrontSide,blending:a.CustomBlending,blendSrc:a.OneFactor,blendDst:a.OneMinusSrcAlphaFactor,vertexShader:`attribute float shown, around; varying vec3 vIn, vWay; varying float vShown, vAround;
-      vec3 own(vec3 p) { float c = cos(around), s = sin(around); return ${e?`${e.tilt?`mat3(${[Math.cos(e.tilt),Math.sin(e.tilt),0,-Math.sin(e.tilt),Math.cos(e.tilt),0,0,0,1].map(t)}) * `:""}(vec3(p.x, c * p.y + s * p.z, c * p.z - s * p.y) - ${r(...e.origin)}) / ${t(e.scale)}`:"p"}; }
+`;export function flameMaterial({own:r,shared:n,read:s,steps:l,waves:c,first:e,second:a}){const f=(...i)=>`vec${i.length}(${i.map(h=>h.toFixed(5)).join()})`,t=i=>i.toFixed(5);return new o.ShaderMaterial({uniforms:{...r,...n},userData:{soft:{own:r,shared:n,flame:{first:e,second:a,steps:l,waves:c}}},transparent:!0,depthWrite:!1,side:o.FrontSide,blending:o.CustomBlending,blendSrc:o.OneFactor,blendDst:o.OneMinusSrcAlphaFactor,vertexShader:`attribute float shown, around; varying vec3 vIn, vWay; varying float vShown, vAround;
+      vec3 own(vec3 p) { float c = cos(around), s = sin(around); return ${e?`${e.tilt?`mat3(${[Math.cos(e.tilt),Math.sin(e.tilt),0,-Math.sin(e.tilt),Math.cos(e.tilt),0,0,0,1].map(t)}) * `:""}(vec3(p.x, c * p.y + s * p.z, c * p.z - s * p.y) - ${f(...e.origin)}) / ${t(e.scale)}`:"p"}; }
       void main() {
         vec4 p = instanceMatrix * vec4(position, 1.); vIn = own(p.xyz); vWay = vIn - own((inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz); vShown = shown; vAround = around;
         gl_Position = shown < .01 ? vec4(0., 0., 2., 1.) : projectionMatrix * modelViewMatrix * p;
-      }`,fragmentShader:`#define STEPS ${s}
-#define WAVES ${f}
-#define ROOM ${r(...(e||o).room)}
+      }`,fragmentShader:`#define STEPS ${l}
+#define WAVES ${c}
+#define ROOM ${f(...(e||a).room)}
       ${e?`#define RIM ${t(e.rim)}
 #define WILD ${t(e.wild)}
 #define MANY ${t(e.many||1)}
 #define RING ${t(e.ring||0)}`:""}
-      ${e?`#define HALF ${!!e.half}`:`#define STEP ${t(o.step)}
-#define LONG ${t(o.long)}
-#define HALF_STEP ${t(o.half)}`}
-      varying vec3 vIn, vWay; varying float vShown, vAround; ${c}${d}${e?u:p}
+      ${e?`#define HALF ${!!e.half}`:`#define STEP ${t(a.step)}
+#define LONG ${t(a.long)}
+#define HALF_STEP ${t(a.half)}`}
+      varying vec3 vIn, vWay; varying float vShown, vAround; ${s}${u}${e?d:p}
       void main() {
         vec3 way = normalize(vWay); float grain = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), size = min(length(fwidth(vWay)) * .7, .02);
         gl_FragColor = ${e?"fire(vIn, way, leaves(vIn, way), grain, size)":"fire(vIn, way, grain, size)"} * vShown; if (gl_FragColor.a < .003) discard;

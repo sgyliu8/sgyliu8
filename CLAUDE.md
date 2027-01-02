@@ -1,4 +1,4 @@
-<!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
+<!-- © 2026–2027 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
 # Rules for work on this repository
 
 - This is the showcase: only finished files, made by a script from the owner's private repository, where the sources (3D models, calculations, drawings, design notes, tests) are. The two are kept the same: every update there is followed by one here.

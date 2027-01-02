@@ -1,4 +1,4 @@
-<!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
+<!-- © 2026–2027 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
 # Dr Yang Liu, CEng
 
 ### Gas turbines that burn fuel twice, and AI tools that engineers can check.
@@ -27,7 +27,7 @@
 - [Vibration damping for a drone](https://patents.google.com/patent/CN205872433U/en), Chinese utility model, 2017
 
 <sub>A textbook gas turbine, modelled in Blender. Photos: <a href="https://arxiv.org/abs/2505.10996">M²AD</a>. Robot arm: <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100</a>. Both Apache 2.0, edited.</sub>
-<br><sub>© 2026 Yang Liu · <a href="LICENSE.md">Terms</a> · <a href="SOURCES.md">Sources</a></sub>
+<br><sub>© 2026–2027 Yang Liu · <a href="LICENSE.md">Terms</a> · <a href="SOURCES.md">Sources</a></sub>
 
 <!-- activity:start -->
 <sub>Last updated 1 January 2027.</sub>

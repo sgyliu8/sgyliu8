@@ -1,4 +1,4 @@
-<!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
+<!-- © 2026–2027 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
 # Sources · 出处
 
 The [engine page](https://sgyliu8.github.io/sgyliu8/) and [YL Simulator](https://sgyliu8.github.io/sgyliu8/simulator.html) rest on these publications and on my own calculations, designs and choices. From the publications I use facts and numbers only, no figures and no text. The engine is a generic teaching model, not a real machine. YL Simulator shows results of YL, my own performance software, with public ratings and published generic component maps; they are not measurements.

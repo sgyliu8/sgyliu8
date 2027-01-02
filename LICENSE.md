@@ -1,6 +1,6 @@
 # Terms of use
 
-© 2026 刘杨 Yang Liu · [github.com/sgyliu8](https://github.com/sgyliu8) · All rights reserved · [中文](#使用条款)
+© 2026–2027 刘杨 Yang Liu · [github.com/sgyliu8](https://github.com/sgyliu8) · All rights reserved · [中文](#使用条款)
 
 **In short:** look at it, link to it, show unchanged pictures with my name. Ask before you copy it, change it, earn money with it or train AI on it.
 
@@ -45,7 +45,7 @@ To ask, use the [contact](https://sgyliu8.github.io/#contact) on my website or o
 
 # 使用条款
 
-© 2026 刘杨 Yang Liu · [github.com/sgyliu8](https://github.com/sgyliu8) · 保留所有权利 · [English](#terms-of-use)
+© 2026–2027 刘杨 Yang Liu · [github.com/sgyliu8](https://github.com/sgyliu8) · 保留所有权利 · [English](#terms-of-use)
 
 **一句话：** 可以看，可以链接，可以署上我的名字展示未经改动的画面。想复制、修改、赚钱或拿去训练 AI，先问我。
 

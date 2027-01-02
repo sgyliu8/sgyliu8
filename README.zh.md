@@ -1,4 +1,4 @@
-<!-- © 2026 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
+<!-- © 2026–2027 刘杨 Yang Liu · github.com/sgyliu8 · All rights reserved, terms: https://github.com/sgyliu8/sgyliu8/blob/main/LICENSE.md -->
 # 刘杨博士，CEng
 
 ### 研究烧两次燃料的燃气轮机，也开发工程师能核对的 AI 工具。
@@ -27,7 +27,7 @@
 - [无人机减振组件](https://patents.google.com/patent/CN205872433U/zh)，中国实用新型专利，2017
 
 <sub>教科书式的示意燃气轮机，用 Blender 建模。照片：<a href="https://arxiv.org/abs/2505.10996">M²AD</a>。机械臂：<a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100</a>。均为 Apache 2.0，有修改。</sub>
-<br><sub>© 2026 刘杨 · <a href="LICENSE.md#%E4%BD%BF%E7%94%A8%E6%9D%A1%E6%AC%BE">条款</a> · <a href="SOURCES.md">出处</a></sub>
+<br><sub>© 2026–2027 刘杨 · <a href="LICENSE.md#%E4%BD%BF%E7%94%A8%E6%9D%A1%E6%AC%BE">条款</a> · <a href="SOURCES.md">出处</a></sub>
 
 <!-- activity:start -->
 <sub>最近更新：2027 年 1 月 1 日。</sub>
